@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -45,7 +46,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -129,7 +130,11 @@ fun StudyScreen(
                 controller.summary != null -> SummaryContent(controller, actions)
                 controller.sessionEmpty -> SessionEmptyContent(controller)
                 controller.waitSeconds > 0 -> WaitCard(controller)
-                card != null -> StudyCardArea(controller, actions, card, cardFocusRequester)
+                // 以 card.id 为键重建整个 StudyCardArea：翻面动画状态 flipAnim 随旧卡
+                // 组合一起销毁，新卡首次组合时 animateFloatAsState 的初值即目标 0f
+                // （controller.flipped 已在同一帧被 advanceAfterGrade 置 false），
+                // 不会继承评级前的 1f 而反向翻转，从根上消除新卡背面答案闪露。
+                card != null -> key(card.id) { StudyCardArea(controller, actions, card, cardFocusRequester) }
                 else -> Unit
             }
         }
@@ -232,6 +237,22 @@ private fun StudyCardArea(
         label = "cardFlip",
     )
 
+    // 切卡入场过渡（SPEC 7.4）：调用处 key(card.id) 保证每张卡都是全新组合，
+    // 这里从透明 + 小幅下移开始，220ms 内淡入归位（≤250ms）；reduceMotion 时
+    // 退化为 150ms 纯淡入、不位移。一次性 Animatable 从 0 跑到 1，不影响 flipAnim。
+    val enterProgress = remember { Animatable(0f) }
+    LaunchedEffect(card.id, reduceMotion) {
+        enterProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = if (reduceMotion) WordSpaceTokens.FADE_DURATION_MS
+                else WordSpaceTokens.CARD_ENTER_DURATION_MS,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
+    val enterSlidePx = with(LocalDensity.current) { WordSpaceTokens.CardEnterSlideDp.toPx() }
+
     key(card.id) {
         Box(
             modifier = Modifier
@@ -239,7 +260,13 @@ private fun StudyCardArea(
                 .heightIn(min = WordSpaceTokens.StudyCardMinHeight)
                 .fillMaxWidth(0.94f)
                 .widthIn(max = WordSpaceTokens.StudyCardWidth)
-                .graphicsLayer { rotationY = flipAnim * 180f }
+                .graphicsLayer {
+                    rotationY = flipAnim * 180f
+                    alpha = enterProgress.value
+                    if (!reduceMotion) {
+                        translationY = (1f - enterProgress.value) * enterSlidePx
+                    }
+                }
                 .wsGlassSurface(
                     shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
                     fill = WordSpaceTokens.GlassElevated,
@@ -264,10 +291,9 @@ private fun StudyCardArea(
                     },
                 ),
         ) {
-            if (flipAnim < 0.5f) {
-                CardFront(card, controller, actions, showHint = controller.gradedCount < 3)
-            } else {
-                Box(Modifier.graphicsLayer { rotationY = 180f }) {
+            when (cardFaceAtFlipProgress(flipAnim)) {
+                CardFace.FRONT -> CardFront(card, controller, actions, showHint = controller.gradedCount < 3)
+                CardFace.BACK -> Box(Modifier.graphicsLayer { rotationY = 180f }) {
                     CardBack(card, controller, actions)
                 }
             }
@@ -684,7 +710,7 @@ private fun GradeButton(
                     fontSize = WordSpaceTokens.MetaSize,
                     fontWeight = FontWeight.SemiBold,
                     color = container,
-                    modifier = Modifier.semantics { invisibleToUser() },
+                    modifier = Modifier.semantics { hideFromAccessibility() },
                 )
             }
         }

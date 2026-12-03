@@ -299,6 +299,15 @@ object WordSpaceTokens {
      * reduceMotion 时使用 [FADE_DURATION_MS]（150ms 淡入淡出）。UI 解锁态与控制器权威锁同源。
      */
     const val GRADE_READY_LOCK_MS = 160
+
+    /**
+     * 切卡入场动画时长（SPEC 7.4：评级后卡片以过渡动画切到下一张）：新卡正面淡入 +
+     * 小幅上移，总时长 ≤250ms；reduceMotion 时退化为 [FADE_DURATION_MS] 的纯淡入。
+     */
+    const val CARD_ENTER_DURATION_MS = 220
+
+    /** 切卡入场的小幅上移距离。 */
+    val CardEnterSlideDp: Dp = 12.dp
 }
 
 /** 强制 60×60dp 眼手捏合热区（SP-ERG-001）。 */
