@@ -47,6 +47,30 @@ class SerializedSaveQueue(
     @Volatile
     var readOnly: Boolean = false
 
+    /**
+     * 首载门禁（第二轮评审 core#1 纵深防御）：初始 load/seed IO 任务完成前为 false，
+     * 此时控制器仍持有占位空 [WordSpaceData]，任何 [requestSave]/[flush] 到达都直接
+     * 丢弃——若把占位快照排到同一个单线程队列里的加载任务之后，其 persist 会在
+     * 加载任务已写入真实数据/种子之后把主文件覆盖成空库。
+     *
+     * 生产路径由 [AppContainer.loadAsync] 在提交加载任务前 [beginInitialLoad]、
+     * 加载 IO 体结束时 [markInitialLoadCompleted]；直接构造本队列的 JVM 单测默认
+     * 门禁打开，保持合并/flush 语义测试不受影响。
+     */
+    @Volatile
+    var initialLoadCompleted: Boolean = true
+        private set
+
+    /** 关闭首载门禁（初始加载开始前在主线程调用；与加载任务的入队建立 happens-before）。 */
+    fun beginInitialLoad() {
+        initialLoadCompleted = false
+    }
+
+    /** 打开首载门禁（初始加载/种子 IO 任务完成后在 wordspace-io 线程调用）。 */
+    fun markInitialLoadCompleted() {
+        initialLoadCompleted = true
+    }
+
     /** 把一个 IO 任务排到唯一 IO 线程（与落盘任务串行）。任务内部自行捕获异常。 */
     fun runIo(task: () -> Unit) {
         executor.execute(task)
@@ -57,7 +81,7 @@ class SerializedSaveQueue(
      * 最后一个快照；窗口到期由 IO 线程执行一次 [persist]。
      */
     fun requestSave(data: WordSpaceData) {
-        if (readOnly) return
+        if (readOnly || !initialLoadCompleted) return
         stateLock.lock()
         try {
             pendingSnapshot = data
@@ -102,6 +126,9 @@ class SerializedSaveQueue(
      */
     fun flush(data: WordSpaceData): Boolean {
         if (readOnly) return true
+        // 首载未完成：调用方（控制器）此时只能持有占位空快照，丢弃本次强制落盘；
+        // 初始加载任务自身已在 IO 线程内直接持久化真实数据/种子，跳过不丢数据。
+        if (!initialLoadCompleted) return true
         cancelPendingLocked()
         val future = executor.submit {
             if (!readOnly) persist(data)

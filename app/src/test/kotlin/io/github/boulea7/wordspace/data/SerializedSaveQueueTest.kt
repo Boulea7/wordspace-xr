@@ -168,4 +168,54 @@ class SerializedSaveQueueTest {
             queue.shutdown()
         }
     }
+
+    @Test
+    fun flushAndSaveDuringInitialLoadWindowAreDroppedBeforeLoadWrite() {
+        // 第二轮评审 core#1 顺序回归：runIo(初始 load/seed) 任务尚未完成时到达的
+        // 强制 flush / requestSave 持有的是控制器占位空快照；首载门禁必须丢弃它们，
+        // 保证加载任务内的真实种子写（生产路径在 IO 线程内直接 JsonStore.save，
+        // 这里直接记录到 writes 模拟）之后不会再被占位快照覆盖。
+        val loadSeed = 100L
+        val placeholder = 0L
+        val afterLoad = 200L
+        val writes = Collections.synchronizedList(mutableListOf<Long>())
+        val loadStarted = CountDownLatch(1)
+        val releaseLoad = CountDownLatch(1)
+        val queue = SerializedSaveQueue(
+            persist = { d -> writes.add(d.updatedAtEpochMs) },
+            coalesceDelayMs = 60_000L,
+            flushTimeoutMs = 2_000L,
+        )
+        try {
+            queue.beginInitialLoad()
+            queue.runIo {
+                // 加载 IO 体：真实库读取 + 种子落盘先完成，随后模拟大库（2 万卡/日志）
+                // 解析与种子合并耗时，使加载任务在主线程首载回调前一直未结束。
+                writes.add(loadSeed)
+                loadStarted.countDown()
+                assertTrue(releaseLoad.await(5, TimeUnit.SECONDS))
+                queue.markInitialLoadCompleted()
+            }
+            assertTrue(loadStarted.await(2, TimeUnit.SECONDS))
+
+            // 首载窗口内：Application onStop 的强制落盘与设置变更的保存都必须被门禁丢弃。
+            assertTrue(queue.flush(snapshot(placeholder)))
+            queue.requestSave(snapshot(placeholder))
+            Thread.sleep(120L)
+            assertEquals(
+                "placeholder snapshot must not be persisted while initial load is running",
+                listOf(loadSeed),
+                writes.toList(),
+            )
+
+            // 加载任务结束、门禁打开后，强制 flush 恢复写入且严格排在加载写之后。
+            releaseLoad.countDown()
+            assertTrue(waitUntil { queue.initialLoadCompleted })
+            assertTrue(queue.flush(snapshot(afterLoad)))
+            assertEquals(listOf(loadSeed, afterLoad), writes.toList())
+        } finally {
+            releaseLoad.countDown()
+            queue.shutdown()
+        }
+    }
 }

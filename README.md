@@ -28,7 +28,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 98 个 JVM 单测 |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 99 个 JVM 单测 |
 
 ## 功能一览
 
@@ -46,9 +46,9 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
   预览前 10 行、检测格式/编码/分隔符、总行数/可导入/无效/文件内重复/与已有词库重复计数；预览屏可手动切换编码（自动/UTF-8/GBK）与分隔符（自动/Tab/逗号/分号/竖线）并重新解析；零有效行/编码异常留在预览屏显示内联错误；词库名默认取文件名且可编辑；确认后新建 `imp-*` 词库并原子落盘（提交幂等，防连点重复建库）；取消即丢弃；权限/IO/超限均有清晰中英文提示。
   **v1.0 导入裁剪**：SPEC 11.4 的六列手动映射下拉、11.1/11.6 的「导入到已有词库」目标选择、11.6 的重复三策略（跳过/覆盖并保留 SRS/全部导入）尚未提供；当前重复处理为文件内去重（保留第一条）+ 与已有词库同键仅计数提示，确认后一律写入新建词库。这些能力列入赛后路线图。
 - **第二窗口（多窗口）**：固定容器 id `wordspace_stats_board` 的 520×720 Planar 竖版「实时学习看板」`WindowContainer`，与主窗口共享同一 `StateFlow`/Compose 状态仓库（`StudyController.shared` / `AppContainer`），评级后今日数字、本轮进度、四评级分布、近 7 天柱即时刷新；可移动/缩放/窗内关闭，反复开关不泄漏。
-- **统计**：连续天数、今日/累计、近 30 天保持率（样本 <20 显示不足）、评级分布、近 7/30 天柱状、未来 7 天到期预测、近 18 周学习日历、词库进度。
+- **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状与近 18 周（126 格、5 档透明度）学习日历尚未在本版本实现，列入赛后路线图，商店图与提交文案不描述该未上线功能。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（**当前 98 个测试全部通过**，2026-12-04 复跑）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（**当前 99 个测试全部通过**，2026-12-04 复跑）。
 
 ## 商店物料与功能图
 
@@ -59,6 +59,12 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 ```sh
 uv run --no-project --with pillow python3 tools/make_store_assets.py
 # 或在已安装 Pillow 的 Python 中：python3 tools/make_store_assets.py
+```
+
+APK 启动器图标与 PICO `PXRC-Package-R1001` 三层 1024² 立体图标（`mipmap-xxxhdpi/ic_spatial_launcher.png`、`drawable/icon_3d_layer_0..2.png` 与 `icon_3d_sdf_0..2.png`，数组引用顺序见 `app/src/main/res/values/drawables_3d.xml`）由 `tools/make_app_icons.py` 按同一品牌稿生成：暖奶油实底背景层（内切圆区域 alpha=255）+ 陶土轨道环/白瓷玻璃卡中层 + 陶土「词」印章前景层与对应 SDF 柔边遮罩，扁平启动器图标即三层合成，与 `store/icon-1024.jpg` 同源：
+
+```sh
+uv run --no-project --with pillow python3 tools/make_app_icons.py
 ```
 
 宽幅海报（2560×1440，Vibe Lab 必填）：
@@ -91,7 +97,7 @@ uv run --no-project --with pillow python3 tools/make_store_assets.py
 
 ![详情图4 导入预览](store/detail-4.jpg)
 
-**05 统计与成长 · KPI、近 7 天柱状、18 周日历**
+**05 统计页 · 四项 KPI、评级分布、近 7 天柱、未来 7 天预测与词库进度**
 
 ![详情图5 统计](store/detail-5.jpg)
 
@@ -117,7 +123,7 @@ uv run --no-project --with pillow python3 tools/make_store_assets.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 98 个 JVM 单元测试（SM-2、错词状态机、队列、解析、存储、导入规划、双语键对齐）
+./gradlew testDebugUnitTest      # 99 个 JVM 单元测试（SM-2、错词状态机、队列、解析、存储、导入规划、双语键对齐）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -180,7 +186,7 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、98 个 JVM 测试全绿、JDK17/21 构建成功、
+Application `onStop` 强制落盘、TTS 应用级单例、99 个 JVM 测试全绿、JDK17/21 构建成功、
 spatial-lint strict 0 错、checker 全绿）已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
@@ -221,12 +227,16 @@ The scheduler is an exact SM-2 implementation with Anki-style learning steps and
 twice and removes them after three consecutive passes. A 760×470dp white liquid-glass card flips on the
 Y axis (fade under reduce-motion), with keyboard shortcuts (`Space/Enter` flip, `1–4` grade, `R` replay,
 `Esc` back). Import supports CSV/TSV/semicolon/pipe and Anki plain text with UTF-8/GBK detection,
-delimiter detection and a 10-row preview. Statistics include streaks, 30-day retention, grade
-distribution, 7/30-day bars, 7-day forecast and an 18-week calendar; a second `wordspace_stats_board`
-520×720 planar window shares state with the main window and updates on every grade. The UI is fully
-bilingual (Simplified Chinese / English) with three font scales, reduce-transparency/reduce-motion
-toggles and ≥60dp hit targets. Controller, gaze+pinch (design primary, pending real-device verification)
-and physical keyboard are all supported paths.
+delimiter detection and a 10-row preview. Statistics include the day streak, total cards studied and
+total reviews, 30-day retention (with a low-sample state), grade distribution with a stacked bar and
+legend, a last-7-day bar chart, a next-7-day due forecast and per-deck progress; a second
+`wordspace_stats_board` 520×720 planar window shares state with the main window and updates on every
+grade, showing today's three counters, the current session's grade distribution, the streak and the
+last-7 bars. The SPEC-planned 30-day bars and the 18-week (126-cell) study calendar are not implemented
+in this release and are not claimed in store copy. The UI is fully bilingual (Simplified Chinese /
+English) with three font scales, reduce-transparency/reduce-motion toggles and ≥60dp hit targets.
+Controller, gaze+pinch (design primary, pending real-device verification) and physical keyboard are all
+supported paths.
 
 **Privacy:** fully offline. The manifest declares no `uses-permission` and the merged APK has no
 `INTERNET` (verified with aapt2 on debug and release APKs); there is no network code, analytics or
@@ -239,12 +249,16 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 98 JVM unit tests, all green on 2026-12-04
+./gradlew testDebugUnitTest      # 99 JVM unit tests, all green on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
 Store bitmaps in `store/` (1024² icon, 2560×1440 wide poster, 1024² square poster, six 2560×1440
 feature frames) are generated by `tools/make_store_assets.py` with the vendored OFL Noto Sans SC font.
+The APK launcher icon and the PXRC-Package-R1001 three-layer 1024² spatial icons with SDF masks
+(`mipmap-xxxhdpi/ic_spatial_launcher.png`, `drawable/icon_3d_layer_0..2.png`,
+`drawable/icon_3d_sdf_0..2.png`) are generated by `tools/make_app_icons.py` from the same warm-cream
+and clay「词」brand artwork as `store/icon-1024.jpg`.
 The six detail frames are designed feature graphics built from real deck rows, not headset captures;
 real Space Pro screenshots and the 30-minute soak evidence remain a pre-submission device task tracked
 in `docs/SPEC.md` §16–17. The Vibe Lab manifest and web-form worksheet is [`vibelab.yaml`](vibelab.yaml);

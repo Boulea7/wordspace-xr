@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -218,8 +216,12 @@ fun DeckDetailScreen(controller: StudyController, actions: WordSpaceActions, dec
         runCatching { searchFocus.requestFocus() }
     }
 
-    // 自定义布局：顶部返回行 + 可滚动信息/搜索区 + weight(1f) LazyColumn 卡片列表。
-    // 20,000 行导入词库也只组合可见项（SPEC 14 / 16.1），不再 take(500) + 不可点「…」。
+    // 自定义布局：固定顶部返回行；信息面板与搜索框作为 header item 进入同一个
+    // weight(1f) LazyColumn，卡片列表占满剩余视口。此前信息区是无高度上限的
+    // verticalScroll 子节点，滚动节点按完整内容高回报尺寸，把 weight(1f) 的
+    // LazyColumn 压成不足一行（第二轮评审 ui#2）；单一懒列表后列表视口始终保留
+    // 数行高度，且 20,000 行导入词库也只组合可见项（SPEC 14 / 16.1），
+    // 不再 take(500) + 不可点「…」。
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
@@ -230,99 +232,96 @@ fun DeckDetailScreen(controller: StudyController, actions: WordSpaceActions, dec
             onBack = controller::closeSub,
         )
 
-        Column(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .weight(1f)
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+            contentPadding = PaddingValues(bottom = WordSpaceTokens.BottomSafeArea - 48.dp),
         ) {
-            WsPanel {
-                Text(
-                    text = deck.displayName(controller.language),
-                    fontSize = WordSpaceTokens.TitleSize,
-                    fontWeight = WordSpaceTokens.StrongWeight,
-                    color = WordSpaceTokens.TextPrimary,
-                )
-                if (deck.descZh.isNotBlank() || deck.descEn.isNotBlank()) {
-                    MetaText(text = if (controller.language == io.github.boulea7.wordspace.core.AppLanguage.EN) deck.descEn.ifBlank { deck.descZh } else deck.descZh.ifBlank { deck.descEn })
-                }
-                MetaText(text = copy.deckDetailCards(progress?.total ?: deckCards.size))
-                MetaText(text = copy.deckProgressLine(progress?.learned ?: 0, progress?.total ?: deckCards.size, progress?.due ?: 0))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (data.settings.activeDeckId != deck.id) {
+            item(key = "deck-detail-info") {
+                WsPanel {
+                    Text(
+                        text = deck.displayName(controller.language),
+                        fontSize = WordSpaceTokens.TitleSize,
+                        fontWeight = WordSpaceTokens.StrongWeight,
+                        color = WordSpaceTokens.TextPrimary,
+                    )
+                    if (deck.descZh.isNotBlank() || deck.descEn.isNotBlank()) {
+                        MetaText(text = if (controller.language == io.github.boulea7.wordspace.core.AppLanguage.EN) deck.descEn.ifBlank { deck.descZh } else deck.descZh.ifBlank { deck.descEn })
+                    }
+                    MetaText(text = copy.deckDetailCards(progress?.total ?: deckCards.size))
+                    MetaText(text = copy.deckProgressLine(progress?.learned ?: 0, progress?.total ?: deckCards.size, progress?.due ?: 0))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (data.settings.activeDeckId != deck.id) {
+                            WsButton(
+                                text = copy.useDeck,
+                                onClick = {
+                                    actions.haptic.confirmSelection()
+                                    controller.useDeck(deck.id)
+                                },
+                                tone = WsTone.PRIMARY,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            Badge(text = copy.activeBadge, tone = WsTone.PRIMARY, modifier = Modifier.padding(vertical = 8.dp))
+                        }
                         WsButton(
-                            text = copy.useDeck,
+                            text = copy.deckDetailReset,
                             onClick = {
-                                actions.haptic.confirmSelection()
-                                controller.useDeck(deck.id)
+                                actions.haptic.destructiveConfirm()
+                                controller.requestResetDeck(deck)
                             },
-                            tone = WsTone.PRIMARY,
+                            tone = WsTone.DANGER,
                             modifier = Modifier.weight(1f),
                         )
-                    } else {
-                        Badge(text = copy.activeBadge, tone = WsTone.PRIMARY, modifier = Modifier.padding(vertical = 8.dp))
                     }
-                    WsButton(
-                        text = copy.deckDetailReset,
-                        onClick = {
-                            actions.haptic.destructiveConfirm()
-                            controller.requestResetDeck(deck)
-                        },
-                        tone = WsTone.DANGER,
-                        modifier = Modifier.weight(1f),
+                    SettingSwitchRow(
+                        label = copy.deckEnable,
+                        checked = controller.isDeckEnabled(deck.id),
+                        onCheckedChange = { controller.toggleDeckEnabled(deck.id, it) },
                     )
                 }
-                SettingSwitchRow(
-                    label = copy.deckEnable,
-                    checked = controller.isDeckEnabled(deck.id),
-                    onCheckedChange = { controller.toggleDeckEnabled(deck.id, it) },
-                )
             }
 
-            DeckSearchField(
-                query = query,
-                focusRequester = searchFocus,
-                onQueryChange = { query = it },
-                onClear = ::clearQuery,
-                searchPlaceholder = copy.deckDetailSearch,
-                clearLabel = copy.deckDetailClearSearch,
-            )
+            item(key = "deck-detail-search") {
+                DeckSearchField(
+                    query = query,
+                    focusRequester = searchFocus,
+                    onQueryChange = { query = it },
+                    onClear = ::clearQuery,
+                    searchPlaceholder = copy.deckDetailSearch,
+                    clearLabel = copy.deckDetailClearSearch,
+                )
+            }
 
             if (filtered.isEmpty()) {
                 // SPEC 14：搜索无结果必须提供「清除搜索词」动作。
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(WordSpaceTokens.WindowPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-                ) {
-                    MetaText(text = copy.deckDetailEmptySearch)
-                    WsButton(
-                        text = copy.deckDetailClearSearch,
-                        onClick = {
-                            actions.haptic.confirmSelection()
-                            clearQuery()
-                        },
-                        tone = WsTone.SECONDARY,
-                    )
+                item(key = "deck-detail-empty") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(WordSpaceTokens.WindowPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                    ) {
+                        MetaText(text = copy.deckDetailEmptySearch)
+                        WsButton(
+                            text = copy.deckDetailClearSearch,
+                            onClick = {
+                                actions.haptic.confirmSelection()
+                                clearQuery()
+                            },
+                            tone = WsTone.SECONDARY,
+                        )
+                    }
                 }
-            }
-        }
-
-        if (filtered.isNotEmpty()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-                contentPadding = PaddingValues(bottom = WordSpaceTokens.BottomSafeArea - 48.dp),
-            ) {
+            } else {
                 items(filtered, key = { it.id }) { card ->
                     CardRow(card = card, controller = controller) {
                         controller.openSub(SubRoute.CardDetail(card.id))

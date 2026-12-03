@@ -362,12 +362,22 @@ class StudyController(
     }
 
     private fun updateSettings(transform: (Settings) -> Settings) {
+        // 首载门禁（第二轮评审 core#1）：loaded 回调前 data 仍是占位空 WordSpaceData()
+        // （decks/cards/logs 全空、onboardingCompleted=false），此时设置变更若提交并
+        // forceFlush，会把占位快照写入队列覆盖加载结果。首载完成前的设置操作直接忽略；
+        // 常驻胶囊语言钮在 UI 层同样以 loaded 为组合条件，这里是权威兜底。
+        if (!loaded) return
         // 设置变更属于 SPEC 10.8 强制 flush 节点（低频操作，写等待在 IO 线程完成）。
         commit(data.copy(settings = transform(data.settings)), forceFlush = true)
     }
 
     /** Application onStop / Activity onDestroy 强制落盘。 */
     fun flushToDisk() {
+        // 首载窗口门禁（评审 core#1）：初始加载任务已在 wordspace-io 线程内直接
+        // store.save 持久化读到的真实库与种子合并结果，跳过占位 flush 不丢任何数据；
+        // 若放行，占位空快照的写任务会排在同一单线程队列的加载任务之后，把主文件
+        // 覆盖成空库（.bak 反被复制成空库，下次启动不再回读备份）。
+        if (!loaded) return
         if (eraseInProgress) {
             // 重建任务自带原子持久化（删除后种子 save）；此时 data 为旧快照，
             // 强制写盘会覆盖重建结果，故跳过；kill 后原子写保证落到新库或空库+种子。

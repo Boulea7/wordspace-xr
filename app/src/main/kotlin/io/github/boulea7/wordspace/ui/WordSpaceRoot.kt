@@ -270,7 +270,7 @@ fun WordSpaceRoot(controller: StudyController) {
                     horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
                 ) {
                     Text(
-                        text = controller.status,
+                        text = if (controller.loaded) controller.status else controller.copy.loading,
                         modifier = Modifier.padding(end = WordSpaceTokens.Space8),
                         fontSize = WordSpaceTokens.MetaSize,
                         fontWeight = WordSpaceTokens.BodyWeight,
@@ -279,7 +279,10 @@ fun WordSpaceRoot(controller: StudyController) {
                     )
                     // SPEC 5.1：学习页只保留顶部标题行那一组语言切换；会话（学习/等待/总结/空态）
                     // 期间隐藏胶囊内的语言钮，避免同一动作两个等权重深色按钮争夺层级。
-                    if (!controller.sessionActive) {
+                    // loaded 门禁（评审 core#1）：首载回调完成前控制器持有占位空库，
+                    // 胶囊在 MainContent 的 loaded 加载门之外始终组合，必须一并禁用，
+                    // 否则冷启动大库加载窗口内点语言钮会把占位快照强制落盘。
+                    if (!controller.sessionActive && controller.loaded) {
                         WsButton(
                             text = controller.copy.otherLanguageName,
                             onClick = { actions.toggleLanguage(controller) },

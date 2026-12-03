@@ -374,7 +374,9 @@ def icon_tile(canvas: Image.Image, box: tuple[int, int, int, int], radius: int,
         d.line([(cx - w * 0.16, cy - h * 0.10), (cx + w * 0.16, cy - h * 0.10)], fill=glyph_color, width=8)
         d.line([(cx - w * 0.16, cy + h * 0.10), (cx + w * 0.06, cy + h * 0.10)], fill=glyph_color, width=8)
     elif glyph == "grades":
-        cols = (ROSE, AMBER, GREEN, CLAY)
+        # 四档柱色与应用评级分布条/图例同源（StatsScreen.gradeColor）：
+        # 重来 ROSE_STRONG / 困难 AMBER_STRONG / 良好 INK / 简单 GREEN_STRONG。
+        cols = (ROSE_STRONG, AMBER_STRONG, INK, GREEN_STRONG)
         for i, col in enumerate(cols):
             bx = cx - w * 0.34 + i * w * 0.19
             d.rounded_rectangle((bx, cy - h * 0.22, bx + w * 0.13, cy + h * 0.22),
@@ -394,11 +396,17 @@ def icon_tile(canvas: Image.Image, box: tuple[int, int, int, int], radius: int,
 # The WordSpace study card mock (real deck content)
 # --------------------------------------------------------------------------- #
 
+# 评级四档磁贴必须与 WordSpaceTokens.kt / StudyScreen GradeButton 的映射 1:1：
+# 重来 = ROSE 柔底（TileRoseBg #F7E5E0）+ ROSE_STRONG 深砖红字（DangerInk #96392F）；
+# 困难 = AMBER 柔底（WarnSurface #F7ECD8）+ AMBER_STRONG 深琥珀字（WarnInk #7A4E0D）；
+# 良好 = INK（Ink1 #23201A）暖近黑实底 + INK_ON_DARK（#FBF7EF）奶白字——四档中
+# 唯一深色 prominent 主按钮（SPEC 13.3「良好 / 每屏唯一主 CTA」）；
+# 简单 = GREEN_SOFT_BG（OkSurface #E7EDE1）+ GREEN_STRONG 深绿字（OkInk #336349）。
 GRADE_TILES = [
     ("重来", ROSE_SOFT_BG, ROSE_STRONG),
     ("困难", AMBER_SOFT_BG, AMBER_STRONG),
-    ("良好", GREEN_SOFT_BG, GREEN_STRONG),
-    ("简单", CLAY_SOFT_BG, CLAY_STRONG),
+    ("良好", INK, INK_ON_DARK),
+    ("简单", GREEN_SOFT_BG, GREEN_STRONG),
 ]
 
 
@@ -724,7 +732,10 @@ def render_detail_3() -> Image.Image:
     draw_center(d, bx0 + 176, by0 + 385, "连续 7 天", font(28, 700), CLAY_STRONG)
 
     # Grade distribution bars.
-    dist = [("重来", 2, ROSE), ("困难", 4, AMBER), ("良好", 3, GREEN), ("简单", 3, CLAY)]
+    # Grade distribution bars — colors match StatsScreen/StatsBoardWindow gradeColor
+    # (DangerInk/WarnInk/AccentSurface=INK/OOkInk), not the soft tile backgrounds.
+    dist = [("重来", 2, ROSE_STRONG), ("困难", 4, AMBER_STRONG),
+            ("良好", 3, INK), ("简单", 3, GREEN_STRONG)]
     gy = by0 + 452
     for label, val, col in dist:
         d.text((bx0 + 52, gy - 4), label, font=font(26, 600), fill=INK2)
@@ -746,7 +757,8 @@ def render_detail_3() -> Image.Image:
     for i, v in enumerate(vals):
         bh = int(maxh * v / 22)
         cx = chart_x0 + i * slot + slot / 2
-        col = CLAY if i == 6 else INK
+        # StatsBoardWindow 的 MiniBarChart 用默认 ChartFill=INK 统一柱色（无当日高亮）。
+        col = INK
         pill(d, (cx - 26, base_y - bh, cx + 26, base_y), fill=col, radius=14)
         draw_center(d, cx, base_y + 34, days[i], font(26, 500), INK3)
 
@@ -837,68 +849,136 @@ def render_detail_4() -> Image.Image:
     return canvas.convert("RGB")
 
 
+def _draw_mini_bars(
+    d: ImageDraw.ImageDraw,
+    x0: int, x1: int, base_y: int, max_h: int,
+    values: list[int], days: list[str],
+    color, bar_w: int, radius: int,
+) -> None:
+    """MiniBarChart 同构 mock：柱按最大值归一化、圆角柱 + 下方星期标签（无柱顶数值）。"""
+    slot = (x1 - x0) / len(values)
+    max_v = max(values) or 1
+    for i, v in enumerate(values):
+        bh = max(8, int(max_h * v / max_v))
+        cx = x0 + i * slot + slot / 2
+        pill(d, (int(cx - bar_w / 2), base_y - bh, int(cx + bar_w / 2), base_y),
+             fill=color, radius=radius)
+        draw_center(d, cx, base_y + 34, days[i], font(26, 500), INK3)
+    d.line([(x0 - 30, base_y), (x1 + 30, base_y)], fill=(94, 82, 64, 50), width=2)
+
+
 def render_detail_5() -> Image.Image:
+    # 与 app 内 StatsScreen.kt 的真实统计集一一对应（第二轮评审 ship#4）：
+    # 打开看板主按钮 → 四个 StatTile（连续天数/累计学习卡片/累计评级/近 30 天保持率）
+    # → 评级分布堆叠条 + 四档图例 → 近 7 天柱状 → 未来 7 天到期预测 → 词库进度。
+    # 不绘制代码中尚不存在的 18 周日历 / 30 天柱状（那是 SPEC 目标，不是本构建功能）。
     canvas = new_canvas(W, H)
-    detail_header(canvas, 5, "看得见的复习进度", "Statistics, retention and calendar")
+    detail_header(canvas, 5, "统计页：复习数据一眼看清",
+                  "Statistics · retention · 7-day forecast · deck progress")
     d = ImageDraw.Draw(canvas)
 
+    # ---- 主 CTA：在独立窗口打开看板（StatsScreen 顶部 PRIMARY INK 全宽按钮）----
+    cta = (110, 322, 2450, 404)
+    pill(d, cta, fill=INK, radius=41)
+    cta_text = "在独立窗口打开实时看板"
+    cf = font(38, 700)
+    ctw, _ = text_size(d, cta_text, cf)
+    icon_cx = 1280 - ctw / 2 - 44
+    icon_cy = 363
+    d.rounded_rectangle((icon_cx - 24, icon_cy - 17, icon_cx + 24, icon_cy + 13),
+                        radius=6, outline=INK_ON_DARK, width=5)
+    d.line([(icon_cx, icon_cy + 13), (icon_cx, icon_cy + 23)], fill=INK_ON_DARK, width=5)
+    d.line([(icon_cx - 12, icon_cy + 25), (icon_cx + 12, icon_cy + 25)],
+           fill=INK_ON_DARK, width=5)
+    draw_center(d, 1280 + 22, 364, cta_text, cf, INK_ON_DARK)
+
+    # ---- 四个 KPI StatTile（数值色与 StatTile 一致：TextPrimary=INK）----
     kpis = [
-        ("连续学习", "12 天", "保持当前节奏", CLAY),
-        ("近 30 天保持率", "86%", "样本 1,240 次评级", GREEN_STRONG),
-        ("累计评级", "3,860", "今日已评级 12", INK),
+        ("连续学习（天）", "7"),
+        ("累计学习卡片", "486"),
+        ("累计评级", "3,860"),
+        ("近 30 天保持率", "86%"),
     ]
-    kx = [110, 830, 1550]
-    for x, (label, value, sub, vcol) in zip(kx, kpis):
-        box = (x, 340, x + 700, 620)
-        glass_card(canvas, box, 36)
+    tile_w, gap = 567, 24
+    kx0 = 110
+    ky0, ky1 = 430, 632
+    for i, (label, value) in enumerate(kpis):
+        x = kx0 + i * (tile_w + gap)
+        glass_card(canvas, (x, ky0, x + tile_w, ky1), 36)
         d = ImageDraw.Draw(canvas)
-        d.text((x + 44, 384), label, font=font(30, 500), fill=INK3)
-        d.text((x + 40, 430), value, font=font(96, 700), fill=vcol)
-        d.text((x + 44, 556), sub, font=font(28, 400), fill=INK3)
+        d.text((x + 40, ky0 + 30), label, font=font(28, 500), fill=INK3)
+        d.text((x + 36, ky0 + 78), value, font=font(82, 700), fill=INK)
+    d.text((110, 650), "近 30 天复习中未评「重来」的比例 · 样本 1,240 次评级",
+           font=font(27, 400), fill=INK3)
 
-    # ---- 7-day bar chart ----
-    cx0, cy0, cx1, cy1 = 110, 660, 1500, 1290
-    glass_card(canvas, (cx0, cy0, cx1, cy1), 44)
+    # ---- 左列上：评级分布（堆叠条 + 四档图例，颜色与 gradeColor 同源）----
+    gd = (110, 712, 1500, 982)
+    glass_card(canvas, gd, 40)
     d = ImageDraw.Draw(canvas)
-    d.text((cx0 + 60, cy0 + 48), "近 7 天评级", font=font(44, 700), fill=INK)
-    vals = [8, 14, 6, 20, 16, 22, 12]
-    days = ["一", "二", "三", "四", "五", "六", "日"]
-    base_y = cy1 - 110
-    chart_x0 = cx0 + 110
-    chart_x1 = cx1 - 80
-    slot = (chart_x1 - chart_x0) / 7
-    maxh = 300
-    for i, v in enumerate(vals):
-        bh = int(maxh * v / 22)
-        ccx = chart_x0 + i * slot + slot / 2
-        col = CLAY if i == 6 else INK
-        pill(d, (ccx - 44, base_y - bh, ccx + 44, base_y), fill=col, radius=20)
-        draw_center(d, ccx, base_y - bh - 34, str(v), font(28, 700), INK2)
-        draw_center(d, ccx, base_y + 40, days[i], font(28, 500), INK3)
-    d.line([(chart_x0 - 40, base_y), (chart_x1 + 40, base_y)], fill=(94, 82, 64, 50), width=2)
+    d.text((170, 752), "评级分布", font=font(40, 700), fill=INK)
+    dist = [("重来", 482, ROSE_STRONG), ("困难", 1004, AMBER_STRONG),
+            ("良好", 1621, INK), ("简单", 753, GREEN_STRONG)]
+    total = sum(v for _, v, _ in dist)
+    bar_x0, bar_x1, bar_y, bar_h = 170, 1440, 842, 34
+    seg_gap = 5
+    avail = (bar_x1 - bar_x0) - seg_gap * (len(dist) - 1)
+    cx = bar_x0
+    for label, count, col in dist:
+        sw = int(avail * count / total)
+        pill(d, (cx, bar_y, cx + sw, bar_y + bar_h), fill=col, radius=17)
+        cx += sw + seg_gap
+    ly = 912
+    for i, (label, count, col) in enumerate(dist):
+        lx = 170 + i * 330
+        d.ellipse((lx, ly, lx + 20, ly + 20), fill=col)
+        d.text((lx + 32, ly - 3), f"{label} {count}", font=font(26, 600), fill=INK2)
 
-    # ---- 18-week calendar ----
-    gx0, gy0, gx1, gy1 = 1540, 660, 2450, 1290
-    glass_card(canvas, (gx0, gy0, gx1, gy1), 44)
+    # ---- 左列下：近 7 天评级（MiniBarChart 默认 ChartFill=INK）----
+    l7 = (110, 1002, 1500, 1300)
+    glass_card(canvas, l7, 40)
     d = ImageDraw.Draw(canvas)
-    d.text((gx0 + 60, gy0 + 48), "近 18 周学习日历", font=font(40, 700), fill=INK)
-    cell, gap = 34, 10
-    grid_x = gx0 + 60
-    grid_y = gy0 + 150
-    levels = [TRACK, (226, 196, 178), (214, 150, 118), CLAY, CLAY_STRONG]
-    for col in range(18):
-        for row in range(7):
-            pat = (col * 7 + row * 13 + col * row) % 11
-            lvl = 0 if pat < 3 else (1 if pat < 5 else (2 if pat < 7 else (3 if pat < 9 else 4)))
-            x = grid_x + col * (cell + gap)
-            y = grid_y + row * (cell + gap)
-            d.rounded_rectangle((x, y, x + cell, y + cell), radius=9, fill=levels[lvl])
-    ly = gy1 - 70
-    d.text((gx0 + 60, ly + 6), "少", font=font(26, 500), fill=INK3)
-    for i, col in enumerate(levels):
-        x = gx0 + 130 + i * 52
-        d.rounded_rectangle((x, ly, x + 38, ly + 38), radius=9, fill=col)
-    d.text((gx0 + 420, ly + 6), "多", font=font(26, 500), fill=INK3)
+    d.text((170, 1042), "近 7 天评级", font=font(40, 700), fill=INK)
+    _draw_mini_bars(
+        d, 200, 1410, 1228, 130,
+        [8, 14, 6, 20, 16, 22, 12],
+        ["一", "二", "三", "四", "五", "六", "日"],
+        INK, bar_w=56, radius=16,
+    )
+
+    # ---- 右列上：未来 7 天到期预测（MiniBarChart barColor=AccentSurface=INK）----
+    fc = (1540, 712, 2450, 1002)
+    glass_card(canvas, fc, 40)
+    d = ImageDraw.Draw(canvas)
+    d.text((1600, 752), "未来 7 天到期预测", font=font(36, 700), fill=INK)
+    _draw_mini_bars(
+        d, 1610, 2380, 932, 118,
+        [18, 24, 12, 30, 22, 16, 9],
+        ["一", "二", "三", "四", "五", "六", "日"],
+        INK, bar_w=44, radius=14,
+    )
+
+    # ---- 右列下：词库进度（名称 + 已学/到期行 + ChartTrack/ChartFill 进度条）----
+    dp = (1540, 1022, 2450, 1300)
+    glass_card(canvas, dp, 40)
+    d = ImageDraw.Draw(canvas)
+    d.text((1600, 1058), "词库进度", font=font(38, 700), fill=INK)
+    decks = [
+        ("CET-4 核心词", "已学 820/1000 · 到期 36", 0.82),
+        ("CET-6 核心词", "已学 540/800 · 到期 28", 0.675),
+        ("日常高频 300", "已学 210/300 · 到期 12", 0.70),
+    ]
+    ry = 1112
+    for name, line, frac in decks:
+        d.text((1600, ry), name, font=font(27, 700), fill=INK)
+        lf = font(22, 400)
+        lw, _ = text_size(d, line, lf)
+        d.text((2390 - lw, ry + 3), line, font=lf, fill=INK3)
+        track = (1600, ry + 36, 2390, ry + 48)
+        pill(d, track, fill=TRACK, radius=6)
+        pill(d, (track[0], track[1], track[0] + int((track[2] - track[0]) * frac), track[3]),
+             fill=INK, radius=6)
+        ry += 62
+
     detail_footer(canvas)
     return canvas.convert("RGB")
 

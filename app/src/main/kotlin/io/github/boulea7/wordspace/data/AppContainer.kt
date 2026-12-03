@@ -84,8 +84,13 @@ class AppContainer(
      * 完成后在主线程回调 [onLoaded]。
      */
     fun loadAsync(onLoaded: (WordSpaceData) -> Unit) {
+        // 关闭队列首载门禁：加载 IO 任务（读真实库 + 种子落盘）完成前到达的
+        // flush/requestSave（如冷启动加载窗口内点语言钮、立刻按 Home 触发 onStop）
+        // 一律丢弃，防止占位空快照排在加载任务之后覆盖真实主文件（评审 core#1）。
+        saveQueue.beginInitialLoad()
         saveQueue.runIo {
             val data = loadAndSeedOnIo()
+            saveQueue.markInitialLoadCompleted()
             mainHandler.post { onLoaded(data) }
         }
     }
