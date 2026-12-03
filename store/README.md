@@ -22,7 +22,7 @@ white liquid-glass v1 style).
 
   | Output | Real screen(s) used |
   | --- | --- |
-  | `poster-2560x1440.jpg` | `real-today-zh.png` (flagship Today home) |
+  | `poster-2560x1440.jpg` | `real-study-card-front-zh.png` (flagship study card front — the densest real hero; the earlier Today-home hero read small and empty at poster scale) |
   | `square-poster-1024.jpg` | vector brand lockup (`render_icon`) |
   | `detail-1.jpg` | `real-study-card-front-zh.png` + original TTS/flip/grade rows |
   | `detail-2.jpg` | `real-decks-zh.png` + `real-study-card-front-zh.png` + `real-study-card-back-zh.png` (three steps) |
@@ -187,3 +187,33 @@ headset capture replaces one of the JVM renders, drop it into
 `store/screens/` under the same role name (or point `--screens-dir` at a
 capture folder) and rerun the script; no layout code change is needed as long
 as the landscape frames stay 2240×1360 and the board stays 1040×1440.
+
+## Store-image polish rules (2026-12-04)
+
+The composition script follows the white liquid-glass v1 rules in
+`~/Developer/Personal/pico-design-lab/glass/v1/README.md` and the review
+findings from the first real-screen pass:
+
+- **No black/dark-gray solid strokes.** Glass card edges are a semi-transparent
+  white highlight rim plus a very light warm alpha hairline
+  (`rgba(94,82,64,~.13)`, `paint_glass_rims`); screenshot frames use a white
+  outer rim plus a white inner specular line (`paint_screen_rims`) so the edge
+  stays light even where the real screen carries a dark CTA; the detail header
+  rule is a faded warm hairline (`paint_hairline`). All such strokes are drawn
+  on a separate RGBA layer and `alpha_composite`d: drawing an RGBA outline
+  directly with `ImageDraw` writes the raw RGB and the final `convert("RGB")`
+  drops alpha, which is exactly how the intended hairline became an opaque
+  dark-gray line sampled at RGB(91,83,72). Soft warm shadows are painted the
+  same layer way.
+- **Word-aware CJK wrapping.** `wrap_cjk` segments CJK runs with forward
+  maximum matching against `CJK_WORDS` (common words plus every domain term in
+  the copy), so breaks never split a common two-character word (the old
+  per-character greedy wrap produced 日常高/频 and 自/动 in detail-2).
+- **Card content is vertically centered** in the fixed-height detail-1 feature
+  cards and detail-2 step cards (the old fixed offsets left ~95–100px blank at
+  the bottom).
+- **Badge contrast.** White text on the clay contest badge / step numbers /
+  icon seal uses the deepened gradient `CLAY_BADGE_TOP (181,87,53)` →
+  `CLAY_STRONG (168,78,46)` (≥4.8:1 for white after JPEG); solid clay
+  white-text pills use `CLAY_DEEP (176,82,48)` (~5.1:1). The base
+  `CLAY #C05F3C` is kept for large display wordmarks and accents.
