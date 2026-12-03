@@ -28,7 +28,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 99 个 JVM 单测 |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 112 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 7 个 Roborazzi 截图测试） |
 
 ## 功能一览
 
@@ -48,7 +48,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 - **第二窗口（多窗口）**：固定容器 id `wordspace_stats_board` 的 520×720 Planar 竖版「实时学习看板」`WindowContainer`，与主窗口共享同一 `StateFlow`/Compose 状态仓库（`StudyController.shared` / `AppContainer`），评级后今日数字、本轮进度、四评级分布、近 7 天柱即时刷新；可移动/缩放/窗内关闭，反复开关不泄漏。
 - **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状与近 18 周（126 格、5 档透明度）学习日历尚未在本版本实现，列入赛后路线图，商店图与提交文案不描述该未上线功能。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（**当前 99 个测试全部通过**，2026-12-04 复跑）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（**当前 112 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 14 个 XML 汇总：failures/errors/skipped 均为 0，其中含 7 个 Roborazzi 截图测试；2026-12-04 实测口径）。
 
 ## 商店物料与功能图
 
@@ -129,7 +129,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 99 个 JVM 单元测试（SM-2、错词状态机、队列、解析、存储、导入规划、双语键对齐）
+./gradlew testDebugUnitTest      # 112 个 JVM 单元测试（含 7 个 Roborazzi 截图测试；SM-2、错词状态机、队列、解析、存储、导入规划、双语键对齐）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -158,8 +158,12 @@ node /path/to/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict /path/to/wo
   仓库地址/技术栈/AI 工具与模型/特性枚举/两个空间容器均已固化为真实值。
 - 提交前可用 `vibelab-starter` 仓库的 `tools/vibelab_check.py` 对本仓根运行自检（纯标准库，
   校验清单 schema、枚举、文案长度、物料精确像素/体积、Gradle 工具链与 APK 对齐）。
-  2026-12-04 复跑结果：**PASS（25 PASS · 1 WARN · 0 FAIL）**；唯一 WARN 是根目录存在本机
-  `local.properties` 但未被 git 跟踪且已被 `.gitignore` 忽略，属预期。
+  2026-12-04 实测复跑结果：**PASS（25 PASS · 2 WARN · 0 FAIL，退出码 0，无阻断项）**。
+  两个 WARN 均需如实知晓：其一为根目录存在本机 `local.properties` 但未被 git 跟踪且已被
+  `.gitignore` 忽略，属预期（云构建环境自行提供 `ANDROID_HOME`）；其二为现有 release APK
+  （2026-12-04 06:04）早于其后仅改动 store 物料与 `tools/make_store_assets.py` 的 HEAD
+  （06:45），该 APK 已包含全部 app 源码，最终冻结提交前执行 `./gradlew clean assembleRelease`
+  重建并复跑 checker 即可消除此时效 WARN。
 - 提交链路要求 GitHub 公开仓 `https://github.com/Boulea7/wordspace-xr` 与完整 40 位 Commit SHA：
   建仓并 `git push -u origin main` 后，用 `git rev-parse HEAD` 取 SHA 填入 `vibelab.yaml` 的
   `build.commit_sha` 或网页表单，并确认远端 HEAD 一致。
@@ -192,8 +196,8 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、99 个 JVM 测试全绿、JDK17/21 构建成功、
-spatial-lint strict 0 错、checker 全绿）已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
+Application `onStop` 强制落盘、TTS 应用级单例、112 个 JVM 测试全绿、JDK17/21 构建成功、
+spatial-lint strict 2026-12-04 实跑 47 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
 - 按 `docs/SPEC.md` 16.3 执行 30 分钟 soak（每轮 ≥40 卡含两次 AGAIN 入错词本、统计窗开关 2 次核对同步、
@@ -255,7 +259,7 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 99 JVM unit tests, all green on 2026-12-04
+./gradlew testDebugUnitTest      # 112 JVM unit tests (incl. 7 Roborazzi screenshot tests), all green per the app/build/test-results XML aggregate on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
@@ -271,8 +275,11 @@ decks and production controllers) into the same glass layouts; they are not hand
 they are also not yet PICO Space Pro headset captures. Real headset screenshots and the 30-minute
 soak evidence remain a pre-submission device task tracked in `docs/SPEC.md` §16–17; dropping
 same-role captures into `store/screens/` and rerunning the script replaces the JVM renders. The Vibe Lab manifest and web-form worksheet is [`vibelab.yaml`](vibelab.yaml);
-the starter `vibelab_check.py` reports PASS with 0 FAIL (only the expected untracked, git-ignored
-`local.properties` WARN).
+the starter `vibelab_check.py` reports PASS (25 PASS · 2 WARN · 0 FAIL, exit 0, no
+blockers) on a 2026-12-04 run. One WARN is the expected untracked, git-ignored
+`local.properties`; the other is APK freshness (the pinned release APK predates the
+final store-only HEAD, though it already contains all app code; the final clean
+release rebuild before freezing the submission HEAD clears it).
 
 **License & data:** application code is Apache-2.0 (see [LICENSE](LICENSE)); bundled deck content is
 derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance in
