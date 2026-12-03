@@ -1,0 +1,362 @@
+package io.github.boulea7.wordspace.ui
+
+import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.LocalContentColor
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.icons.PicoIcons
+import com.pico.spatial.ui.design.icons.filled.Gear
+import com.pico.spatial.ui.design.icons.filled.Grid
+import com.pico.spatial.ui.design.icons.outlined.Book
+import com.pico.spatial.ui.design.icons.outlined.Home
+import com.pico.spatial.ui.design.icons.outlined.List
+import com.pico.spatial.ui.design.windows.Subwindow
+import com.pico.spatial.ui.design.windows.SubwindowPlacement
+import com.pico.spatial.ui.design.windows.TabBar
+import com.pico.spatial.ui.foundation.geometry.DpOffset3D
+import com.pico.spatial.ui.foundation.geometry.NormalizedPoint3D
+import com.pico.spatial.ui.foundation.window.Augment
+import com.pico.spatial.ui.foundation.window.AugmentContentAlignment
+import com.pico.spatial.ui.platform.ViewPoint
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import io.github.boulea7.wordspace.data.AppContainer
+import io.github.boulea7.wordspace.spatial.SpatialAudioCuePlayer
+import io.github.boulea7.wordspace.spatial.SpatialHapticFeedback
+import io.github.boulea7.wordspace.spatial.rememberSpatialAudioCuePlayer
+import io.github.boulea7.wordspace.spatial.rememberSpatialHapticFeedback
+import io.github.boulea7.wordspace.state.SubRoute
+import io.github.boulea7.wordspace.state.StudyController
+import io.github.boulea7.wordspace.state.WSRoute
+import io.github.boulea7.wordspace.ui.components.ConfirmOverlay
+import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.tokens.WordSpaceTokens
+import io.github.boulea7.wordspace.tokens.wsGlassSurface
+
+/** 跨屏幕共享的刻意反馈与第二窗口动作（触觉/音效只在提交时触发）。 */
+class WordSpaceActions(
+    val haptic: SpatialHapticFeedback,
+    val cue: SpatialAudioCuePlayer,
+    val openStatsBoard: () -> Unit,
+    val closeStatsBoard: () -> Unit,
+) {
+    fun toggleStats(controller: StudyController) {
+        if (controller.statsBoardOpen) closeStatsBoard() else openStatsBoard()
+    }
+
+    fun toggleLanguage(controller: StudyController) {
+        haptic.confirmSelection()
+        cue.playSelectionCue()
+        controller.toggleLanguage()
+    }
+}
+
+/**
+ * 主窗口根组合：白色液体玻璃主面 + 前导 5 项 [TabBar]（唯一导航权威）+
+ * 底部 Augment 状态胶囊（状态 + 语言快捷切换）+ 单词详情 Subwindow + 确认对话框遮罩。
+ * 所有屏幕与第二窗口共享 [StudyController.shared]。
+ */
+@Composable
+fun WordSpaceRoot(controller: StudyController) {
+    val haptic = rememberSpatialHapticFeedback()
+    val cue = rememberSpatialAudioCuePlayer()
+    val navigator = LocalSpatialNavigator.current
+
+    val actions = remember(haptic, cue, navigator, controller) {
+        WordSpaceActions(
+            haptic = haptic,
+            cue = cue,
+            openStatsBoard = {
+                runCatching {
+                    navigator.openWindowContainer(
+                        AppContainer.STATS_BOARD_WINDOW_ID,
+                        AppContainer.STATS_BOARD_WINDOW_ID,
+                        Bundle(),
+                    )
+                }
+                controller.updateStatsBoardOpen(true)
+                controller.showStatus(controller.copy.openStatsWindow)
+            },
+            closeStatsBoard = {
+                runCatching {
+                    navigator.closeWindowContainer(
+                        AppContainer.STATS_BOARD_WINDOW_ID,
+                        AppContainer.STATS_BOARD_WINDOW_ID,
+                    )
+                }
+                controller.updateStatsBoardOpen(false)
+            },
+        )
+    }
+
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val followPoints = remember(isRtl) {
+        setOf(ViewPoint.Front, if (isRtl) ViewPoint.Right else ViewPoint.Left)
+    }
+
+    CompositionLocalProvider(
+        LocalDensity provides Density(
+            density = LocalDensity.current.density,
+            fontScale = controller.textScale.toFloat(),
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 1. 主 Cloud Crystal / WhiteGlass 内容面
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(WordSpaceTokens.WindowPadding)
+                    .wsGlassSurface(
+                        shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                        fill = WordSpaceTokens.GlassWindow,
+                        opaque = controller.opaqueSurfaces,
+                    )
+                    .padding(WordSpaceTokens.WindowPadding),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MainContent(controller, actions)
+                }
+            }
+
+            // 2. 前导原生垂直 TabBar（5 个一级目的地，单一导航权威 CE-012）
+            TabBar(followViewpoints = followPoints) {
+                item(
+                    selected = controller.route == WSRoute.TODAY,
+                    onClick = {
+                        haptic.confirmSelection()
+                        cue.playSelectionCue()
+                        controller.selectRoute(WSRoute.TODAY)
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = controller.copy.a11yTab(controller.copy.navToday)
+                        role = Role.Tab
+                    },
+                    mainContent = {
+                        Icon(
+                            imageVector = PicoIcons.Outlined.Home,
+                            contentDescription = controller.copy.navToday,
+                            tint = LocalContentColor.current,
+                        )
+                    },
+                    supportContent = { Text(text = controller.copy.navToday) },
+                )
+                item(
+                    selected = controller.route == WSRoute.DECKS,
+                    onClick = {
+                        haptic.confirmSelection()
+                        cue.playSelectionCue()
+                        controller.selectRoute(WSRoute.DECKS)
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = controller.copy.a11yTab(controller.copy.navDecks)
+                        role = Role.Tab
+                    },
+                    mainContent = {
+                        Icon(
+                            imageVector = PicoIcons.Outlined.Book,
+                            contentDescription = controller.copy.navDecks,
+                            tint = LocalContentColor.current,
+                        )
+                    },
+                    supportContent = { Text(text = controller.copy.navDecks) },
+                )
+                item(
+                    selected = controller.route == WSRoute.MISTAKES,
+                    onClick = {
+                        haptic.confirmSelection()
+                        cue.playSelectionCue()
+                        controller.selectRoute(WSRoute.MISTAKES)
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = controller.copy.a11yTab(controller.copy.navMistakes)
+                        role = Role.Tab
+                    },
+                    mainContent = {
+                        Icon(
+                            imageVector = PicoIcons.Outlined.List,
+                            contentDescription = controller.copy.navMistakes,
+                            tint = LocalContentColor.current,
+                        )
+                    },
+                    supportContent = { Text(text = controller.copy.navMistakes) },
+                )
+                item(
+                    selected = controller.route == WSRoute.STATS,
+                    onClick = {
+                        haptic.confirmSelection()
+                        cue.playSelectionCue()
+                        controller.selectRoute(WSRoute.STATS)
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = controller.copy.a11yTab(controller.copy.navStats)
+                        role = Role.Tab
+                    },
+                    mainContent = {
+                        Icon(
+                            imageVector = PicoIcons.Filled.Grid,
+                            contentDescription = controller.copy.navStats,
+                            tint = LocalContentColor.current,
+                        )
+                    },
+                    supportContent = { Text(text = controller.copy.navStats) },
+                )
+                item(
+                    selected = controller.route == WSRoute.SETTINGS,
+                    onClick = {
+                        haptic.confirmSelection()
+                        cue.playSelectionCue()
+                        controller.selectRoute(WSRoute.SETTINGS)
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = controller.copy.a11yTab(controller.copy.navSettings)
+                        role = Role.Tab
+                    },
+                    mainContent = {
+                        Icon(
+                            imageVector = PicoIcons.Filled.Gear,
+                            contentDescription = controller.copy.navSettings,
+                            tint = LocalContentColor.current,
+                        )
+                    },
+                    supportContent = { Text(text = controller.copy.navSettings) },
+                )
+            }
+
+            // 3. 底部浮动玻璃状态胶囊（永不在顶部锚定）
+            Augment(
+                anchor = NormalizedPoint3D.Bottom,
+                alignment = AugmentContentAlignment.TopCenter,
+                offset = DpOffset3D(x = 0.dp, y = (-24).dp, z = 24.dp),
+                followViewpoints = followPoints,
+                cornerRadius = WordSpaceTokens.RadiusPill,
+                enableMaterialBackground = !controller.opaqueSurfaces,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .wsGlassSurface(
+                            shape = RoundedCornerShape(WordSpaceTokens.RadiusPill),
+                            fill = WordSpaceTokens.GlassPill,
+                            opaque = controller.opaqueSurfaces,
+                        )
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                ) {
+                    Text(
+                        text = controller.status,
+                        modifier = Modifier.padding(end = WordSpaceTokens.Space8),
+                        fontSize = WordSpaceTokens.MetaSize,
+                        fontWeight = WordSpaceTokens.BodyWeight,
+                        color = WordSpaceTokens.TextSecondary,
+                        maxLines = 2,
+                    )
+                    WsButton(
+                        text = controller.copy.otherLanguageName,
+                        onClick = { actions.toggleLanguage(controller) },
+                        tone = WsTone.PRIMARY,
+                    )
+                }
+            }
+
+            // 4. 单词详情右侧 Subwindow（跟随当前卡；返回优先关闭）
+            if (controller.wordDetailOpen) {
+                Subwindow(
+                    followViewpoints = followPoints,
+                    placement = SubwindowPlacement.Right,
+                    focusable = true,
+                ) {
+                    WordDetailSubwindowContent(
+                        controller = controller,
+                        actions = actions,
+                        onClose = { controller.updateWordDetailOpen(false) },
+                    )
+                }
+            }
+
+            // 5. 统一确认对话框（最上层；返回键优先关闭）
+            ConfirmOverlay(
+                request = controller.confirm,
+                copy = controller.copy,
+                opaque = controller.opaqueSurfaces,
+                onDismiss = controller::dismissConfirm,
+                onConfirm = controller::confirmDialogAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainContent(controller: StudyController, actions: WordSpaceActions) {
+    if (!controller.loaded) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+            ) {
+                Text(
+                    text = controller.copy.appName,
+                    fontSize = WordSpaceTokens.DisplaySize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextPrimary,
+                )
+                Text(
+                    text = controller.copy.loading,
+                    fontSize = WordSpaceTokens.BodySize,
+                    fontWeight = WordSpaceTokens.BodyWeight,
+                    color = WordSpaceTokens.TextSecondary,
+                )
+            }
+        }
+        return
+    }
+
+    val sub = controller.subRoute
+    when {
+        sub is SubRoute.Import -> ImportWizardScreen(controller, actions)
+        sub is SubRoute.DeckDetail -> DeckDetailScreen(controller, actions, sub.deckId)
+        sub is SubRoute.CardDetail -> CardDetailScreen(controller, actions, sub.cardId)
+        controller.onboardingVisible -> OnboardingScreen(controller, actions)
+        controller.sessionActive -> StudyScreen(controller, actions)
+        else -> AnimatedContent(
+            targetState = controller.route,
+            transitionSpec = {
+                fadeIn(WordSpaceTokens.contentSpring()) togetherWith
+                    fadeOut(WordSpaceTokens.contentSpring())
+            },
+            label = "routeTransition",
+        ) { route ->
+            when (route) {
+                WSRoute.TODAY -> TodayScreen(controller, actions)
+                WSRoute.DECKS -> DecksScreen(controller, actions)
+                WSRoute.MISTAKES -> MistakesScreen(controller, actions)
+                WSRoute.STATS -> StatsScreen(controller, actions)
+                WSRoute.SETTINGS -> SettingsScreen(controller, actions)
+            }
+        }
+    }
+}

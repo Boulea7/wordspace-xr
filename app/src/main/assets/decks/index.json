@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cet4-core",
+    "title_zh": "CET-4 核心词",
+    "title_en": "CET-4 Core",
+    "file": "cet4-core.tsv",
+    "count": 1000,
+    "source": "ECDICT (MIT)"
+  },
+  {
+    "id": "cet6-core",
+    "title_zh": "CET-6 核心词",
+    "title_en": "CET-6 Core",
+    "file": "cet6-core.tsv",
+    "count": 800,
+    "source": "ECDICT (MIT)"
+  },
+  {
+    "id": "daily-300",
+    "title_zh": "日常高频 300 词",
+    "title_en": "Daily High-Frequency 300",
+    "file": "daily-300.tsv",
+    "count": 300,
+    "source": "ECDICT (MIT)"
+  }
+]

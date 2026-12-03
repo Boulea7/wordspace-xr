@@ -1,0 +1,783 @@
+package io.github.boulea7.wordspace.ui
+
+import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.icons.PicoIcons
+import com.pico.spatial.ui.design.icons.filled.Info
+import com.pico.spatial.ui.design.icons.filled.VolumeLoud
+import com.pico.spatial.ui.design.icons.outlined.Computer
+import com.pico.spatial.ui.design.icons.outlined.List
+import com.pico.spatial.ui.design.icons.outlined.Undo
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import io.github.boulea7.wordspace.core.Card
+import io.github.boulea7.wordspace.core.Grade
+import io.github.boulea7.wordspace.core.GradePreview
+import io.github.boulea7.wordspace.state.StudyController
+import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsIconButton
+import io.github.boulea7.wordspace.ui.components.WsProgressBar
+import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.tokens.WordSpaceTokens
+import io.github.boulea7.wordspace.tokens.wsGlassSurface
+import io.github.boulea7.wordspace.tokens.wsHitTarget
+import kotlinx.coroutines.delay
+
+@Composable
+fun StudyScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+) {
+    val copy = controller.copy
+    val card = controller.currentCard
+
+    // 自动发音：每张新卡正面进入组合时朗读主词一次（SPEC 7.3）。
+    LaunchedEffect(controller.speakToken) {
+        if (controller.data.settings.autoSpeak) {
+            controller.speakCurrentWord()
+        }
+    }
+
+    // 学习步等待倒计时。
+    LaunchedEffect(controller.waitSeconds) {
+        while (controller.waitSeconds > 0) {
+            delay(1000L)
+            controller.tickWait()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .onStudyKeyEvent(controller, actions)
+            .padding(horizontal = WordSpaceTokens.Space8),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        StudyTopRow(controller, actions)
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                controller.summary != null -> SummaryContent(controller, actions)
+                controller.sessionEmpty -> SessionEmptyContent(controller)
+                controller.waitSeconds > 0 -> WaitCard(controller)
+                card != null -> StudyCardArea(controller, actions, card)
+                else -> Unit
+            }
+        }
+
+        if (controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && card != null) {
+            GradeOrFlipControls(controller, actions, card)
+        }
+
+        Spacer(Modifier.height(WordSpaceTokens.BottomSafeArea - 56.dp))
+    }
+}
+
+@Composable
+private fun StudyTopRow(controller: StudyController, actions: WordSpaceActions) {
+    val copy = controller.copy
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4)) {
+            Text(
+                text = copy.sessionTitle,
+                fontSize = WordSpaceTokens.TitleSize,
+                fontWeight = WordSpaceTokens.StrongWeight,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space12)) {
+                Text(
+                    text = copy.sessionProgress(controller.gradedCount, controller.totalPlanned),
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextSecondary,
+                )
+                WsProgressBar(
+                    fraction = if (controller.totalPlanned > 0) controller.gradedCount.toFloat() / controller.totalPlanned else 0f,
+                    modifier = Modifier.weight(1f),
+                    height = 8.dp,
+                )
+            }
+        }
+        WsIconButton(
+            icon = PicoIcons.Outlined.Undo,
+            contentDescription = copy.undoLast,
+            onClick = {
+                actions.haptic.confirmSelection()
+                actions.cue.playClickCue()
+                controller.undoLast()
+            },
+            enabled = controller.canUndo,
+        )
+        WsIconButton(
+            icon = PicoIcons.Filled.Info,
+            contentDescription = copy.wordDetailTitle,
+            onClick = {
+                actions.haptic.confirmSelection()
+                actions.cue.playClickCue()
+                controller.updateWordDetailOpen(true)
+            },
+        )
+        WsIconButton(
+            icon = PicoIcons.Outlined.Computer,
+            contentDescription = if (controller.statsBoardOpen) copy.closeStatsWindow else copy.openStatsWindow,
+            onClick = { actions.toggleStats(controller) },
+        )
+        WsButton(
+            text = copy.otherLanguageName,
+            onClick = { actions.toggleLanguage(controller) },
+            tone = WsTone.PRIMARY,
+        )
+        WsButton(
+            text = copy.sessionEnd,
+            onClick = {
+                actions.haptic.confirmSelection()
+                actions.cue.playCloseCue()
+                controller.requestEndSession()
+            },
+            tone = WsTone.SECONDARY,
+        )
+    }
+}
+
+@Composable
+private fun StudyCardArea(controller: StudyController, actions: WordSpaceActions, card: Card) {
+    val copy = controller.copy
+    val reduceMotion = controller.reduceMotion
+    val flipAnim by animateFloatAsState(
+        targetValue = if (controller.flipped) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) WordSpaceTokens.FADE_DURATION_MS else WordSpaceTokens.FLIP_DURATION_MS,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "cardFlip",
+    )
+
+    key(card.id) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(0.94f)
+                .widthIn(max = WordSpaceTokens.StudyCardWidth)
+                .graphicsLayer { rotationY = flipAnim * 180f }
+                .wsGlassSurface(
+                    shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                    fill = WordSpaceTokens.GlassElevated,
+                    opaque = controller.opaqueSurfaces,
+                )
+                .spatialHoverEffect()
+                .clip(RoundedCornerShape(WordSpaceTokens.RadiusWindow))
+                .semantics {
+                    contentDescription = if (controller.flipped) {
+                        copy.a11yCardBack(card.meaningZh)
+                    } else {
+                        copy.a11yCardFront(card.word, card.ipa)
+                    }
+                }
+                .then(
+                    Modifier.clickableFlip {
+                        actions.haptic.commitPinch()
+                        actions.cue.playClickCue()
+                        controller.flipCard()
+                    },
+                ),
+        ) {
+            if (flipAnim < 0.5f) {
+                CardFront(card, controller, actions, showHint = controller.gradedCount < 3)
+            } else {
+                Box(Modifier.graphicsLayer { rotationY = 180f }) {
+                    CardBack(card, controller, actions)
+                }
+            }
+        }
+    }
+}
+
+/** 整卡点击翻面（带 Role.Button；与 PICO hover 效果串联）。 */
+private fun Modifier.clickableFlip(onClick: () -> Unit): Modifier =
+    this.then(
+        clickable(
+            role = Role.Button,
+            onClickLabel = null,
+            onClick = onClick,
+        ),
+    )
+
+/** 词性展示：TSV 中为 `n`/`v`/`art` 等缩写，统一补句点（SPEC 卡背 meaning+pos+example）。 */
+private fun formatPos(pos: String?): String {
+    val p = pos?.trim().orEmpty()
+    if (p.isEmpty()) return ""
+    return if (p.endsWith(".")) p else "$p."
+}
+
+@Composable
+private fun CardFront(card: Card, controller: StudyController, actions: WordSpaceActions, showHint: Boolean) {
+    val copy = controller.copy
+    val deckName = controller.deckById(card.deckId)?.displayName(controller.language).orEmpty()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(WordSpaceTokens.WindowPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        if (deckName.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(WordSpaceTokens.RadiusPill))
+                    .background(WordSpaceTokens.GlassSurface)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = deckName,
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextMuted,
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        val heroSize = when {
+            card.word.length > 18 -> WordSpaceTokens.WordHeroVeryLongSize
+            card.word.length > 14 -> WordSpaceTokens.WordHeroLongSize
+            else -> WordSpaceTokens.WordHeroSize
+        }
+        Text(
+            text = card.word,
+            fontSize = heroSize,
+            fontWeight = FontWeight.SemiBold,
+            color = WordSpaceTokens.TextPrimary,
+            textAlign = TextAlign.Center,
+            lineHeight = (heroSize.value * 1.15f).sp,
+        )
+        if (card.ipa.isNotBlank()) {
+            Text(
+                text = copy.ipaFormat(card.ipa),
+                fontSize = 22.sp,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.TextSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        WsIconButton(
+            icon = PicoIcons.Filled.VolumeLoud,
+            contentDescription = copy.speakWord,
+            onClick = {
+                actions.haptic.confirmSelection()
+                controller.speakCardWord(card)
+            },
+            modifier = Modifier.size(WordSpaceTokens.IconButtonVisual),
+            tone = WsTone.SECONDARY,
+            iconSize = 30,
+        )
+        if (showHint) {
+            Text(
+                text = copy.cardHintFlip,
+                fontSize = WordSpaceTokens.MetaSize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.TextMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun CardBack(card: Card, controller: StudyController, actions: WordSpaceActions) {
+    val copy = controller.copy
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(WordSpaceTokens.WindowPadding),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = listOf(card.word, card.ipa.takeIf { it.isNotBlank() }?.let { copy.ipaFormat(it) }).filterNotNull().joinToString("  "),
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextSecondary,
+        )
+        val posLabel = formatPos(card.pos)
+        if (posLabel.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(WordSpaceTokens.RadiusPill))
+                    .background(WordSpaceTokens.GlassSurface)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = posLabel,
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextMuted,
+                )
+            }
+        }
+        Text(
+            text = card.meaningZh,
+            fontSize = WordSpaceTokens.HeroMeaningSize,
+            fontWeight = FontWeight.SemiBold,
+            color = WordSpaceTokens.TextPrimary,
+            lineHeight = 36.sp,
+        )
+        if (!card.exampleEn.isNullOrBlank()) {
+            Text(
+                text = card.exampleEn,
+                fontSize = WordSpaceTokens.CardWordSize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.TextPrimary,
+                lineHeight = (WordSpaceTokens.CardWordSize.value * 1.45f).sp,
+            )
+            if (!card.exampleZh.isNullOrBlank()) {
+                Text(
+                    text = card.exampleZh,
+                    fontSize = WordSpaceTokens.BodySize,
+                    fontWeight = WordSpaceTokens.BodyWeight,
+                    color = WordSpaceTokens.TextSecondary,
+                    lineHeight = 26.sp,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+            ) {
+                WsIconButton(
+                    icon = PicoIcons.Filled.VolumeLoud,
+                    contentDescription = copy.speakExample,
+                    onClick = {
+                        actions.haptic.confirmSelection()
+                        controller.speakExample()
+                    },
+                    modifier = Modifier.size(WordSpaceTokens.IconButtonVisual),
+                    tone = WsTone.SECONDARY,
+                    iconSize = 28,
+                )
+                Text(
+                    text = copy.exampleLabel,
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextMuted,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GradeOrFlipControls(controller: StudyController, actions: WordSpaceActions, card: Card) {
+    val copy = controller.copy
+    val previews = controller.gradePreviews()
+    AnimatedContent(
+        targetState = controller.flipped,
+        transitionSpec = {
+            fadeIn(tween(200)) togetherWith fadeOut(tween(120))
+        },
+        label = "flipControls",
+    ) { flipped ->
+        if (!flipped) {
+            Button(
+                onClick = {
+                    actions.haptic.commitPinch()
+                    actions.cue.playClickCue()
+                    controller.flipCard()
+                },
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(76.dp)
+                    .wsHitTarget(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = WordSpaceTokens.AccentSurface,
+                    contentColor = WordSpaceTokens.AccentInk,
+                ),
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusControl),
+            ) {
+                Text(
+                    text = copy.showAnswer,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+            ) {
+                GradeButton(
+                    grade = Grade.AGAIN,
+                    preview = previews.firstOrNull { it.grade == Grade.AGAIN },
+                    keyHint = "1",
+                    controller = controller,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+                GradeButton(
+                    grade = Grade.HARD,
+                    preview = previews.firstOrNull { it.grade == Grade.HARD },
+                    keyHint = "2",
+                    controller = controller,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+                GradeButton(
+                    grade = Grade.GOOD,
+                    preview = previews.firstOrNull { it.grade == Grade.GOOD },
+                    keyHint = "3",
+                    controller = controller,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+                GradeButton(
+                    grade = Grade.EASY,
+                    preview = previews.firstOrNull { it.grade == Grade.EASY },
+                    keyHint = "4",
+                    controller = controller,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GradeButton(
+    grade: Grade,
+    preview: GradePreview?,
+    keyHint: String,
+    controller: StudyController,
+    actions: WordSpaceActions,
+    modifier: Modifier = Modifier,
+) {
+    val copy = controller.copy
+    val (container, ink) = when (grade) {
+        Grade.AGAIN -> WordSpaceTokens.DangerSurface to WordSpaceTokens.DangerInk
+        Grade.HARD -> WordSpaceTokens.WarnSurface to WordSpaceTokens.WarnInk
+        Grade.GOOD -> WordSpaceTokens.AccentSurface to WordSpaceTokens.AccentInk
+        Grade.EASY -> WordSpaceTokens.OkSurface to WordSpaceTokens.OkInk
+    }
+    val gradeName = when (grade) {
+        Grade.AGAIN -> copy.gradeAgain
+        Grade.HARD -> copy.gradeHard
+        Grade.GOOD -> copy.gradeGood
+        Grade.EASY -> copy.gradeEasy
+    }
+    val interval = preview?.label?.compact(controller.language).orEmpty()
+    val a11y = copy.gradeA11y(gradeName, preview?.label?.full(controller.language).orEmpty(), keyHint)
+    Button(
+        onClick = {
+            if (grade == Grade.AGAIN) actions.haptic.destructiveConfirm() else actions.haptic.confirmSelection()
+            actions.cue.playCommitCue()
+            controller.grade(grade)
+        },
+        modifier = modifier
+            .height(WordSpaceTokens.GradeButtonHeight)
+            .wsHitTarget()
+            .semantics(mergeDescendants = true) { contentDescription = a11y },
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
+        shape = RoundedCornerShape(WordSpaceTokens.RadiusControl),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = gradeName,
+                fontSize = WordSpaceTokens.CardWordSize,
+                fontWeight = FontWeight.SemiBold,
+                color = ink,
+            )
+            Text(
+                text = interval,
+                fontSize = WordSpaceTokens.MetaSize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = ink.copy(alpha = 0.85f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WaitCard(controller: StudyController) {
+    val copy = controller.copy
+    Column(
+        modifier = Modifier
+            .widthIn(max = 560.dp)
+            .fillMaxWidth(0.8f)
+            .wsGlassSurface(
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                fill = WordSpaceTokens.GlassElevated,
+                opaque = controller.opaqueSurfaces,
+            )
+            .padding(WordSpaceTokens.WindowPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = copy.waitTitle,
+            fontSize = WordSpaceTokens.TitleSize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        Text(
+            text = copy.waitBody(controller.waitSeconds),
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.BodyWeight,
+            color = WordSpaceTokens.TextSecondary,
+            textAlign = TextAlign.Center,
+        )
+        WsButton(
+            text = copy.waitEnd,
+            onClick = { controller.requestEndSession() },
+            tone = WsTone.SECONDARY,
+        )
+    }
+}
+
+@Composable
+private fun SessionEmptyContent(controller: StudyController) {
+    val copy = controller.copy
+    Column(
+        modifier = Modifier
+            .widthIn(max = 620.dp)
+            .fillMaxWidth(0.85f)
+            .wsGlassSurface(
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                fill = WordSpaceTokens.GlassElevated,
+                opaque = controller.opaqueSurfaces,
+            )
+            .padding(WordSpaceTokens.WindowPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = copy.summaryEmptyTitle,
+            fontSize = WordSpaceTokens.TitleSize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        Text(
+            text = copy.summaryEmptyBody,
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.BodyWeight,
+            color = WordSpaceTokens.TextSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap)) {
+            WsButton(text = copy.summaryBackToday, onClick = { controller.backToToday() }, tone = WsTone.PRIMARY)
+            WsButton(text = copy.navDecks, onClick = { controller.backToDecksFromEmpty() }, tone = WsTone.SECONDARY)
+        }
+    }
+}
+
+@Composable
+private fun SummaryContent(controller: StudyController, actions: WordSpaceActions) {
+    val summary = controller.summary ?: return
+    val copy = controller.copy
+    val minutes = (summary.durationMs / 60_000L).coerceAtLeast(0)
+    val seconds = ((summary.durationMs % 60_000L) / 1000L)
+    val durationText = String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
+    Column(
+        modifier = Modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth(0.9f)
+            .verticalScroll(rememberScrollState())
+            .wsGlassSurface(
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                fill = WordSpaceTokens.GlassElevated,
+                opaque = controller.opaqueSurfaces,
+            )
+            .padding(WordSpaceTokens.WindowPadding),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = copy.summaryTitle,
+            fontSize = WordSpaceTokens.DisplaySize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            SummaryMetric(copy.summaryGraded, summary.graded.toString(), Modifier.weight(1f))
+            SummaryMetric(copy.summaryNew, summary.newIntroduced.toString(), Modifier.weight(1f))
+            SummaryMetric(copy.summaryReview, summary.reviews.toString(), Modifier.weight(1f))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            SummaryMetric(copy.summaryAgain, summary.again.toString(), Modifier.weight(1f), accent = WordSpaceTokens.DangerInk)
+            SummaryMetric(
+                copy.summaryPassRate,
+                summary.passRate?.let { "$it%" } ?: "—",
+                Modifier.weight(1f),
+                accent = WordSpaceTokens.OkInk,
+            )
+            SummaryMetric(copy.summaryDuration, durationText, Modifier.weight(1f))
+        }
+        Text(
+            text = "${copy.summaryStreak(summary.streak)} · ${copy.summaryNextDue}：${summary.nextDueLabel}",
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.BodyWeight,
+            color = WordSpaceTokens.TextSecondary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
+        ) {
+            WsButton(
+                text = copy.summaryBackToday,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    controller.backToToday()
+                },
+                tone = WsTone.PRIMARY,
+                modifier = Modifier.weight(1f),
+            )
+            WsButton(
+                text = copy.summaryViewStats,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    controller.viewStatsFromSummary()
+                    actions.openStatsBoard()
+                },
+                tone = WsTone.SECONDARY,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (summary.mistakeCount > 0) {
+            WsButton(
+                text = copy.summaryPracticeMistakes(summary.mistakeCount),
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    controller.practiceMistakesFromSummary()
+                },
+                tone = WsTone.SECONDARY,
+                leadingIcon = PicoIcons.Outlined.List,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryMetric(label: String, value: String, modifier: Modifier = Modifier, accent: androidx.compose.ui.graphics.Color = WordSpaceTokens.TextPrimary) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
+            .background(WordSpaceTokens.GlassSurface)
+            .padding(WordSpaceTokens.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),
+    ) {
+        Text(
+            text = value,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+        )
+        MetaLabel(label)
+    }
+}
+
+@Composable
+private fun MetaLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = WordSpaceTokens.MetaSize,
+        fontWeight = WordSpaceTokens.BodyWeight,
+        color = WordSpaceTokens.TextSecondary,
+    )
+}
+
+/** 键盘等价通道：Space/Enter 翻面，1-4 评级，R 重播，Esc 返回（SPEC 7.5）。 */
+private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordSpaceActions): Modifier =
+    this.then(
+        onPreviewKeyEvent { event ->
+            val native = event.nativeKeyEvent
+            if (native.action != AndroidKeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+            when (native.keyCode) {
+                AndroidKeyEvent.KEYCODE_SPACE, AndroidKeyEvent.KEYCODE_ENTER -> {
+                    if (controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && controller.currentCard != null) {
+                        actions.haptic.commitPinch()
+                        actions.cue.playClickCue()
+                        controller.flipCard()
+                        true
+                    } else false
+                }
+                AndroidKeyEvent.KEYCODE_1 -> gradeKey(controller, actions, Grade.AGAIN)
+                AndroidKeyEvent.KEYCODE_2 -> gradeKey(controller, actions, Grade.HARD)
+                AndroidKeyEvent.KEYCODE_3 -> gradeKey(controller, actions, Grade.GOOD)
+                AndroidKeyEvent.KEYCODE_4 -> gradeKey(controller, actions, Grade.EASY)
+                AndroidKeyEvent.KEYCODE_R -> {
+                    controller.speakCurrentWord()
+                    true
+                }
+                AndroidKeyEvent.KEYCODE_ESCAPE -> {
+                    controller.handleBack()
+                    true
+                }
+                else -> false
+            }
+        },
+    )
+
+private fun gradeKey(controller: StudyController, actions: WordSpaceActions, grade: Grade): Boolean {
+    if (!controller.flipped || controller.summary != null) return false
+    if (grade == Grade.AGAIN) actions.haptic.destructiveConfirm() else actions.haptic.confirmSelection()
+    actions.cue.playCommitCue()
+    controller.grade(grade)
+    return true
+}

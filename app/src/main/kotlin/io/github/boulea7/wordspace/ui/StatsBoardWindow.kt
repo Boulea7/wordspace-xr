@@ -1,0 +1,253 @@
+package io.github.boulea7.wordspace.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import io.github.boulea7.wordspace.core.Grade
+import io.github.boulea7.wordspace.data.AppContainer
+import io.github.boulea7.wordspace.state.StudyController
+import io.github.boulea7.wordspace.ui.components.MiniBarChart
+import io.github.boulea7.wordspace.ui.components.MetaText
+import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsProgressBar
+import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.tokens.WordSpaceTokens
+import io.github.boulea7.wordspace.tokens.wsGlassSurface
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * 第二窗口「实时学习看板」（SPEC 5.2，id [AppContainer.STATS_BOARD_WINDOW_ID]）。
+ *
+ * 与主窗口共享同一个 [StudyController.shared] 与仓库状态：主窗口每评一张卡，
+ * 本窗口的今日数字、本轮分布、7 日柱在同一快照状态上即时重组——多窗口协同的可验证演示。
+ * 本窗口只读数据 + 关闭自身，不触发写库。
+ */
+@Composable
+fun StatsBoardWindowContent(controller: StudyController) {
+    val copy = controller.copy
+    val navigator = LocalSpatialNavigator.current
+    val snapshot = remember(controller.data) { controller.statsSnapshot() }
+    val counts = remember(controller.data) { controller.todayQueueCounts() }
+    val todayCount = controller.data.dailyCounters[counts.dayKey]
+    val remaining = (counts.remainingNew + counts.remainingReview).coerceAtLeast(0)
+    val dateText = LocalDate.now().format(
+        DateTimeFormatter.ofPattern(if (controller.language.code == "en") "MMM d" else "M月d日",
+            if (controller.language.code == "en") Locale.US else Locale.CHINA),
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+            .wsGlassSurface(
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                fill = WordSpaceTokens.GlassWindow,
+                opaque = controller.opaqueSurfaces,
+            )
+            .padding(WordSpaceTokens.WindowPadding),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = copy.statsWindowTitle,
+            fontSize = WordSpaceTokens.TitleSize,
+            fontWeight = FontWeight.SemiBold,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        MetaText(text = dateText)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            BoardNumber(copy.statsWindowToday, snapshot.todayGraded.toString(), Modifier.weight(1f))
+            BoardNumber(copy.todayNewWords, (todayCount?.new ?: 0).toString(), Modifier.weight(1f))
+            BoardNumber(copy.statsWindowRemaining, remaining.toString(), Modifier.weight(1f))
+        }
+
+        // 本轮会话进度 + 四评级分布
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
+                .background(WordSpaceTokens.GlassSurface)
+                .padding(WordSpaceTokens.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
+        ) {
+            Text(
+                text = copy.statsWindowGrades,
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = FontWeight.SemiBold,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            WsProgressBar(
+                fraction = if (controller.totalPlanned > 0) controller.gradedCount.toFloat() / controller.totalPlanned else 0f,
+                height = 10.dp,
+            )
+            MetaText(text = copy.sessionProgress(controller.gradedCount, controller.totalPlanned))
+            SessionGradeBar(controller.sessionGradeCounts)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
+            ) {
+                GradeCount(Grade.AGAIN, copy.gradeAgain, controller.sessionGradeCounts[Grade.AGAIN] ?: 0, Modifier.weight(1f))
+                GradeCount(Grade.HARD, copy.gradeHard, controller.sessionGradeCounts[Grade.HARD] ?: 0, Modifier.weight(1f))
+                GradeCount(Grade.GOOD, copy.gradeGood, controller.sessionGradeCounts[Grade.GOOD] ?: 0, Modifier.weight(1f))
+                GradeCount(Grade.EASY, copy.gradeEasy, controller.sessionGradeCounts[Grade.EASY] ?: 0, Modifier.weight(1f))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = copy.statsWindowStreak,
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = FontWeight.Medium,
+                color = WordSpaceTokens.TextSecondary,
+            )
+            Text(
+                text = snapshot.streakDays.toString(),
+                fontSize = 34.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = WordSpaceTokens.AccentSurface,
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            Text(
+                text = copy.statsLast7,
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = FontWeight.SemiBold,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            MiniBarChart(
+                values = snapshot.last7Days.map { it.count },
+                labels = snapshot.last7Days.map { day ->
+                    copy.weekdayShort[java.time.LocalDate.parse(day.dayKey).dayOfWeek.value - 1]
+                },
+                contentDescription = copy.a11yChart7(snapshot.last7Days.maxOfOrNull { it.count } ?: 0),
+                chartHeight = 96.dp,
+            )
+            val retention = snapshot.retention30.percent
+            MetaText(
+                text = if (retention != null) "${copy.statsRetention} $retention%" else copy.statsRetentionLowSample,
+            )
+        }
+
+        WsButton(
+            text = copy.closeStatsWindow,
+            onClick = {
+                runCatching {
+                    navigator.closeWindowContainer(AppContainer.STATS_BOARD_WINDOW_ID, AppContainer.STATS_BOARD_WINDOW_ID)
+                }
+                controller.updateStatsBoardOpen(false)
+            },
+            tone = WsTone.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun BoardNumber(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
+            .background(WordSpaceTokens.GlassSurface)
+            .padding(vertical = WordSpaceTokens.CardPadding, horizontal = WordSpaceTokens.Space8),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),
+    ) {
+        Text(
+            text = value,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        Text(
+            text = label,
+            fontSize = WordSpaceTokens.MetaSize,
+            fontWeight = FontWeight.Medium,
+            color = WordSpaceTokens.TextSecondary,
+        )
+    }
+}
+
+@Composable
+private fun SessionGradeBar(counts: Map<Grade, Int>) {
+    val total = counts.values.sum().coerceAtLeast(1)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(14.dp)
+            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPill)),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Grade.entries.forEach { grade ->
+            val count = counts[grade] ?: 0
+            if (count > 0) {
+                Box(
+                    modifier = Modifier
+                        .weight(count.toFloat() / total.toFloat())
+                        .height(14.dp)
+                        .background(boardGradeColor(grade)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GradeCount(grade: Grade, label: String, count: Int, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = count.toString(),
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = FontWeight.SemiBold,
+            color = boardGradeColor(grade),
+        )
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = WordSpaceTokens.TextSecondary,
+        )
+    }
+}
+
+private fun boardGradeColor(grade: Grade): Color = when (grade) {
+    Grade.AGAIN -> WordSpaceTokens.DangerInk
+    Grade.HARD -> WordSpaceTokens.WarnInk
+    Grade.GOOD -> WordSpaceTokens.AccentSurface
+    Grade.EASY -> WordSpaceTokens.OkInk
+}
