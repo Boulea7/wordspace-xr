@@ -5,9 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,10 +48,15 @@ import io.github.boulea7.wordspace.core.Stats
 import io.github.boulea7.wordspace.state.SubRoute
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.Badge
+import io.github.boulea7.wordspace.ui.components.EmptyState
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.SettingSwitchRow
 import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsIconButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsSwitchColors
+import io.github.boulea7.wordspace.ui.components.wsTextFieldColors
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsHitTarget
 import java.time.Instant
@@ -171,6 +185,7 @@ private fun DeckRow(
             modifier = Modifier
                 .wsHitTarget()
                 .semantics { contentDescription = copy.deckEnable },
+            colors = wsSwitchColors(),
         )
     }
 }
@@ -189,6 +204,8 @@ fun DeckDetailScreen(controller: StudyController, actions: WordSpaceActions, dec
     val deckCards = remember(data, deckId) { data.cards.filter { it.deckId == deckId } }
     val progress = remember(data, deckId) { Stats.deckProgress(listOf(deck), data.cards, controller.nowMs()).firstOrNull() }
     var query by remember { mutableStateOf("") }
+    val searchFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     val filtered = remember(deckCards, query) {
         val q = query.trim().lowercase()
         if (q.isBlank()) deckCards
@@ -196,96 +213,171 @@ fun DeckDetailScreen(controller: StudyController, actions: WordSpaceActions, dec
             it.word.lowercase().contains(q) || it.meaningZh.contains(query.trim())
         }
     }
+    fun clearQuery() {
+        query = ""
+        runCatching { searchFocus.requestFocus() }
+    }
 
-    SubRouteScaffold(
-        title = deck.displayName(controller.language),
-        backLabel = copy.decksBack,
-        onBack = controller::closeSub,
+    // 自定义布局：顶部返回行 + 可滚动信息/搜索区 + weight(1f) LazyColumn 卡片列表。
+    // 20,000 行导入词库也只组合可见项（SPEC 14 / 16.1），不再 take(500) + 不可点「…」。
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
     ) {
-        WsPanel {
-            Text(
-                text = deck.displayName(controller.language),
-                fontSize = WordSpaceTokens.TitleSize,
-                fontWeight = WordSpaceTokens.StrongWeight,
-                color = WordSpaceTokens.TextPrimary,
-            )
-            if (deck.descZh.isNotBlank() || deck.descEn.isNotBlank()) {
-                MetaText(text = if (controller.language == io.github.boulea7.wordspace.core.AppLanguage.EN) deck.descEn.ifBlank { deck.descZh } else deck.descZh.ifBlank { deck.descEn })
-            }
-            MetaText(text = copy.deckDetailCards(progress?.total ?: deckCards.size))
-            MetaText(text = copy.deckProgressLine(progress?.learned ?: 0, progress?.total ?: deckCards.size, progress?.due ?: 0))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (data.settings.activeDeckId != deck.id) {
+        SubRouteHeader(
+            title = deck.displayName(controller.language),
+            backLabel = copy.decksBack,
+            onBack = controller::closeSub,
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            WsPanel {
+                Text(
+                    text = deck.displayName(controller.language),
+                    fontSize = WordSpaceTokens.TitleSize,
+                    fontWeight = WordSpaceTokens.StrongWeight,
+                    color = WordSpaceTokens.TextPrimary,
+                )
+                if (deck.descZh.isNotBlank() || deck.descEn.isNotBlank()) {
+                    MetaText(text = if (controller.language == io.github.boulea7.wordspace.core.AppLanguage.EN) deck.descEn.ifBlank { deck.descZh } else deck.descZh.ifBlank { deck.descEn })
+                }
+                MetaText(text = copy.deckDetailCards(progress?.total ?: deckCards.size))
+                MetaText(text = copy.deckProgressLine(progress?.learned ?: 0, progress?.total ?: deckCards.size, progress?.due ?: 0))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (data.settings.activeDeckId != deck.id) {
+                        WsButton(
+                            text = copy.useDeck,
+                            onClick = {
+                                actions.haptic.confirmSelection()
+                                controller.useDeck(deck.id)
+                            },
+                            tone = WsTone.PRIMARY,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Badge(text = copy.activeBadge, tone = WsTone.PRIMARY, modifier = Modifier.padding(vertical = 8.dp))
+                    }
                     WsButton(
-                        text = copy.useDeck,
+                        text = copy.deckDetailReset,
                         onClick = {
-                            actions.haptic.confirmSelection()
-                            controller.useDeck(deck.id)
+                            actions.haptic.destructiveConfirm()
+                            controller.requestResetDeck(deck)
                         },
-                        tone = WsTone.PRIMARY,
+                        tone = WsTone.DANGER,
                         modifier = Modifier.weight(1f),
                     )
-                } else {
-                    Badge(text = copy.activeBadge, tone = WsTone.PRIMARY, modifier = Modifier.padding(vertical = 8.dp))
                 }
-                WsButton(
-                    text = copy.deckDetailReset,
-                    onClick = {
-                        actions.haptic.destructiveConfirm()
-                        controller.requestResetDeck(deck)
-                    },
-                    tone = WsTone.DANGER,
-                    modifier = Modifier.weight(1f),
+                SettingSwitchRow(
+                    label = copy.deckEnable,
+                    checked = controller.isDeckEnabled(deck.id),
+                    onCheckedChange = { controller.toggleDeckEnabled(deck.id, it) },
                 )
             }
-            SettingSwitchRow(
-                label = copy.deckEnable,
-                checked = controller.isDeckEnabled(deck.id),
-                onCheckedChange = { controller.toggleDeckEnabled(deck.id, it) },
-            )
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
-        ) {
-            Icon(
-                imageVector = PicoIcons.Outlined.Search,
-                contentDescription = null,
-                tint = WordSpaceTokens.TextMuted,
-                modifier = Modifier.padding(start = WordSpaceTokens.Space4),
+            DeckSearchField(
+                query = query,
+                focusRequester = searchFocus,
+                onQueryChange = { query = it },
+                onClear = ::clearQuery,
+                searchPlaceholder = copy.deckDetailSearch,
+                clearLabel = copy.deckDetailClearSearch,
             )
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        text = copy.deckDetailSearch,
-                        fontSize = WordSpaceTokens.BodySize,
-                        color = WordSpaceTokens.TextMuted,
+
+            if (filtered.isEmpty()) {
+                // SPEC 14：搜索无结果必须提供「清除搜索词」动作。
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(WordSpaceTokens.WindowPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                ) {
+                    MetaText(text = copy.deckDetailEmptySearch)
+                    WsButton(
+                        text = copy.deckDetailClearSearch,
+                        onClick = {
+                            actions.haptic.confirmSelection()
+                            clearQuery()
+                        },
+                        tone = WsTone.SECONDARY,
                     )
-                },
-                singleLine = true,
-            )
-        }
-
-        if (filtered.isEmpty()) {
-            MetaText(text = copy.deckDetailEmptySearch, modifier = Modifier.padding(WordSpaceTokens.WindowPadding))
-        } else {
-            filtered.take(500).forEach { card ->
-                CardRow(card = card, controller = controller) {
-                    controller.openSub(SubRoute.CardDetail(card.id))
                 }
             }
-            if (filtered.size > 500) {
-                MetaText(text = "…", modifier = Modifier.padding(WordSpaceTokens.GapMin))
+        }
+
+        if (filtered.isNotEmpty()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                contentPadding = PaddingValues(bottom = WordSpaceTokens.BottomSafeArea - 48.dp),
+            ) {
+                items(filtered, key = { it.id }) { card ->
+                    CardRow(card = card, controller = controller) {
+                        controller.openSub(SubRoute.CardDetail(card.id))
+                    }
+                }
             }
+        }
+    }
+}
+
+/** 词库详情搜索行：搜索图标 + 暖色系 TextField + 有输入时的清除钮（请求回焦点）。 */
+@Composable
+private fun DeckSearchField(
+    query: String,
+    focusRequester: FocusRequester,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    searchPlaceholder: String,
+    clearLabel: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
+    ) {
+        Icon(
+            imageVector = PicoIcons.Outlined.Search,
+            contentDescription = null,
+            tint = WordSpaceTokens.TextMuted,
+            modifier = Modifier.padding(start = WordSpaceTokens.Space4),
+        )
+        TextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester),
+            colors = wsTextFieldColors(),
+            placeholder = {
+                Text(
+                    text = searchPlaceholder,
+                    fontSize = WordSpaceTokens.BodySize,
+                    color = WordSpaceTokens.TextMuted,
+                )
+            },
+            singleLine = true,
+        )
+        if (query.isNotEmpty()) {
+            WsIconButton(
+                icon = WsIcons.Close,
+                contentDescription = clearLabel,
+                onClick = onClear,
+                tone = WsTone.SECONDARY,
+                iconSize = 22,
+            )
         }
     }
 }
@@ -349,7 +441,7 @@ fun CardDetailScreen(controller: StudyController, actions: WordSpaceActions, car
             Row(horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin)) {
                 WsButton(text = copy.speakWord, onClick = { controller.speakCardWord(card) }, tone = WsTone.SECONDARY, leadingIcon = PicoIcons.Filled.VolumeLoud)
                 if (!card.exampleEn.isNullOrBlank()) {
-                    WsButton(text = copy.speakExample, onClick = { controller.speakExample() }, tone = WsTone.SECONDARY, leadingIcon = PicoIcons.Filled.VolumeLoud)
+                    WsButton(text = copy.speakExample, onClick = { controller.speakCardExample(card) }, tone = WsTone.SECONDARY, leadingIcon = PicoIcons.Filled.VolumeLoud)
                 }
             }
         }

@@ -278,6 +278,28 @@ data class WordSpaceCopy(
     val repo: String,
     val a11yDecrease: String,
     val a11yIncrease: String,
+
+    // ---- 评审修复补充键（键表同步，SPEC 17.H）----
+    /** 引导第三步的键盘键位提示（替代 UI 内硬编码字面量）。 */
+    val readyKeyHints: String,
+    /** 语言感知的「标签：值」拼接（ZH 全角冒号 / EN 半角冒号）。 */
+    val labelValue: (label: String, value: String) -> String,
+    /** 词库详情搜索无结果时的清除搜索动作。 */
+    val deckDetailClearSearch: String,
+    /** 单词详情侧窗在无当前卡时的空态文案。 */
+    val wordDetailEmpty: String,
+    /** 数据不可读重置警告条的「重新导入词表」主动作。 */
+    val recoveryReimport: String,
+    /** 导入预览的编码 / 分隔符手动分段选择。 */
+    val importChoiceAuto: String,
+    val importEncodingUtf8: String,
+    val importEncodingGbk: String,
+    val importDelimTabShort: String,
+    val importDelimCommaShort: String,
+    val importDelimSemicolonShort: String,
+    val importDelimPipeShort: String,
+    /** 编码无法识别 / 手动编码重解析仍失败时的预览内错误条。 */
+    val importErrorEncoding: String,
 )
 
 object WordSpaceStrings {
@@ -554,6 +576,20 @@ object WordSpaceStrings {
         repo = "源代码仓库：github.com/Boulea7/wordspace-xr",
         a11yDecrease = "减少",
         a11yIncrease = "增加",
+
+        readyKeyHints = "1 / 2 / 3 / 4 · 空格",
+        labelValue = { label, value -> "$label：$value" },
+        deckDetailClearSearch = "清除搜索词",
+        wordDetailEmpty = "当前没有打开的学习卡，进入学习会话后这里会显示单词详情。",
+        recoveryReimport = "重新导入词表",
+        importChoiceAuto = "自动",
+        importEncodingUtf8 = "UTF-8",
+        importEncodingGbk = "GBK",
+        importDelimTabShort = "Tab",
+        importDelimCommaShort = ",",
+        importDelimSemicolonShort = ";",
+        importDelimPipeShort = "|",
+        importErrorEncoding = "编码无法识别或所选编码解析异常，请手动选择 UTF-8 / GBK 后重试。",
     )
 
     private val EN = WordSpaceCopy(
@@ -825,5 +861,19 @@ object WordSpaceStrings {
         repo = "Source: github.com/Boulea7/wordspace-xr",
         a11yDecrease = "Decrease",
         a11yIncrease = "Increase",
+
+        readyKeyHints = "1 / 2 / 3 / 4 · Space",
+        labelValue = { label, value -> "$label: $value" },
+        deckDetailClearSearch = "Clear search",
+        wordDetailEmpty = "No active study card yet. Open a study session to see word details here.",
+        recoveryReimport = "Re-import deck",
+        importChoiceAuto = "Auto",
+        importEncodingUtf8 = "UTF-8",
+        importEncodingGbk = "GBK",
+        importDelimTabShort = "Tab",
+        importDelimCommaShort = ",",
+        importDelimSemicolonShort = ";",
+        importDelimPipeShort = "|",
+        importErrorEncoding = "Encoding not recognized or the selected encoding failed. Choose UTF-8 / GBK manually and retry.",
     )
 }

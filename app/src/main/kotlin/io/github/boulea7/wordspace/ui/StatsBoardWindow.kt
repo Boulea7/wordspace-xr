@@ -51,7 +51,10 @@ fun StatsBoardWindowContent(controller: StudyController) {
     val snapshot = remember(controller.data) { controller.statsSnapshot() }
     val counts = remember(controller.data) { controller.todayQueueCounts() }
     val todayCount = controller.data.dailyCounters[counts.dayKey]
-    val remaining = (counts.remainingNew + counts.remainingReview).coerceAtLeast(0)
+    // SPEC 5.2 口径：「剩余可学」= 实际队列张数（到期复习 + 到期学习步 + 限额内新词，
+    // QueueCounts.queuedTotal），与今日页主 CTA 的 queueTotal / todayResume 同源；
+    // 不能用 remainingNew + remainingReview（那是限额剩余额度，评级后会显示 0+200 之类矛盾值）。
+    val remaining = counts.queuedTotal.coerceAtLeast(0)
     val dateText = LocalDate.now().format(
         DateTimeFormatter.ofPattern(if (controller.language.code == "en") "MMM d" else "M月d日",
             if (controller.language.code == "en") Locale.US else Locale.CHINA),
@@ -238,7 +241,7 @@ private fun GradeCount(grade: Grade, label: String, count: Int, modifier: Modifi
         )
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = WordSpaceTokens.MetaSize,
             fontWeight = FontWeight.Medium,
             color = WordSpaceTokens.TextSecondary,
         )

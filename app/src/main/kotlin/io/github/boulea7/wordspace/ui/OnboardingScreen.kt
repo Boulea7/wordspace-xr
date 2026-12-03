@@ -135,6 +135,7 @@ private fun DeckStep(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
     ) {
+        val opaque = controller.opaqueSurfaces
         decks.forEach { deck ->
             val selected = controller.onboardingDeckId == deck.id
             val shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel)
@@ -143,9 +144,14 @@ private fun DeckStep(
                     .fillMaxWidth()
                     .clip(shape)
                     .background(if (selected) WordSpaceTokens.GlassElevated else WordSpaceTokens.GlassSurface)
+                    // SPEC 13.4：禁止 2dp 实色深描边。选中态用 1.5dp EdgeLight 渐变反光边 +
+                    // Accent 填充对勾徽标；常态不画深色边；减少透明度降级为 1dp RimHairline。
                     .then(
-                        if (selected) Modifier.border(2.dp, WordSpaceTokens.AccentSurface, shape)
-                        else Modifier.border(1.dp, WordSpaceTokens.RimHairline, shape),
+                        when {
+                            opaque -> Modifier.border(1.dp, WordSpaceTokens.RimHairline, shape)
+                            selected -> Modifier.border(1.5.dp, WordSpaceTokens.EdgeLight, shape)
+                            else -> Modifier
+                        },
                     )
                     .spatialHoverEffect()
                     .clickable(role = Role.Button) {
@@ -164,12 +170,21 @@ private fun DeckStep(
                         color = WordSpaceTokens.TextPrimary,
                     )
                     if (selected) {
-                        Icon(
-                            imageVector = PicoIcons.Outlined.Check,
-                            contentDescription = null,
-                            tint = WordSpaceTokens.AccentSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        // SPEC 6 屏 1：Accent 实心圆底 + AccentInk 对勾的填充徽标。
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(WordSpaceTokens.AccentSurface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = PicoIcons.Outlined.Check,
+                                contentDescription = null,
+                                tint = WordSpaceTokens.AccentInk,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
                 MetaText(
@@ -237,7 +252,9 @@ private fun CountStep(controller: StudyController, actions: WordSpaceActions) {
                         else -> copy.obLimitIntensive
                     }
                     WsButton(
-                        text = if (limit == 20) "$label · ${copy.obRecommendedTag}" else label,
+                        // obLimitRecommended 本身已含「推荐 / Recommended」标签，
+                        // 不再额外拼接 obRecommendedTag，避免渲染成「20 个 · 推荐 · 推荐」。
+                        text = label,
                         onClick = {
                             actions.haptic.confirmSelection()
                             controller.setOnboardingLimit(limit)
@@ -293,7 +310,7 @@ private fun ReadyStep(controller: StudyController, actions: WordSpaceActions) {
             .padding(WordSpaceTokens.WindowPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
     ) {
-        MetaText(text = "${copy.todayActiveDeck}：$deckName")
+        MetaText(text = copy.labelValue(copy.todayActiveDeck, deckName))
         MetaText(text = copy.limitUnit(controller.onboardingNewLimit))
         Text(
             text = copy.cardHintFlip,
@@ -302,7 +319,7 @@ private fun ReadyStep(controller: StudyController, actions: WordSpaceActions) {
             color = WordSpaceTokens.TextSecondary,
         )
         Text(
-            text = "1 / 2 / 3 / 4 · Space",
+            text = copy.readyKeyHints,
             fontSize = WordSpaceTokens.MetaSize,
             fontWeight = FontWeight.SemiBold,
             color = WordSpaceTokens.TextMuted,

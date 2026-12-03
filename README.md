@@ -43,8 +43,14 @@ WordSpace 用一个真实的学习闭环逐条替代这些问题：
 - **导入向导**：`Intent.ACTION_OPEN_DOCUMENT`（`text/csv`、`text/tab-separated-values`、`text/plain`、`*/*`），
   `ContentResolver` 读取；单文件 ≤ 5 MB、≤ 20,000 行；解析在单线程 Executor 上进行、主线程回调；
   预览前 10 行、检测格式/编码/分隔符、总行数/可导入/无效/文件内重复/与已有词库重复计数；
-  词库名默认取文件名且可编辑；确认后新建 `imp-*` 词库并原子落盘；取消即丢弃；
-  权限/IO/超限/空文件均有清晰中文（及英文）错误提示。
+  预览屏提供编码（自动/UTF-8/GBK）与分隔符（自动/Tab/逗号/分号/竖线）手动分段，切换后用新选项重新解析，
+  零有效行 / 编码异常留在预览屏显示内联错误并就地调整（不跳错误屏）；
+  词库名默认取文件名且可编辑；确认后新建 `imp-*` 词库并原子落盘（提交幂等，防连点产生重复词库）；取消即丢弃；
+  权限/IO/超限均有清晰中文（及英文）错误提示。
+  **v1.0 导入 MVP 裁剪（对照 SPEC 11）**：表头中英别名与按列位置的自动映射已实现并用于预览渲染，
+  但 SPEC 11.4 的六列手动映射下拉、11.1/11.6 的「导入到已有词库」目标选择、11.6 的重复三策略
+  （跳过 / 覆盖并保留 SRS / 全部导入）尚未提供；当前重复处理为文件内去重（保留第一条）+
+  与已有词库同键仅计数提示，确认后一律写入新建词库。这些能力列入赛后路线图。
 - **第二窗口（赛事多窗口要求）**：固定 id `wordspace_stats_board` 的 520×720 Planar 竖版
   「实时学习看板」`WindowContainer`，与主窗口共享同一 `StateFlow`/Compose 状态仓库，
   评级后今日数字、本轮进度、四评级分布、近 7 天柱即时刷新；可移动/缩放/关闭，反复开关不泄漏。
@@ -55,8 +61,9 @@ WordSpace 用一个真实的学习闭环逐条替代这些问题：
   减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
 - **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、
   `.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；
-  TTS 应用级单例并在 Activity 销毁路径 shutdown；控制器只持有 Application Context，不泄漏 Activity；
-  核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（当前 **74 个测试全绿**）。
+  TTS 为 applicationContext 级单例，不在 Activity `onDestroy` 反复 shutdown/重建（SPEC 16.1，进程退出由系统回收）；
+  控制器只持有 Application Context，不泄漏 Activity；
+  核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（当前 **98 个测试全绿**）。
 
 ## 截图 / Screenshots
 
@@ -167,7 +174,7 @@ equivalent paths. Package id: `io.github.boulea7.wordspace`.
 
 **Why:** the stale paid store app it replaces had no bundled lists, a broken manual import flow,
 no spaced-repetition algorithm, and rough interaction. WordSpace ships 2100 real ECDICT-derived
-cards (CET-4 1000, CET-6 800, daily 300), a tested SM-2 core (74 JVM unit tests), SAF-based import
+cards (CET-4 1000, CET-6 800, daily 300), a tested SM-2 core (98 JVM unit tests), SAF-based import
 with encoding/delimiter detection and a 10-row preview, and a shared-state stats board window that
 updates on every grade.
 

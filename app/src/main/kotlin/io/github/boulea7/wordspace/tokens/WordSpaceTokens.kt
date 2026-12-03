@@ -128,6 +128,12 @@ object WordSpaceTokens {
 
     const val FLIP_DURATION_MS = 320
     const val FADE_DURATION_MS = 150
+
+    /**
+     * 翻面后评级输入锁时长（SPEC 7.4：约 160ms，翻转半程换面、背面可见后才允许评级）；
+     * reduceMotion 时使用 [FADE_DURATION_MS]（150ms 淡入淡出）。UI 解锁态与控制器权威锁同源。
+     */
+    const val GRADE_READY_LOCK_MS = 160
 }
 
 /** 强制 60×60dp 眼手捏合热区（SP-ERG-001）。 */

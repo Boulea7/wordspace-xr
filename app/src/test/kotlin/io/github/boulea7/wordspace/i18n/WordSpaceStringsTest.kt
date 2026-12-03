@@ -80,6 +80,82 @@ class WordSpaceStringsTest {
         assertTrue(!source.contains("importComingSoon"))
     }
 
+    @Test
+    fun onboardingRecommendedLimitButtonDoesNotDuplicateTag() {
+        // 评审 major：limit==20 的 label 本身已是「20 个 · 推荐 / 20 · Recommended」，
+        // OnboardingScreen 不得再拼接 obRecommendedTag（旧代码渲染成「推荐 · 推荐」）。
+        val onboarding = uiSource("OnboardingScreen.kt")
+        assertTrue("OnboardingScreen must not append obRecommendedTag again", !onboarding.contains("copy.obRecommendedTag"))
+        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
+        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        assertTrue(zhBlock.contains("obLimitRecommended = \"20 个 · 推荐\""))
+        assertTrue(enBlock.contains("obLimitRecommended = \"20 · Recommended\""))
+    }
+
+    @Test
+    fun localizedKeyHintsAndLabelSeparatorExistAndAreUsed() {
+        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
+        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        assertTrue(zhBlock.contains("readyKeyHints = \"1 / 2 / 3 / 4 · 空格\""))
+        assertTrue(enBlock.contains("readyKeyHints = \"1 / 2 / 3 / 4 · Space\""))
+        assertTrue(zhBlock.contains("labelValue = { label, value -> \"\$label：\$value\" }"))
+        assertTrue(enBlock.contains("labelValue = { label, value -> \"\$label: \$value\" }"))
+
+        val onboarding = uiSource("OnboardingScreen.kt")
+        val study = uiSource("StudyScreen.kt")
+        assertTrue(onboarding.contains("copy.readyKeyHints"))
+        assertTrue(onboarding.contains("copy.labelValue("))
+        assertTrue(study.contains("copy.labelValue("))
+        // 硬编码键位提示字面量不得残留在 UI 代码中（SPEC 17.H）。
+        uiDir().walkTopDown().filter { it.extension == "kt" }.forEach { file ->
+            val text = file.readText(Charsets.UTF_8)
+            assertTrue("${file.name} must not hardcode the English key-hint line", !text.contains("\"1 / 2 / 3 / 4 · Space\""))
+        }
+    }
+
+    @Test
+    fun noSubMetaHardcoded14SpLiteralsRemain() {
+        // SPEC 13.2 / SPATIAL_API_NOTES 4.2：辅助文字统一 MetaSize=15sp，禁止 14.sp 字面量。
+        uiDir().walkTopDown().filter { it.extension == "kt" }.forEach { file ->
+            val text = file.readText(Charsets.UTF_8)
+            assertTrue("${file.name} still uses hardcoded 14.sp", !Regex("""fontSize\s*=\s*14\.sp""").containsMatchIn(text))
+        }
+    }
+
+    @Test
+    fun newAccessibilityAndImportKeysExistInBothLocales() {
+        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
+        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        listOf(
+            "deckDetailClearSearch",
+            "wordDetailEmpty",
+            "recoveryReimport",
+            "importChoiceAuto",
+            "importEncodingUtf8",
+            "importEncodingGbk",
+            "importErrorEncoding",
+        ).forEach { key ->
+            assertTrue("ZH must assign $key", Regex("""\b$key\s*=""").containsMatchIn(zhBlock))
+            assertTrue("EN must assign $key", Regex("""\b$key\s*=""").containsMatchIn(enBlock))
+        }
+        assertTrue(zhBlock.contains("deckDetailClearSearch = \"清除搜索词\""))
+        assertTrue(enBlock.contains("deckDetailClearSearch = \"Clear search\""))
+        assertTrue(zhBlock.contains("recoveryReimport = \"重新导入词表\""))
+        assertTrue(enBlock.contains("recoveryReimport = \"Re-import deck\""))
+    }
+
+    private fun uiDir(): File {
+        val candidates = listOf(
+            File("src/main/kotlin/io/github/boulea7/wordspace/ui"),
+            File("app/src/main/kotlin/io/github/boulea7/wordspace/ui"),
+            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/kotlin/io/github/boulea7/wordspace/ui"),
+        )
+        return candidates.first { it.exists() }
+    }
+
+    private fun uiSource(fileName: String): String =
+        File(uiDir(), fileName).readText(Charsets.UTF_8)
+
     /** 取从 [marker] 开始到下一个顶层 `)` 结束的构造块文本。 */
     private fun blockBetween(marker: String): String {
         val start = source.indexOf(marker)

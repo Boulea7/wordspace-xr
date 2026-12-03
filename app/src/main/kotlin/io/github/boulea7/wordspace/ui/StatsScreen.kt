@@ -158,7 +158,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
         Text(text = value, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = WordSpaceTokens.TextPrimary)
         Text(text = label, fontSize = WordSpaceTokens.MetaSize, fontWeight = WordSpaceTokens.BodyWeight, color = WordSpaceTokens.TextSecondary)
         if (hint != null) {
-            Text(text = hint, fontSize = 14.sp, fontWeight = WordSpaceTokens.BodyWeight, color = WordSpaceTokens.TextMuted)
+            Text(text = hint, fontSize = WordSpaceTokens.MetaSize, fontWeight = WordSpaceTokens.BodyWeight, color = WordSpaceTokens.TextMuted)
         }
     }
 }

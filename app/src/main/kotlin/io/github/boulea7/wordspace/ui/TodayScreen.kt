@@ -32,6 +32,8 @@ import io.github.boulea7.wordspace.core.Mistakes
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsIconButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
@@ -94,9 +96,17 @@ fun TodayScreen(
 
         if (showRecovery && controller.recoveryMessage != null) {
             RecoveryBanner(
-                message = controller.recoveryMessage!!,
-                dismissLabel = copy.done,
+                message = controller.recoveryBannerText ?: controller.recoveryMessage!!,
+                closeLabel = copy.close,
+                reimportLabel = if (controller.isRecoveryReset) copy.recoveryReimport else null,
                 onDismiss = { showRecovery = false },
+                onReimport = if (controller.isRecoveryReset) {
+                    {
+                        actions.haptic.confirmSelection()
+                        actions.cue.playClickCue()
+                        controller.openImportWizard(fromOnboarding = false)
+                    }
+                } else null,
             )
         }
 
@@ -300,7 +310,7 @@ private fun CountTile(value: Int, label: String, modifier: Modifier = Modifier, 
         if (hint != null) {
             Text(
                 text = hint,
-                fontSize = 14.sp,
+                fontSize = WordSpaceTokens.MetaSize,
                 fontWeight = WordSpaceTokens.BodyWeight,
                 color = WordSpaceTokens.DangerInk,
             )
@@ -308,8 +318,19 @@ private fun CountTile(value: Int, label: String, modifier: Modifier = Modifier, 
     }
 }
 
+/**
+ * 数据恢复警告条（SPEC 14）：WarnSurface 暖底 + WarnInk 文案；关闭动作为有可见边界的
+ * 中性玻璃 X 图标钮（不再用与条同色融合的 WsTone.WARN 文字钮）；数据重置变体额外提供
+ * 深松墨 PRIMARY「重新导入词表」主动作。
+ */
 @Composable
-private fun RecoveryBanner(message: String, dismissLabel: String, onDismiss: () -> Unit) {
+private fun RecoveryBanner(
+    message: String,
+    closeLabel: String,
+    onDismiss: () -> Unit,
+    reimportLabel: String? = null,
+    onReimport: (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -326,10 +347,20 @@ private fun RecoveryBanner(message: String, dismissLabel: String, onDismiss: () 
             fontWeight = WordSpaceTokens.BodyWeight,
             color = WordSpaceTokens.WarnInk,
         )
-        WsButton(
-            text = dismissLabel,
+        if (onReimport != null && reimportLabel != null) {
+            WsButton(
+                text = reimportLabel,
+                onClick = onReimport,
+                tone = WsTone.PRIMARY,
+                leadingIcon = PicoIcons.Outlined.FolderPlus,
+            )
+        }
+        WsIconButton(
+            icon = WsIcons.Close,
+            contentDescription = closeLabel,
             onClick = onDismiss,
-            tone = WsTone.WARN,
+            tone = WsTone.SECONDARY,
+            iconSize = 22,
         )
     }
 }

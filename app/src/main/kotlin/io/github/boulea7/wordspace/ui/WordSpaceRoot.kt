@@ -277,11 +277,15 @@ fun WordSpaceRoot(controller: StudyController) {
                         color = WordSpaceTokens.TextSecondary,
                         maxLines = 2,
                     )
-                    WsButton(
-                        text = controller.copy.otherLanguageName,
-                        onClick = { actions.toggleLanguage(controller) },
-                        tone = WsTone.PRIMARY,
-                    )
+                    // SPEC 5.1：学习页只保留顶部标题行那一组语言切换；会话（学习/等待/总结/空态）
+                    // 期间隐藏胶囊内的语言钮，避免同一动作两个等权重深色按钮争夺层级。
+                    if (!controller.sessionActive) {
+                        WsButton(
+                            text = controller.copy.otherLanguageName,
+                            onClick = { actions.toggleLanguage(controller) },
+                            tone = WsTone.SECONDARY,
+                        )
+                    }
                 }
             }
 

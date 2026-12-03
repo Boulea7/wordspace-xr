@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -33,7 +36,9 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.Switch
+import com.pico.spatial.ui.design.SwitchDefaults
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.TextFieldDefaults
 import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.outlined.Minus
 import com.pico.spatial.ui.design.icons.outlined.Plus
@@ -45,6 +50,29 @@ import io.github.boulea7.wordspace.tokens.wsHitTarget
 
 /** 按钮层级色调（每屏一个 prominent 主按钮）。 */
 enum class WsTone { PRIMARY, SECONDARY, DANGER, OK, WARN }
+
+/**
+ * 品牌化 PICO Switch 配色（SPEC 13.3 暖纸白 + 深松墨封闭色板）：
+ * 默认 PicoTheme 取系统方案，打开态轨道是 SDK 冷蓝 #3377FF，与 WhiteGlass 暖调冲突，
+ * 因此所有 Switch 显式传入品牌色。
+ */
+@Composable
+fun wsSwitchColors() = SwitchDefaults.switchColors(
+    checkedTrackColor = WordSpaceTokens.AccentSurface,
+    checkedThumbColor = WordSpaceTokens.AccentInk,
+    uncheckedTrackColor = WordSpaceTokens.ChartTrack,
+    uncheckedThumbColor = WordSpaceTokens.AccentInk,
+)
+
+/** 品牌化 PICO TextField 配色：暖墨文字 / 透明底 / 深松墨聚焦边与光标 / 暖灰占位 / 语义错误色。 */
+@Composable
+fun wsTextFieldColors() = TextFieldDefaults.textFieldColors(
+    textColor = WordSpaceTokens.TextPrimary,
+    backgroundColor = Color.Transparent,
+    focusedColor = WordSpaceTokens.AccentSurface,
+    placeholderColor = WordSpaceTokens.TextMuted,
+    errorColor = WordSpaceTokens.DangerInk,
+)
 
 @Composable
 fun WsButton(
@@ -276,7 +304,7 @@ fun MiniBarChart(
                 Text(
                     text = label,
                     modifier = Modifier.weight(1f),
-                    fontSize = 14.sp,
+                    fontSize = WordSpaceTokens.MetaSize,
                     fontWeight = WordSpaceTokens.BodyWeight,
                     color = WordSpaceTokens.TextMuted,
                     textAlign = TextAlign.Center,
@@ -310,6 +338,7 @@ fun SettingSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             modifier = Modifier.wsHitTarget().semantics { contentDescription = label },
+            colors = wsSwitchColors(),
         )
     }
 }
@@ -425,10 +454,21 @@ fun ConfirmOverlay(
     onConfirm: () -> Unit,
 ) {
     if (request == null) return
+    // 对话框打开时把焦点引导到确认按钮（SPEC 7.5 焦点管理）；关闭后由调用方页面重新请求焦点。
+    val confirmFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(request) {
+        runCatching { confirmFocusRequester.requestFocus() }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x40252928)),
+            .background(Color(0x40252928))
+            // 模态屏障：消费遮罩区域的全部指针事件，防止命中穿透到下层 StudyScreen / TabBar /
+            // Augment 语言钮；点击遮罩等价于取消（与返回键优先关框一致）。
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onDismiss() },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -440,6 +480,11 @@ fun ConfirmOverlay(
                     fill = WordSpaceTokens.GlassElevated,
                     opaque = opaque,
                 )
+                // 消费面板空白处点击，避免点到面板内留白时误触遮罩取消。
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { }
                 .padding(WordSpaceTokens.WindowPadding),
             verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
         ) {
@@ -471,7 +516,9 @@ fun ConfirmOverlay(
                     text = request.confirmLabel,
                     onClick = onConfirm,
                     tone = if (request.destructive) WsTone.DANGER else WsTone.PRIMARY,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(confirmFocusRequester),
                 )
             }
         }

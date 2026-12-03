@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,16 +31,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
@@ -58,6 +69,7 @@ import io.github.boulea7.wordspace.core.GradePreview
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsIconButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
@@ -72,6 +84,9 @@ fun StudyScreen(
 ) {
     val copy = controller.copy
     val card = controller.currentCard
+    // SPEC 7.5：卡片容器焦点锚点；会话首卡与每次评级切卡后把焦点请求回卡片，
+    // 保证根节点 onPreviewKeyEvent 处于键盘派发链上，纯键盘路径稳定。
+    val cardFocusRequester = remember { FocusRequester() }
 
     // 自动发音：每张新卡正面进入组合时朗读主词一次（SPEC 7.3）。
     LaunchedEffect(controller.speakToken) {
@@ -85,6 +100,13 @@ fun StudyScreen(
         while (controller.waitSeconds > 0) {
             delay(1000L)
             controller.tickWait()
+        }
+    }
+
+    // 焦点归还：切卡后请求卡片焦点；确认框关闭后同样归还（框打开期间由确认按钮接管）。
+    LaunchedEffect(card?.id, controller.confirm) {
+        if (card != null && controller.confirm == null) {
+            runCatching { cardFocusRequester.requestFocus() }
         }
     }
 
@@ -107,7 +129,7 @@ fun StudyScreen(
                 controller.summary != null -> SummaryContent(controller, actions)
                 controller.sessionEmpty -> SessionEmptyContent(controller)
                 controller.waitSeconds > 0 -> WaitCard(controller)
-                card != null -> StudyCardArea(controller, actions, card)
+                card != null -> StudyCardArea(controller, actions, card, cardFocusRequester)
                 else -> Unit
             }
         }
@@ -116,7 +138,9 @@ fun StudyScreen(
             GradeOrFlipControls(controller, actions, card)
         }
 
-        Spacer(Modifier.height(WordSpaceTokens.BottomSafeArea - 56.dp))
+        // 底部避让合计 88dp：本 Spacer 24 + 列间距 16 + WordSpaceRoot 双层 24×2 padding，
+        // 与 Augment 胶囊实测高度对齐（SPEC 5.1 / 评审布局预算）。
+        Spacer(Modifier.height(WordSpaceTokens.WindowPadding))
     }
 }
 
@@ -173,10 +197,10 @@ private fun StudyTopRow(controller: StudyController, actions: WordSpaceActions) 
             contentDescription = if (controller.statsBoardOpen) copy.closeStatsWindow else copy.openStatsWindow,
             onClick = { actions.toggleStats(controller) },
         )
-        WsButton(
-            text = copy.otherLanguageName,
+        WsIconButton(
+            icon = WsIcons.Globe,
+            contentDescription = copy.otherLanguageName,
             onClick = { actions.toggleLanguage(controller) },
-            tone = WsTone.PRIMARY,
         )
         WsButton(
             text = copy.sessionEnd,
@@ -191,7 +215,12 @@ private fun StudyTopRow(controller: StudyController, actions: WordSpaceActions) 
 }
 
 @Composable
-private fun StudyCardArea(controller: StudyController, actions: WordSpaceActions, card: Card) {
+private fun StudyCardArea(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    card: Card,
+    focusRequester: FocusRequester,
+) {
     val copy = controller.copy
     val reduceMotion = controller.reduceMotion
     val flipAnim by animateFloatAsState(
@@ -207,6 +236,7 @@ private fun StudyCardArea(controller: StudyController, actions: WordSpaceActions
         Box(
             modifier = Modifier
                 .fillMaxHeight()
+                .heightIn(min = WordSpaceTokens.StudyCardMinHeight)
                 .fillMaxWidth(0.94f)
                 .widthIn(max = WordSpaceTokens.StudyCardWidth)
                 .graphicsLayer { rotationY = flipAnim * 180f }
@@ -217,6 +247,8 @@ private fun StudyCardArea(controller: StudyController, actions: WordSpaceActions
                 )
                 .spatialHoverEffect()
                 .clip(RoundedCornerShape(WordSpaceTokens.RadiusWindow))
+                .focusRequester(focusRequester)
+                .focusTarget()
                 .semantics {
                     contentDescription = if (controller.flipped) {
                         copy.a11yCardBack(card.meaningZh)
@@ -264,12 +296,15 @@ private fun formatPos(pos: String?): String {
 private fun CardFront(card: Card, controller: StudyController, actions: WordSpaceActions, showHint: Boolean) {
     val copy = controller.copy
     val deckName = controller.deckById(card.deckId)?.displayName(controller.language).orEmpty()
+    // 与 CardBack 一致：小高度 / 1.3× 大字号 / 超长词换行时卡片内部可滚动，
+    // 内容不会被 wsGlassSurface 的 clip 裁掉（SPEC 7.3 / 13.2 / 15.2）。
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(WordSpaceTokens.WindowPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin, Alignment.CenterVertically),
     ) {
         if (deckName.isNotBlank()) {
             Box(
@@ -283,10 +318,12 @@ private fun CardFront(card: Card, controller: StudyController, actions: WordSpac
                     fontSize = WordSpaceTokens.MetaSize,
                     fontWeight = WordSpaceTokens.StrongWeight,
                     color = WordSpaceTokens.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
         val heroSize = when {
             card.word.length > 18 -> WordSpaceTokens.WordHeroVeryLongSize
             card.word.length > 14 -> WordSpaceTokens.WordHeroLongSize
@@ -329,7 +366,6 @@ private fun CardFront(card: Card, controller: StudyController, actions: WordSpac
                 textAlign = TextAlign.Center,
             )
         }
-        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -398,7 +434,7 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
                     contentDescription = copy.speakExample,
                     onClick = {
                         actions.haptic.confirmSelection()
-                        controller.speakExample()
+                        controller.speakCardExample(card)
                     },
                     modifier = Modifier.size(WordSpaceTokens.IconButtonVisual),
                     tone = WsTone.SECONDARY,
@@ -419,6 +455,21 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
 private fun GradeOrFlipControls(controller: StudyController, actions: WordSpaceActions, card: Card) {
     val copy = controller.copy
     val previews = controller.gradePreviews()
+    // SPEC 7.4 防误触：翻面后约 160ms（reduceMotion 150ms，与控制器评级锁同源）
+    // 等翻转半程换面、背面可见后才解锁评级按钮；切回正面/评级推进时立即重新锁定。
+    var gradeUnlocked by remember { mutableStateOf(false) }
+    LaunchedEffect(controller.flipped) {
+        if (controller.flipped) {
+            gradeUnlocked = false
+            delay(
+                if (controller.reduceMotion) WordSpaceTokens.FADE_DURATION_MS.toLong()
+                else WordSpaceTokens.GRADE_READY_LOCK_MS.toLong(),
+            )
+            gradeUnlocked = true
+        } else {
+            gradeUnlocked = false
+        }
+    }
     AnimatedContent(
         targetState = controller.flipped,
         transitionSpec = {
@@ -433,9 +484,11 @@ private fun GradeOrFlipControls(controller: StudyController, actions: WordSpaceA
                     actions.cue.playClickCue()
                     controller.flipCard()
                 },
+                // 退出中的旧「显示答案」行在淡出期间不可点，避免连点把面切回。
+                enabled = !controller.flipped && controller.confirm == null,
                 modifier = Modifier
                     .fillMaxWidth(0.7f)
-                    .height(76.dp)
+                    .heightIn(min = 76.dp)
                     .wsHitTarget(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = WordSpaceTokens.AccentSurface,
@@ -450,42 +503,103 @@ private fun GradeOrFlipControls(controller: StudyController, actions: WordSpaceA
                 )
             }
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-            ) {
-                GradeButton(
-                    grade = Grade.AGAIN,
-                    preview = previews.firstOrNull { it.grade == Grade.AGAIN },
-                    keyHint = "1",
-                    controller = controller,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
-                GradeButton(
-                    grade = Grade.HARD,
-                    preview = previews.firstOrNull { it.grade == Grade.HARD },
-                    keyHint = "2",
-                    controller = controller,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
-                GradeButton(
-                    grade = Grade.GOOD,
-                    preview = previews.firstOrNull { it.grade == Grade.GOOD },
-                    keyHint = "3",
-                    controller = controller,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
-                GradeButton(
-                    grade = Grade.EASY,
-                    preview = previews.firstOrNull { it.grade == Grade.EASY },
-                    keyHint = "4",
-                    controller = controller,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                // SPEC 7.4：可用宽度 <960dp 或大字号 ≥1.15× 一行放不下时降级为 2×2，
+                // 顺序不变；每格 weight(1f)、间距 16dp。
+                val twoByTwo = maxWidth < 960.dp || LocalDensity.current.fontScale >= 1.15f
+                val gradeEnabled = gradeUnlocked && controller.confirm == null
+                if (twoByTwo) {
+                    Column(verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                        ) {
+                            GradeButton(
+                                grade = Grade.AGAIN,
+                                preview = previews.firstOrNull { it.grade == Grade.AGAIN },
+                                keyHint = "1",
+                                controller = controller,
+                                actions = actions,
+                                enabled = gradeEnabled,
+                                modifier = Modifier.weight(1f),
+                            )
+                            GradeButton(
+                                grade = Grade.HARD,
+                                preview = previews.firstOrNull { it.grade == Grade.HARD },
+                                keyHint = "2",
+                                controller = controller,
+                                actions = actions,
+                                enabled = gradeEnabled,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                        ) {
+                            GradeButton(
+                                grade = Grade.GOOD,
+                                preview = previews.firstOrNull { it.grade == Grade.GOOD },
+                                keyHint = "3",
+                                controller = controller,
+                                actions = actions,
+                                enabled = gradeEnabled,
+                                modifier = Modifier.weight(1f),
+                            )
+                            GradeButton(
+                                grade = Grade.EASY,
+                                preview = previews.firstOrNull { it.grade == Grade.EASY },
+                                keyHint = "4",
+                                controller = controller,
+                                actions = actions,
+                                enabled = gradeEnabled,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+                    ) {
+                        GradeButton(
+                            grade = Grade.AGAIN,
+                            preview = previews.firstOrNull { it.grade == Grade.AGAIN },
+                            keyHint = "1",
+                            controller = controller,
+                            actions = actions,
+                            enabled = gradeEnabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GradeButton(
+                            grade = Grade.HARD,
+                            preview = previews.firstOrNull { it.grade == Grade.HARD },
+                            keyHint = "2",
+                            controller = controller,
+                            actions = actions,
+                            enabled = gradeEnabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GradeButton(
+                            grade = Grade.GOOD,
+                            preview = previews.firstOrNull { it.grade == Grade.GOOD },
+                            keyHint = "3",
+                            controller = controller,
+                            actions = actions,
+                            enabled = gradeEnabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GradeButton(
+                            grade = Grade.EASY,
+                            preview = previews.firstOrNull { it.grade == Grade.EASY },
+                            keyHint = "4",
+                            controller = controller,
+                            actions = actions,
+                            enabled = gradeEnabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
     }
@@ -499,6 +613,7 @@ private fun GradeButton(
     controller: StudyController,
     actions: WordSpaceActions,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val copy = controller.copy
     val (container, ink) = when (grade) {
@@ -521,29 +636,57 @@ private fun GradeButton(
             actions.cue.playCommitCue()
             controller.grade(grade)
         },
+        enabled = enabled,
         modifier = modifier
-            .height(WordSpaceTokens.GradeButtonHeight)
+            .heightIn(min = WordSpaceTokens.GradeButtonHeight)
             .wsHitTarget()
             .semantics(mergeDescendants = true) { contentDescription = a11y },
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
         shape = RoundedCornerShape(WordSpaceTokens.RadiusControl),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = gradeName,
-                fontSize = WordSpaceTokens.CardWordSize,
-                fontWeight = FontWeight.SemiBold,
-                color = ink,
-            )
-            Text(
-                text = interval,
-                fontSize = WordSpaceTokens.MetaSize,
-                fontWeight = WordSpaceTokens.BodyWeight,
-                color = ink.copy(alpha = 0.85f),
-            )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = WordSpaceTokens.Space8),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = gradeName,
+                    fontSize = WordSpaceTokens.CardWordSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ink,
+                )
+                // 间隔预览是评级决策核心信息（15sp Medium，不适用大文本 3:1 豁免）：
+                // 直接使用全不透明语义 ink，四档底色上对比度 5.8–10.9:1（SPEC 13.3）。
+                Text(
+                    text = interval,
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = WordSpaceTokens.BodyWeight,
+                    color = ink,
+                )
+            }
+            // 常驻键位角标（SPEC 13.3 / 7.4：四个按钮都有快捷键数字）：
+            // 实心语义墨底 + 面底色数字，四种底色上对比度均 ≥5.8:1；
+            // 数字同时保留在 gradeA11y 语义中，角标文本不重复进入无障碍树。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 6.dp)
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(ink),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = keyHint,
+                    fontSize = WordSpaceTokens.MetaSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = container,
+                    modifier = Modifier.semantics { invisibleToUser() },
+                )
+            }
         }
     }
 }
@@ -669,7 +812,10 @@ private fun SummaryContent(controller: StudyController, actions: WordSpaceAction
             SummaryMetric(copy.summaryDuration, durationText, Modifier.weight(1f))
         }
         Text(
-            text = "${copy.summaryStreak(summary.streak)} · ${copy.summaryNextDue}：${summary.nextDueLabel}",
+            text = copy.labelValue(
+                copy.summaryStreak(summary.streak) + " · " + copy.summaryNextDue,
+                summary.nextDueLabel,
+            ),
             fontSize = WordSpaceTokens.BodySize,
             fontWeight = WordSpaceTokens.BodyWeight,
             color = WordSpaceTokens.TextSecondary,
@@ -742,14 +888,30 @@ private fun MetaLabel(text: String) {
     )
 }
 
-/** 键盘等价通道：Space/Enter 翻面，1-4 评级，R 重播，Esc 返回（SPEC 7.5）。 */
+/**
+ * 键盘等价通道（SPEC 7.5）：Space 翻面，1-4 评级，R 重播，Esc 返回。
+ *
+ * - Enter 不在这里全局拦截：聚焦的 PICO Button / 卡片自身 clickable 用 Enter 激活，
+ *   避免根预览处理器截获焦点按钮的 Enter（卡片默认获得焦点，Enter 仍可翻面）；
+ * - 按住按键的 repeat 事件不重复触发，防止连按误评；
+ * - 确认对话框打开时数字 / Space / R 一律不处理，Esc 仍走 [StudyController.handleBack]
+ *   （其首分支优先关闭确认框）。
+ */
 private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordSpaceActions): Modifier =
     this.then(
         onPreviewKeyEvent { event ->
             val native = event.nativeKeyEvent
             if (native.action != AndroidKeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
-            when (native.keyCode) {
-                AndroidKeyEvent.KEYCODE_SPACE, AndroidKeyEvent.KEYCODE_ENTER -> {
+            if (native.repeatCount != 0) return@onPreviewKeyEvent false
+            if (controller.confirm != null) {
+                if (native.keyCode == AndroidKeyEvent.KEYCODE_ESCAPE) {
+                    controller.handleBack()
+                    true
+                } else {
+                    false
+                }
+            } else when (native.keyCode) {
+                AndroidKeyEvent.KEYCODE_SPACE -> {
                     if (controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && controller.currentCard != null) {
                         actions.haptic.commitPinch()
                         actions.cue.playClickCue()
@@ -775,7 +937,7 @@ private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordS
     )
 
 private fun gradeKey(controller: StudyController, actions: WordSpaceActions, grade: Grade): Boolean {
-    if (!controller.flipped || controller.summary != null) return false
+    if (!controller.flipped || controller.summary != null || controller.confirm != null) return false
     if (grade == Grade.AGAIN) actions.haptic.destructiveConfirm() else actions.haptic.confirmSelection()
     actions.cue.playCommitCue()
     controller.grade(grade)

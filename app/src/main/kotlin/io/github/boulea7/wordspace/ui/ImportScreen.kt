@@ -33,6 +33,7 @@ import io.github.boulea7.wordspace.ui.components.Badge
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsTextFieldColors
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 
 /**
@@ -221,6 +222,51 @@ private fun ImportPreviewPanel(
         ImportInfoRow(copy.importDelimiter, delimiterLabel(preview.delimiter, copy))
     }
 
+    // 1b) SPEC 11.2/11.3/14：编码（自动/UTF-8/GBK）与分隔符（自动/Tab/逗号/分号/竖线）
+    //     可手动覆盖，切换后用新选项重新解析并刷新预览；误判时用户无需重选同一文件。
+    WsPanel {
+        Text(
+            text = copy.importEncoding,
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        ImportChoiceRow(
+            options = listOf(
+                null to copy.importChoiceAuto,
+                "UTF-8" to copy.importEncodingUtf8,
+                "GBK" to copy.importEncodingGbk,
+            ),
+            selected = controller.importEncodingOverride,
+            onSelect = controller::setImportEncoding,
+        )
+        Text(
+            text = copy.importDelimiter,
+            fontSize = WordSpaceTokens.BodySize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
+        ImportChoiceRow(
+            options = listOf(
+                null to copy.importChoiceAuto,
+                '\t' to copy.importDelimTabShort,
+                ',' to copy.importDelimCommaShort,
+                ';' to copy.importDelimSemicolonShort,
+                '|' to copy.importDelimPipeShort,
+            ),
+            selected = controller.importDelimiterOverride,
+            onSelect = controller::setImportDelimiter,
+        )
+        controller.importAdjustError?.let { error ->
+            Text(
+                text = error,
+                fontSize = WordSpaceTokens.MetaSize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.DangerInk,
+            )
+        }
+    }
+
     // 2) 计数统计
     WsPanel {
         ImportStatRow(copy.importRowsTotal(preview.stats.totalRows), preview.stats.totalRows)
@@ -252,6 +298,7 @@ private fun ImportPreviewPanel(
             value = controller.importDeckName,
             onValueChange = controller::updateImportDeckName,
             modifier = Modifier.fillMaxWidth(),
+            colors = wsTextFieldColors(),
             placeholder = {
                 Text(
                     text = copy.importDefaultDeckName,
@@ -297,10 +344,32 @@ private fun ImportPreviewPanel(
             text = copy.importConfirm,
             onClick = onConfirm,
             tone = WsTone.PRIMARY,
-            enabled = preview.stats.importableCount > 0,
+            enabled = preview.stats.importableCount > 0 && !controller.importSubmitting,
             modifier = Modifier.weight(1.4f),
             leadingIcon = PicoIcons.Outlined.CheckCircle,
         )
+    }
+}
+
+/** 导入预览内的分段选择行（编码 / 分隔符覆盖）；选中段为 PRIMARY，其余 SECONDARY。 */
+@Composable
+private fun <T> ImportChoiceRow(
+    options: List<Pair<T, String>>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        options.forEach { (value, label) ->
+            WsButton(
+                text = label,
+                onClick = { onSelect(value) },
+                tone = if (value == selected) WsTone.PRIMARY else WsTone.SECONDARY,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

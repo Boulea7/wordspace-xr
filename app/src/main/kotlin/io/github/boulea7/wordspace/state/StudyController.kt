@@ -18,6 +18,7 @@ import io.github.boulea7.wordspace.core.DeckParser
 import io.github.boulea7.wordspace.core.Grade
 import io.github.boulea7.wordspace.core.ImportPlanner
 import io.github.boulea7.wordspace.core.Mistakes
+import io.github.boulea7.wordspace.core.ParseOptions
 import io.github.boulea7.wordspace.core.QueueBuilder
 import io.github.boulea7.wordspace.core.ReviewLog
 import io.github.boulea7.wordspace.core.SessionMode
@@ -31,6 +32,7 @@ import io.github.boulea7.wordspace.data.AppContainer
 import io.github.boulea7.wordspace.import.ImportLoadResult
 import io.github.boulea7.wordspace.i18n.WordSpaceCopy
 import io.github.boulea7.wordspace.i18n.WordSpaceStrings
+import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -178,6 +180,20 @@ class StudyController(
     /** 从首启引导进入时，导入完成后返回引导选词屏并选中新库。 */
     var importReturnToOnboarding by mutableStateOf(false)
         private set
+    /** 确认导入提交中标志：防止快速连点 / 键盘重复激活产生重复词库（幂等保护）。 */
+    var importSubmitting by mutableStateOf(false)
+        private set
+    /** 预览屏手动编码覆盖：null=自动检测，"UTF-8" / "GBK" 为强制编码。 */
+    var importEncodingOverride by mutableStateOf<String?>(null)
+        private set
+    /** 预览屏手动分隔符覆盖：null=自动检测。 */
+    var importDelimiterOverride by mutableStateOf<Char?>(null)
+        private set
+    /** 预览屏内联错误（零有效行 / 手动重解析失败）；非 null 时在预览面板显示错误条。 */
+    var importAdjustError by mutableStateOf<String?>(null)
+        private set
+    /** 当前导入文件的 SAF Uri，供编码 / 分隔符调整后用新选项重新解析。 */
+    private var importUri: Uri? = null
     /** 每次打开/发起导入自增；后台回调据此丢弃过期结果。 */
     private var importToken = 0
 
@@ -199,6 +215,14 @@ class StudyController(
         private set
     var flipped by mutableStateOf(false)
         private set
+
+    /**
+     * 翻面输入锁时刻（[nowMs] 口径）：flipCard 切到背面时记录 now + 160ms
+     * （reduceMotion 150ms）；[grade] 在该时刻前一律拒绝，落实 SPEC 7.4 约 160ms 评级锁。
+     */
+    private var gradeReadyAtMs = 0L
+    /** 翻面切换自身的防抖锁：防止退出中的旧按钮 / 连点把刚翻的面切回。 */
+    private var flipToggleLockUntilMs = 0L
 
     var gradedCount by mutableIntStateOf(0)
         private set
@@ -290,6 +314,20 @@ class StudyController(
     val opaqueSurfaces: Boolean get() = data.settings.reduceTransparency
     val textScale: Double get() = data.settings.textScale
     val reduceMotion: Boolean get() = data.settings.reduceMotion
+
+    /**
+     * 今日页恢复警告条的本地化文案：[recoveryMessage] 是 JsonStore 写入的原始错误码
+     * （`error_data_restored` / `error_data_reset`），不能直接渲染给用户（SPEC 14）。
+     */
+    val recoveryBannerText: String?
+        get() = when (recoveryMessage) {
+            "error_data_restored" -> copy.errorDataRestored
+            "error_data_reset" -> copy.errorDataReset
+            else -> recoveryMessage
+        }
+
+    /** 数据不可读重置变体：警告条需要「重新导入词表」主动作（SPEC 14）。 */
+    val isRecoveryReset: Boolean get() = recoveryMessage == "error_data_reset"
 
     fun nowMs(): Long =
         container?.clock?.nowMillis() ?: injectedClock?.nowMillis() ?: System.currentTimeMillis()
@@ -413,6 +451,11 @@ class StudyController(
         importPreview = null
         importDeckName = ""
         importOutcome = null
+        importSubmitting = false
+        importEncodingOverride = null
+        importDelimiterOverride = null
+        importAdjustError = null
+        importUri = null
     }
 
     /** SAF 选中文件后：在 ImportService 后台线程读取/解析，主线程回调更新预览。 */
@@ -424,19 +467,19 @@ class StudyController(
             return
         }
         val token = ++importToken
+        importUri = uri
         importPhase = ImportPhase.LOADING
         importError = null
         importPreview = null
         importOutcome = null
+        importAdjustError = null
+        importEncodingOverride = null
+        importDelimiterOverride = null
         val existingWords = data.cards.mapTo(HashSet()) { DeckParser.normalizedWord(it.word) }
         service.loadPreview(uri, existingWords) { result ->
             if (token != importToken) return@loadPreview
             when (result) {
-                is ImportLoadResult.Success -> {
-                    importPreview = result.preview
-                    importDeckName = result.preview.suggestedName.ifBlank { copy.importDefaultDeckName }
-                    importPhase = ImportPhase.PREVIEW
-                }
+                is ImportLoadResult.Success -> applyImportPreview(result.preview)
                 is ImportLoadResult.Failure -> {
                     importError = result.error
                     importPhase = ImportPhase.ERROR
@@ -444,6 +487,56 @@ class StudyController(
                 }
             }
         }
+    }
+
+    /** 预览屏切换编码分段（自动 / UTF-8 / GBK）：记录覆盖并用新选项重新解析同一文件。 */
+    fun setImportEncoding(encoding: String?) {
+        if (importEncodingOverride == encoding) return
+        importEncodingOverride = encoding
+        reparseImportWithOverrides()
+    }
+
+    /** 预览屏切换分隔符分段（自动 / Tab / 逗号 / 分号 / 竖线）：覆盖后重新解析。 */
+    fun setImportDelimiter(delimiter: Char?) {
+        if (importDelimiterOverride == delimiter) return
+        importDelimiterOverride = delimiter
+        reparseImportWithOverrides()
+    }
+
+    /**
+     * 用当前编码 / 分隔符覆盖重新解析已选文件（SPEC 11.2/11.3）。
+     * 重解析失败或零有效行时留在 PREVIEW 屏并写 [importAdjustError]，不跳 ERROR 屏，
+     * 用户可就地继续调整；在途旧回调由 [importToken] 丢弃。
+     */
+    private fun reparseImportWithOverrides() {
+        val uri = importUri ?: return
+        val service = container?.importService ?: return
+        val token = ++importToken
+        importAdjustError = null
+        val existingWords = data.cards.mapTo(HashSet()) { DeckParser.normalizedWord(it.word) }
+        service.loadPreview(
+            uri,
+            existingWords,
+            ParseOptions(encoding = importEncodingOverride, delimiter = importDelimiterOverride),
+        ) { result ->
+            if (token != importToken) return@loadPreview
+            when (result) {
+                is ImportLoadResult.Success -> applyImportPreview(result.preview, keepDeckName = true)
+                is ImportLoadResult.Failure -> {
+                    importAdjustError = importErrorMessage(result.error)
+                }
+            }
+        }
+    }
+
+    /** 应用解析出的预览；零有效行不进 ERROR，改为预览内错误条（SPEC 14）。 */
+    private fun applyImportPreview(preview: ImportPlanner.Preview, keepDeckName: Boolean = false) {
+        importPreview = preview
+        if (!keepDeckName || importDeckName.isBlank()) {
+            importDeckName = preview.suggestedName.ifBlank { copy.importDefaultDeckName }
+        }
+        importAdjustError = if (preview.stats.importableCount <= 0) copy.importErrorEmpty else null
+        importPhase = ImportPhase.PREVIEW
     }
 
     /** SAF 选择器本身无法拉起（无处理应用等）。 */
@@ -467,37 +560,45 @@ class StudyController(
 
     /** 预览屏「确认导入」：在内存中构建新词库 + 卡片，一次事务提交并异步落盘。 */
     fun confirmImport() {
+        // 幂等保护：只有 PREVIEW 阶段且无提交在途时可执行；快速连点 / 焦点按钮键盘重复
+        // 激活的第二次调用直接返回，避免生成两个同名词库与重复卡片。
+        if (importPhase != ImportPhase.PREVIEW || importSubmitting) return
         val preview = importPreview ?: return
         if (preview.stats.importableCount <= 0) return
-        val name = importDeckName.trim()
-            .ifBlank { preview.suggestedName.trim() }
-            .ifBlank { copy.importDefaultDeckName }
-        val now = nowMs()
-        val deckId = "imp-" + UUID.randomUUID().toString().replace("-", "").take(12)
-        val deck = ImportPlanner.buildDeck(preview, name, deckId, now)
-        val cards = ImportPlanner.buildCards(preview, deckId, now)
-        val outcome = ImportOutcome(
-            deckId = deckId,
-            deckName = name,
-            imported = cards.size,
-            skippedInvalid = preview.stats.invalidRows,
-            skippedDuplicates = preview.stats.withinFileDuplicates,
-        )
-        val nextSettings = data.settings.copy(
-            activeDeckIds = (data.settings.activeDeckIds + deckId).distinct(),
-            activeDeckId = data.settings.activeDeckId ?: deckId,
-        )
-        commit(
-            data.copy(
-                decks = data.decks + deck,
-                cards = data.cards + cards,
-                settings = nextSettings,
-            ),
-            forceFlush = true, // SPEC 10.8：导入完成强制 flush 并等待
-        )
-        importOutcome = outcome
-        importPhase = ImportPhase.DONE
-        showStatus(copy.importResultImported(cards.size))
+        importSubmitting = true
+        try {
+            val name = importDeckName.trim()
+                .ifBlank { preview.suggestedName.trim() }
+                .ifBlank { copy.importDefaultDeckName }
+            val now = nowMs()
+            val deckId = "imp-" + UUID.randomUUID().toString().replace("-", "").take(12)
+            val deck = ImportPlanner.buildDeck(preview, name, deckId, now)
+            val cards = ImportPlanner.buildCards(preview, deckId, now)
+            val outcome = ImportOutcome(
+                deckId = deckId,
+                deckName = name,
+                imported = cards.size,
+                skippedInvalid = preview.stats.invalidRows,
+                skippedDuplicates = preview.stats.withinFileDuplicates,
+            )
+            val nextSettings = data.settings.copy(
+                activeDeckIds = (data.settings.activeDeckIds + deckId).distinct(),
+                activeDeckId = data.settings.activeDeckId ?: deckId,
+            )
+            commit(
+                data.copy(
+                    decks = data.decks + deck,
+                    cards = data.cards + cards,
+                    settings = nextSettings,
+                ),
+                forceFlush = true, // SPEC 10.8：导入完成强制 flush 并等待
+            )
+            importOutcome = outcome
+            importPhase = ImportPhase.DONE
+            showStatus(copy.importResultImported(cards.size))
+        } finally {
+            importSubmitting = false
+        }
     }
 
     /** 取消 / 返回：丢弃未确认预览并关闭导入子路由（任务契约 cancel discards）。 */
@@ -596,6 +697,23 @@ class StudyController(
             requestEndSession()
             return
         }
+        // 总结页 / 空态页：TabBar 是 SPEC 5.1 的唯一导航权威。此时会话宿主状态仍使
+        // MainContent 优先渲染 StudyScreen 的 Summary/Empty，若只改 route 会出现
+        // 「Tab 高亮已切换、屏幕仍是总结」的脱节；先复位会话状态再切目标页。
+        if (sessionActive || summary != null || sessionEmpty) {
+            sessionActive = false
+            sessionEmpty = false
+            summary = null
+            currentCard = null
+            flipped = false
+            gradeReadyAtMs = 0L
+            flipToggleLockUntilMs = 0L
+            waitSeconds = 0
+            waitDueMs = null
+            undoStack.clear()
+            canUndo = false
+            confirm = null
+        }
         route = target
         subStack.clear()
     }
@@ -643,6 +761,14 @@ class StudyController(
             wordDetailOpen = false
             return true
         }
+        // 导入向导优先级高于首启引导：首启引导屏 1 进入导入时 onboardingVisible=true 且
+        // subStack=[Import]，系统返回 / 手柄 B-Y / Esc 必须与向导内返回箭头一致——
+        // 取消导入并回到引导选词屏，而不是在引导 step 0 返回 false 让 Activity finish。
+        if (subRoute is SubRoute.Import) {
+            // 导入向导返回 = 取消并丢弃未确认的预览（任务契约 cancel discards）。
+            cancelImport()
+            return true
+        }
         if (onboardingVisible) {
             if (onboardingStep > 0) {
                 onboardingStep -= 1
@@ -661,11 +787,6 @@ class StudyController(
         }
         if (sessionActive) {
             requestEndSession()
-            return true
-        }
-        if (subRoute is SubRoute.Import) {
-            // 导入向导返回 = 取消并丢弃未确认的预览（任务契约 cancel discards）。
-            cancelImport()
             return true
         }
         if (subStack.isNotEmpty()) {
@@ -780,6 +901,8 @@ class StudyController(
         summary = null
         confirm = null
         flipped = false
+        gradeReadyAtMs = 0L
+        flipToggleLockUntilMs = 0L
         gradedCount = 0
         sessionNew = 0
         sessionReview = 0
@@ -828,8 +951,21 @@ class StudyController(
 
     fun flipCard() {
         if (!sessionActive || summary != null || sessionEmpty) return
+        // 确认对话框打开期间不接受翻面（模态隔离的控制器权威入口）。
+        if (confirm != null) return
         if (currentCard == null || waitSeconds > 0) return
+        val now = nowMs()
+        // 翻面切换防抖锁：退出中的旧按钮 / 快速连点不得把正在翻转的面切回。
+        if (now < flipToggleLockUntilMs) return
         flipped = !flipped
+        val lockMs = if (reduceMotion) {
+            WordSpaceTokens.FADE_DURATION_MS.toLong()
+        } else {
+            WordSpaceTokens.GRADE_READY_LOCK_MS.toLong()
+        }
+        flipToggleLockUntilMs = now + lockMs
+        // SPEC 7.4：翻到背面后约 160ms（半程换面）才解锁评级。
+        if (flipped) gradeReadyAtMs = flipToggleLockUntilMs
     }
 
     /** 键盘/按钮评级入口；[grade] 执行 SM-2 + 错词状态机事务并推进队列。 */
@@ -837,6 +973,12 @@ class StudyController(
         val card = currentCard ?: return
         if (!sessionActive || summary != null || sessionEmpty) return
         if (waitSeconds > 0) return
+        // 纵深防御：与键盘 gradeKey 的 flipped 守卫对齐；AnimatedContent 退出中的旧评级行
+        // 在 fadeOut 期间仍可点，第一次评级已同步把 flipped 置 false / 切到下一张卡，
+        // 这里的权威检查保证残留点击不会给未看答案的下一张卡评级。
+        if (confirm != null) return
+        if (!flipped) return
+        if (nowMs() < gradeReadyAtMs) return
         val sid = sessionId ?: return
         val app = container
         val now = nowMs()
@@ -1151,10 +1293,17 @@ class StudyController(
 
     fun speakExample() {
         val card = currentCard ?: return
-        val example = card.exampleEn
-        if (example.isNullOrBlank()) {
-            // 内置数据部分卡片暂无例句：回退朗读单词。
-            speakCurrentWord()
+        speakCardExample(card)
+    }
+
+    /**
+     * 朗读指定卡片的例句（卡片详情 / 词库子路由没有活动会话，[currentCard] 为 null，
+     * 不能复用 [speakExample]）；例句为空时回退朗读该卡主词。
+     */
+    fun speakCardExample(card: Card) {
+        val example = card.exampleEn?.takeIf { it.isNotBlank() }
+        if (example == null) {
+            speakCardWord(card)
             return
         }
         val ok = container?.speech?.speak(example, "en-US") ?: false

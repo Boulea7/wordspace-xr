@@ -45,20 +45,32 @@ class ImportService(private val appContext: Context) {
      * 读取并解析 [uri]，完成后在主线程回调 [callback]。
      *
      * @param existingWords 仓库现有归一化单词键（用于「与已有重复」计数）。
+     * @param options 预览屏手动覆盖（编码 / 分隔符）；默认全 null 走自动检测。
+     *        零有效行不作为失败抛出：返回带 0 可导入计数的预览，由预览屏显示内联错误
+     *        并允许用户调整编码 / 分隔符后用新选项重新解析（SPEC 11.2/11.3/14）。
      */
     fun loadPreview(
         uri: Uri,
         existingWords: Set<String>,
+        options: ParseOptions = ParseOptions(),
         callback: (ImportLoadResult) -> Unit,
     ) {
         ioExecutor.execute {
             val result = try {
                 val displayName = queryDisplayName(uri)
                 val bytes = readBounded(uri)
-                val parse = DeckParser.parseBytes(bytes, ParseOptions(fileName = displayName))
+                val parse = DeckParser.parseBytes(
+                    bytes,
+                    ParseOptions(
+                        fileName = displayName,
+                        delimiter = options.delimiter,
+                        encoding = options.encoding,
+                        hasHeader = options.hasHeader,
+                        ankiHtml = options.ankiHtml,
+                    ),
+                )
                 ImportPlanner.checkRowLimit(parse)
                 val preview = ImportPlanner.analyze(displayName, parse, existingWords)
-                ImportPlanner.checkNonEmpty(preview)
                 ImportLoadResult.Success(preview)
             } catch (e: ImportLimitException) {
                 ImportLoadResult.Failure(e.kind)

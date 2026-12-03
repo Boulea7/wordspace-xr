@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.outlined.List
@@ -55,20 +54,24 @@ fun MistakesScreen(controller: StudyController, actions: WordSpaceActions) {
                 text = copy.mistakesCount(mistakes.size),
                 fontSize = WordSpaceTokens.TitleSize,
                 fontWeight = WordSpaceTokens.StrongWeight,
-                color = WordSpaceTokens.DangerInk,
+                // 零错词是正向状态，用 OkInk；有错词时用主墨（关键计数不用 DangerInk 制造误报）。
+                color = if (mistakes.isEmpty()) WordSpaceTokens.OkInk else WordSpaceTokens.TextPrimary,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
             ) {
+                // 推荐主路径「练习到期错词」：唯一 PRIMARY 主行动 + 普通确认触觉；
+                // 开始练习不是破坏操作，不使用 DANGER 红面与 destructiveConfirm 强脉冲
+                // （后者只保留给清空数据 / 重置进度等真正破坏性提交）。
                 WsButton(
                     text = copy.mistakesPracticeDue(dueCount),
                     onClick = {
-                        actions.haptic.destructiveConfirm()
+                        actions.haptic.confirmSelection()
                         actions.cue.playCommitCue()
                         controller.startMistakeSession(dueOnly = true)
                     },
-                    tone = WsTone.DANGER,
+                    tone = WsTone.PRIMARY,
                     modifier = Modifier.weight(1f),
                     enabled = dueCount > 0,
                 )
@@ -79,7 +82,7 @@ fun MistakesScreen(controller: StudyController, actions: WordSpaceActions) {
                         actions.cue.playSelectionCue()
                         controller.startMistakeSession(dueOnly = false)
                     },
-                    tone = WsTone.PRIMARY,
+                    tone = WsTone.SECONDARY,
                     modifier = Modifier.weight(1f),
                     enabled = mistakes.isNotEmpty(),
                 )
@@ -158,7 +161,7 @@ private fun MistakeRow(
             if (deckName.isNotBlank()) {
                 Text(
                     text = deckName,
-                    fontSize = 14.sp,
+                    fontSize = WordSpaceTokens.MetaSize,
                     fontWeight = WordSpaceTokens.BodyWeight,
                     color = WordSpaceTokens.TextMuted,
                 )

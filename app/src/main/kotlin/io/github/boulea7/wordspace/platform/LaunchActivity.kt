@@ -15,7 +15,7 @@ import com.pico.spatial.ui.platform.stub.SpatialLaunchActivity
  * Spatial 入口 Activity（PICO Spatial SDK 6.3.4 [SpatialLaunchActivity]，
  * 实为 FragmentActivity 子类）。注册 Android 13+ OnBackInvokedCallback，
  * 把系统返回 / 手柄 B-Y / Esc 统一交给 [StudyController.handleBack]：
- * 确认框 → 单词详情侧窗 → 引导步骤 → 会话结束确认 → 导入向导 → 子路由 → 非今日 Tab → 根（finish）。
+ * 确认框 → 单词详情侧窗 → 导入向导（含首启引导内进入）→ 引导步骤 → 会话结束确认 → 子路由 → 非今日 Tab → 根（finish）。
  *
  * 同时承载词库导入的 Storage Access Framework 选择器
  * （[ActivityResultContracts.OpenDocument]，ACTION_OPEN_DOCUMENT + EXTRA_MIME_TYPES）。
@@ -89,10 +89,12 @@ class LaunchActivity : SpatialLaunchActivity() {
         // 释放可能仍挂起的 SAF 回调，避免 Activity 被 lambda 链持有。
         importCallback = null
         openDocumentLauncher = null
-        // 任务契约：TTS 在 Activity 销毁路径释放（configChanges 使正常配置变更不重建）。
+        // SPEC 16.1：TTS 是 applicationContext 级单例，不在 Activity onDestroy 反复
+        // shutdown/重建（configChanges 已覆盖配置变更；进程退出由系统回收）。
+        // 若在这里 shutdown，进程缓存热启动时 StudyController 的 ttsReady 不会复位，
+        // 懒初始化回调缺失会导致整个会话误报「系统语音不可用」且首张卡自动朗读丢失。
         try {
             StudyController.shared.flushToDisk()
-            (application as? WordSpaceApplication)?.container?.speech?.shutdown()
         } catch (_: Throwable) {
             // 退出路径不抛异常。
         }

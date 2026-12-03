@@ -24,14 +24,15 @@ import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.outlined.ArrowLeft
 import com.pico.spatial.ui.design.icons.outlined.Computer
 import io.github.boulea7.wordspace.i18n.WordSpaceCopy
-import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsIconButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 
 /**
- * 页面顶部标题行：标题（34sp SemiBold）+ 右侧两个常驻 60dp 操作
- * （统计窗开关、语言切换），符合 SPEC 5.1 每个页面标题行规范。
+ * 页面顶部标题行：标题（34sp SemiBold）+ 右侧两个常驻 60dp 中性图标操作
+ * （统计窗开关、语言切换自绘 globe 矢量），符合 SPEC 5.1 每个页面标题行规范。
+ * 语言切换不再使用深松墨 PRIMARY 文字钮，避免与页面真正的主 CTA 争夺层级。
  */
 @Composable
 fun WsTopBar(
@@ -60,10 +61,11 @@ fun WsTopBar(
             onClick = onStatsToggle,
             tone = WsTone.SECONDARY,
         )
-        WsButton(
-            text = copy.otherLanguageName,
+        WsIconButton(
+            icon = WsIcons.Globe,
+            contentDescription = copy.otherLanguageName,
             onClick = onLanguageToggle,
-            tone = WsTone.PRIMARY,
+            tone = WsTone.SECONDARY,
         )
     }
 }
@@ -113,25 +115,7 @@ fun SubRouteScaffold(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-        ) {
-            WsIconButton(
-                icon = PicoIcons.Outlined.ArrowLeft,
-                contentDescription = backLabel,
-                onClick = onBack,
-                tone = WsTone.SECONDARY,
-            )
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                fontSize = WordSpaceTokens.TitleSize,
-                fontWeight = WordSpaceTokens.StrongWeight,
-                color = WordSpaceTokens.TextPrimary,
-            )
-        }
+        SubRouteHeader(title = title, backLabel = backLabel, onBack = onBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -141,6 +125,35 @@ fun SubRouteScaffold(
             content = content,
         )
         Spacer(Modifier.height(WordSpaceTokens.BottomSafeArea - 48.dp))
+    }
+}
+
+/** 子路由顶部行：60dp 返回图标钮 + 标题（供需要自定义正文滚动/懒加载布局的路由复用）。 */
+@Composable
+fun SubRouteHeader(
+    title: String,
+    backLabel: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        WsIconButton(
+            icon = PicoIcons.Outlined.ArrowLeft,
+            contentDescription = backLabel,
+            onClick = onBack,
+            tone = WsTone.SECONDARY,
+        )
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            fontSize = WordSpaceTokens.TitleSize,
+            fontWeight = WordSpaceTokens.StrongWeight,
+            color = WordSpaceTokens.TextPrimary,
+        )
     }
 }
 

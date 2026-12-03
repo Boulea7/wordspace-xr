@@ -18,7 +18,6 @@ import com.pico.spatial.ui.design.icons.filled.VolumeLoud
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.WsButton
-import io.github.boulea7.wordspace.ui.components.WsIconButton
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsGlassSurface
@@ -69,7 +68,7 @@ fun WordDetailSubwindowContent(
         }
 
         if (card == null) {
-            MetaText(text = copy.cardHintFlip)
+            MetaText(text = copy.wordDetailEmpty)
             return@Column
         }
 
@@ -111,30 +110,17 @@ fun WordDetailSubwindowContent(
                 )
             }
         }
-        Row(
+        // 发音入口只保留一个带文字的 SECONDARY 按钮（图标 + 文案合并），
+        // 不再并排放置功能重复且主辅色调倒置的图标钮 + 文字钮。
+        WsButton(
+            text = copy.wordDetailReplay,
+            onClick = {
+                actions.haptic.confirmSelection()
+                controller.speakCardWord(card)
+            },
+            tone = WsTone.SECONDARY,
+            leadingIcon = PicoIcons.Filled.VolumeLoud,
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-        ) {
-            WsIconButton(
-                icon = PicoIcons.Filled.VolumeLoud,
-                contentDescription = copy.wordDetailReplay,
-                onClick = {
-                    actions.haptic.confirmSelection()
-                    controller.speakCardWord(card)
-                },
-                tone = WsTone.PRIMARY,
-                iconSize = 28,
-            )
-            WsButton(
-                text = copy.wordDetailReplay,
-                onClick = {
-                    actions.haptic.confirmSelection()
-                    controller.speakCardWord(card)
-                },
-                tone = WsTone.SECONDARY,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        )
     }
 }
