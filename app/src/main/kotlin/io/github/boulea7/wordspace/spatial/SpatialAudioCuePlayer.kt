@@ -12,6 +12,18 @@ import com.pico.spatial.ui.platform.SpatialAudioEffectPlayer
 import com.pico.spatial.ui.platform.SpatialSoundEffect
 
 /**
+ * UI 系统音效端口：UI 层（[io.github.boulea7.wordspace.ui.WordSpaceActions]）
+ * 只依赖这四个提交音；生产实现是 [SpatialAudioCuePlayer]，JVM/Robolectric
+ * 截图测试传入空实现。
+ */
+interface WsCuePort {
+    fun playCommitCue()
+    fun playSelectionCue()
+    fun playClickCue()
+    fun playCloseCue()
+}
+
+/**
  * UI 系统音效（评级成功 / 选择 / 点击 / 关闭），沿用模板的
  * [LocalAudioEffectPlayer] 系统提示音路径；另预加载 bundled `audio/spatial_commit_cue.wav`
  * 作为可选空间提交音。WordSpace 的单词发音走 Android 系统 TTS（[io.github.boulea7.wordspace.speech.SpeechPlayer]），
@@ -21,7 +33,7 @@ import com.pico.spatial.ui.platform.SpatialSoundEffect
  */
 class SpatialAudioCuePlayer(
     private val uiAudioPlayer: SpatialAudioEffectPlayer,
-) {
+) : WsCuePort {
     private var loadedResource: AudioResource? = null
 
     val isAudioResourceLoaded: Boolean
@@ -48,20 +60,20 @@ class SpatialAudioCuePlayer(
         }
     }
 
-    fun playCommitCue() {
+    override fun playCommitCue() {
         preloadIfNeeded()
         playSystemSafe(SpatialSoundEffect.StateSuccess)
     }
 
-    fun playSelectionCue() {
+    override fun playSelectionCue() {
         playSystemSafe(SpatialSoundEffect.StateSelected)
     }
 
-    fun playClickCue() {
+    override fun playClickCue() {
         playSystemSafe(SpatialSoundEffect.OpClick)
     }
 
-    fun playCloseCue() {
+    override fun playCloseCue() {
         playSystemSafe(SpatialSoundEffect.OpClose)
     }
 

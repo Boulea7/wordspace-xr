@@ -46,8 +46,8 @@ import com.pico.spatial.ui.platform.ViewPoint
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import io.github.boulea7.wordspace.data.AppContainer
 import io.github.boulea7.wordspace.core.WordSpaceData
-import io.github.boulea7.wordspace.spatial.SpatialAudioCuePlayer
-import io.github.boulea7.wordspace.spatial.SpatialHapticFeedback
+import io.github.boulea7.wordspace.spatial.WsCuePort
+import io.github.boulea7.wordspace.spatial.WsHapticPort
 import io.github.boulea7.wordspace.spatial.rememberSpatialAudioCuePlayer
 import io.github.boulea7.wordspace.spatial.rememberSpatialHapticFeedback
 import io.github.boulea7.wordspace.state.SubRoute
@@ -62,8 +62,8 @@ import io.github.boulea7.wordspace.tokens.wsGlassSurface
 
 /** 跨屏幕共享的刻意反馈与第二窗口动作（触觉/音效只在提交时触发）。 */
 class WordSpaceActions(
-    val haptic: SpatialHapticFeedback,
-    val cue: SpatialAudioCuePlayer,
+    val haptic: WsHapticPort,
+    val cue: WsCuePort,
     val openStatsBoard: () -> Unit,
     val closeStatsBoard: () -> Unit,
 ) {
@@ -75,6 +75,52 @@ class WordSpaceActions(
         haptic.confirmSelection()
         cue.playSelectionCue()
         controller.toggleLanguage()
+    }
+}
+
+/**
+ * 底部状态胶囊的纯 Compose 内容（状态文案 + 语言快捷切换）。
+ *
+ * 生产路径由 [WordSpaceRoot] 的 Spatial `Augment` 装饰器托管；JVM 截图测试
+ * 直接渲染本 composable 作为底部覆盖层，因此这棵树不包含任何 Spatial 宿主
+ * API（Augment / navigator / 触觉 locals），但与面板内的真实胶囊完全同构。
+ */
+@Composable
+internal fun StatusCapsuleContent(
+    controller: StudyController,
+    onToggleLanguage: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .wsGlassSurface(
+                shape = RoundedCornerShape(WordSpaceTokens.RadiusPill),
+                fill = WordSpaceTokens.GlassPill,
+                opaque = controller.opaqueSurfaces,
+            )
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+    ) {
+        Text(
+            text = if (controller.loaded) controller.status else controller.copy.loading,
+            modifier = Modifier.padding(end = WordSpaceTokens.Space8),
+            fontSize = WordSpaceTokens.MetaSize,
+            fontWeight = WordSpaceTokens.BodyWeight,
+            color = WordSpaceTokens.TextSecondary,
+            maxLines = 2,
+        )
+        // SPEC 5.1：学习页只保留顶部标题行那一组语言切换；会话（学习/等待/总结/空态）
+        // 期间隐藏胶囊内的语言钮，避免同一动作两个等权重深色按钮争夺层级。
+        // loaded 门禁（评审 core#1）：首载回调完成前控制器持有占位空库，
+        // 胶囊在 MainContent 的 loaded 加载门之外始终组合，必须一并禁用，
+        // 否则冷启动大库加载窗口内点语言钮会把占位快照强制落盘。
+        if (!controller.sessionActive && controller.loaded) {
+            WsButton(
+                text = controller.copy.otherLanguageName,
+                onClick = onToggleLanguage,
+                tone = WsTone.SECONDARY,
+            )
+        }
     }
 }
 
@@ -249,7 +295,9 @@ fun WordSpaceRoot(controller: StudyController) {
                 )
             }
 
-            // 3. 底部浮动玻璃状态胶囊（永不在顶部锚定）
+            // 3. 底部浮动玻璃状态胶囊（永不在顶部锚定）。胶囊内部是无 Spatial
+            //    宿主依赖的 [StatusCapsuleContent]，JVM 截图测试把同一棵树作为
+            //    底部覆盖层渲染；生产路径仍由原生 Augment 装饰器托管。
             Augment(
                 anchor = NormalizedPoint3D.Bottom,
                 alignment = AugmentContentAlignment.TopCenter,
@@ -258,38 +306,10 @@ fun WordSpaceRoot(controller: StudyController) {
                 cornerRadius = WordSpaceTokens.RadiusPill,
                 enableMaterialBackground = !controller.opaqueSurfaces,
             ) {
-                Row(
-                    modifier = Modifier
-                        .wsGlassSurface(
-                            shape = RoundedCornerShape(WordSpaceTokens.RadiusPill),
-                            fill = WordSpaceTokens.GlassPill,
-                            opaque = controller.opaqueSurfaces,
-                        )
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
-                ) {
-                    Text(
-                        text = if (controller.loaded) controller.status else controller.copy.loading,
-                        modifier = Modifier.padding(end = WordSpaceTokens.Space8),
-                        fontSize = WordSpaceTokens.MetaSize,
-                        fontWeight = WordSpaceTokens.BodyWeight,
-                        color = WordSpaceTokens.TextSecondary,
-                        maxLines = 2,
-                    )
-                    // SPEC 5.1：学习页只保留顶部标题行那一组语言切换；会话（学习/等待/总结/空态）
-                    // 期间隐藏胶囊内的语言钮，避免同一动作两个等权重深色按钮争夺层级。
-                    // loaded 门禁（评审 core#1）：首载回调完成前控制器持有占位空库，
-                    // 胶囊在 MainContent 的 loaded 加载门之外始终组合，必须一并禁用，
-                    // 否则冷启动大库加载窗口内点语言钮会把占位快照强制落盘。
-                    if (!controller.sessionActive && controller.loaded) {
-                        WsButton(
-                            text = controller.copy.otherLanguageName,
-                            onClick = { actions.toggleLanguage(controller) },
-                            tone = WsTone.SECONDARY,
-                        )
-                    }
-                }
+                StatusCapsuleContent(
+                    controller = controller,
+                    onToggleLanguage = { actions.toggleLanguage(controller) },
+                )
             }
 
             // 4. 单词详情右侧 Subwindow（跟随当前卡；返回优先关闭）

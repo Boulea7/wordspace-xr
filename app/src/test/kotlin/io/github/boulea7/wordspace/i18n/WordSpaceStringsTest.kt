@@ -7,12 +7,15 @@ import java.io.File
 /**
  * 双语键表齐全性守卫（SPEC 17.H）。
  *
- * [WordSpaceCopy] 是一个字段很多的数据类（240+ 字段），其构造器签名接近
- * JVM class 文件方法参数上限，无法在 JVM 单测中被 ClassLoader 加载
- * （Android ART / D8 不受此 HotSpot 限制）。因此这里不反射加载类，
- * 而是对 `WordSpaceStrings.kt` 做源码级键对齐检查：
- * 1. 数据类声明的每个 `val key` 都必须在 ZH 与 EN 两个构造块中以 `key =` 赋值
- *    （Kotlin 命名参数 + 单一数据类本身也在编译期强制两语都提供全部字段）；
+ * [WordSpaceCopy] 是一个 263 成员的文案端口：早期它是 263 参的数据类，
+ * HotSpot 因方法签名参数槽超过 255 直接抛 ClassFormatError，JVM/Robolectric
+ * 测试一旦触碰 `controller.copy` 就无法加载该类（Android ART / D8 不受此
+ * HotSpot 限制）。现在它是同名 interface，ZH/EN 是两个匿名实现，属性名与
+ * 全部文案保持不变，JVM 截图测试可以真实渲染双语文案。
+ *
+ * 这里仍做源码级键对齐检查：
+ * 1. 接口声明的每个 `val key` 都必须在 ZH 与 EN 两个匿名对象中以 `override val key =` 赋值
+ *    （Kotlin 接口 + 匿名对象本身也在编译期强制两语都实现全部成员）；
  * 2. 关键导入/空态键在两语块中都有非空文案；
  * 3. 已移除的占位键不得残留。
  */
@@ -31,19 +34,21 @@ class WordSpaceStringsTest {
     @Test
     fun everyCopyFieldIsAssignedInBothLocales() {
         val fieldNames = Regex("""^\s*val\s+([A-Za-z0-9_]+)\s*:""", RegexOption.MULTILINE)
-            .findAll(source.substringAfter("data class WordSpaceCopy(").substringBefore("\n)"))
+            .findAll(source.substringAfter("interface WordSpaceCopy {").substringBefore("\n}"))
             .map { it.groupValues[1] }
             .toList()
         assertTrue("WordSpaceCopy should declare many fields", fieldNames.size > 150)
 
-        // ZH / EN 两个实例构造块的边界。
-        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
-        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        // ZH / EN 两个匿名实现块的边界。
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
         assertTrue("ZH block found", zhBlock.isNotBlank())
         assertTrue("EN block found", enBlock.isNotBlank())
 
         for (name in fieldNames) {
-            val assignment = Regex("""\b${Regex.escape(name)}\s*=""")
+            // 重构后函数类型键的实现行带显式类型（`override val a11yTab: (String) -> String = …`），
+            // 因此按整行 `override val <name> … =` 匹配，而不是要求名字后紧跟 `=`。
+            val assignment = Regex("""(?m)^\s*override\s+val\s+${Regex.escape(name)}\b[^\n=]*=""")
             assertTrue("ZH must assign $name", assignment.containsMatchIn(zhBlock))
             assertTrue("EN must assign $name", assignment.containsMatchIn(enBlock))
         }
@@ -51,8 +56,8 @@ class WordSpaceStringsTest {
 
     @Test
     fun importAndEmptyStateKeysExistInBothLanguages() {
-        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
-        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
 
         // 中文关键文案
         assertTrue(zhBlock.contains("importConfirm = \"确认导入\""))
@@ -86,20 +91,21 @@ class WordSpaceStringsTest {
         // OnboardingScreen 不得再拼接 obRecommendedTag（旧代码渲染成「推荐 · 推荐」）。
         val onboarding = uiSource("OnboardingScreen.kt")
         assertTrue("OnboardingScreen must not append obRecommendedTag again", !onboarding.contains("copy.obRecommendedTag"))
-        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
-        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
         assertTrue(zhBlock.contains("obLimitRecommended = \"20 个 · 推荐\""))
         assertTrue(enBlock.contains("obLimitRecommended = \"20 · Recommended\""))
     }
 
     @Test
     fun localizedKeyHintsAndLabelSeparatorExistAndAreUsed() {
-        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
-        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
         assertTrue(zhBlock.contains("readyKeyHints = \"1 / 2 / 3 / 4 · 空格\""))
         assertTrue(enBlock.contains("readyKeyHints = \"1 / 2 / 3 / 4 · Space\""))
-        assertTrue(zhBlock.contains("labelValue = { label, value -> \"\$label：\$value\" }"))
-        assertTrue(enBlock.contains("labelValue = { label, value -> \"\$label: \$value\" }"))
+        // 函数类型键在 interface 重构后带显式参数类型，断言完整实现行（含分隔符格式）。
+        assertTrue(zhBlock.contains("override val labelValue: (label: String, value: String) -> String = { label, value -> \"\$label：\$value\" }"))
+        assertTrue(enBlock.contains("override val labelValue: (label: String, value: String) -> String = { label, value -> \"\$label: \$value\" }"))
 
         val onboarding = uiSource("OnboardingScreen.kt")
         val study = uiSource("StudyScreen.kt")
@@ -124,8 +130,8 @@ class WordSpaceStringsTest {
 
     @Test
     fun newAccessibilityAndImportKeysExistInBothLocales() {
-        val zhBlock = blockBetween("private val ZH = WordSpaceCopy(")
-        val enBlock = blockBetween("private val EN = WordSpaceCopy(")
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
         listOf(
             "deckDetailClearSearch",
             "wordDetailEmpty",
@@ -156,12 +162,17 @@ class WordSpaceStringsTest {
     private fun uiSource(fileName: String): String =
         File(uiDir(), fileName).readText(Charsets.UTF_8)
 
-    /** 取从 [marker] 开始到下一个顶层 `)` 结束的构造块文本。 */
+    /** 取从 [marker] 开始到下一个顶层对象闭合 `    }` 结束的实现块文本。 */
     private fun blockBetween(marker: String): String {
         val start = source.indexOf(marker)
         if (start < 0) return ""
         val after = source.substring(start)
-        val end = after.indexOf("\n    )")
+        val end = after.indexOf("\n    }")
         return if (end < 0) after else after.substring(0, end)
+    }
+
+    companion object {
+        private const val ZH_MARKER = "private val ZH: WordSpaceCopy = object : WordSpaceCopy {"
+        private const val EN_MARKER = "private val EN: WordSpaceCopy = object : WordSpaceCopy {"
     }
 }

@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
@@ -43,11 +45,40 @@ import java.util.Locale
  * 与主窗口共享同一个 [StudyController.shared] 与仓库状态：主窗口每评一张卡，
  * 本窗口的今日数字、本轮分布、7 日柱在同一快照状态上即时重组——多窗口协同的可验证演示。
  * 本窗口只读数据 + 关闭自身，不触发写库。
+ *
+ * 本 composable 是 Spatial `WindowContainer` 的真实宿主入口：它只负责取
+ * [LocalSpatialNavigator] 并把关闭动作交给 [StatsBoardContent]。JVM 截图测试
+ * 直接渲染 [StatsBoardContent]（同一棵内容树，动作传空 lambda），因此不依赖
+ * Spatial navigator CompositionLocal。
  */
 @Composable
 fun StatsBoardWindowContent(controller: StudyController) {
-    val copy = controller.copy
     val navigator = LocalSpatialNavigator.current
+    StatsBoardContent(
+        controller = controller,
+        onClose = {
+            runCatching {
+                navigator.closeWindowContainer(AppContainer.STATS_BOARD_WINDOW_ID, AppContainer.STATS_BOARD_WINDOW_ID)
+            }
+            controller.updateStatsBoardOpen(false)
+        },
+    )
+}
+
+/**
+ * 统计看板的纯 Compose 内容（无 Spatial 宿主 / navigator 依赖），即
+ * `wordSpaceApp` 中 520×720dp 第二 WindowContainer 内的同一棵树。
+ *
+ * [initialChartScrollDp] 仅用于 JVM 截图把近 7 日柱图连同星期标签停在
+ * 可视区内（生产默认 0，即从标题开始的真实首帧）。
+ */
+@Composable
+internal fun StatsBoardContent(
+    controller: StudyController,
+    onClose: () -> Unit,
+    initialChartScrollDp: Dp = 0.dp,
+) {
+    val copy = controller.copy
     val snapshot = remember(controller.data) { controller.statsSnapshot() }
     val counts = remember(controller.data) { controller.todayQueueCounts() }
     val todayCount = controller.data.dailyCounters[counts.dayKey]
@@ -59,6 +90,7 @@ fun StatsBoardWindowContent(controller: StudyController) {
         DateTimeFormatter.ofPattern(if (controller.language.code == "en") "MMM d" else "M月d日",
             if (controller.language.code == "en") Locale.US else Locale.CHINA),
     )
+    val chartInitialScrollPx = with(LocalDensity.current) { initialChartScrollDp.toPx().toInt() }
 
     Column(
         modifier = Modifier
@@ -144,7 +176,7 @@ fun StatsBoardWindowContent(controller: StudyController) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(initial = chartInitialScrollPx)),
             verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
         ) {
             Text(
@@ -169,12 +201,7 @@ fun StatsBoardWindowContent(controller: StudyController) {
 
         WsButton(
             text = copy.closeStatsWindow,
-            onClick = {
-                runCatching {
-                    navigator.closeWindowContainer(AppContainer.STATS_BOARD_WINDOW_ID, AppContainer.STATS_BOARD_WINDOW_ID)
-                }
-                controller.updateStatsBoardOpen(false)
-            },
+            onClick = onClose,
             tone = WsTone.SECONDARY,
             modifier = Modifier.fillMaxWidth(),
         )

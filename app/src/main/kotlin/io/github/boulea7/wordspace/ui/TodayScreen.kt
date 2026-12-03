@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
@@ -49,6 +50,12 @@ import kotlin.math.roundToInt
 fun TodayScreen(
     controller: StudyController,
     actions: WordSpaceActions,
+    /**
+     * 页面滚动列的初始滚动偏移（dp）。生产调用一律取默认 0（从日期开始的真实首帧）；
+     * JVM 截图用它把长页面停在完整主 CTA / 计数卡的取景位置，与
+     * [TabScreenScaffold] 的 initialScrollDp 同一机制。
+     */
+    initialScrollDp: Dp = 0.dp,
 ) {
     val copy = controller.copy
     val data = controller.data
@@ -86,6 +93,7 @@ fun TodayScreen(
         statsOpen = controller.statsBoardOpen,
         onStatsToggle = { actions.toggleStats(controller) },
         onLanguageToggle = { actions.toggleLanguage(controller) },
+        initialScrollDp = initialScrollDp,
     ) {
         Text(
             text = dateText,

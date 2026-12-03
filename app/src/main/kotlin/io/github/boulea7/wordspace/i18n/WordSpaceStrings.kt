@@ -9,871 +9,871 @@ import io.github.boulea7.wordspace.core.AppLanguage
  * `copy` 随 Compose 状态重组即时切换；Android 资源只保留 `app_name`。
  * 带占位符的文案用 lambda，占位顺序两语一致。
  */
-data class WordSpaceCopy(
+interface WordSpaceCopy {
     // ---- 全局 / 导航 ----
-    val appName: String,
-    val tagline: String,
-    val confirm: String,
-    val cancel: String,
-    val close: String,
-    val back: String,
-    val retry: String,
-    val done: String,
-    val loading: String,
-    val on: String,
-    val off: String,
-    val otherLanguageName: String,
-    val statusReady: String,
-    val statusSaved: String,
-    val statusLocaleZh: String,
-    val statusLocaleEn: String,
-    val navToday: String,
-    val navDecks: String,
-    val navMistakes: String,
-    val navStats: String,
-    val navSettings: String,
-    val openStatsWindow: String,
-    val closeStatsWindow: String,
-    val a11yTab: (String) -> String,
-    val a11yProgress: (Int, Int) -> String,
-    val a11yChart7: (Int) -> String,
+    val appName: String
+    val tagline: String
+    val confirm: String
+    val cancel: String
+    val close: String
+    val back: String
+    val retry: String
+    val done: String
+    val loading: String
+    val on: String
+    val off: String
+    val otherLanguageName: String
+    val statusReady: String
+    val statusSaved: String
+    val statusLocaleZh: String
+    val statusLocaleEn: String
+    val navToday: String
+    val navDecks: String
+    val navMistakes: String
+    val navStats: String
+    val navSettings: String
+    val openStatsWindow: String
+    val closeStatsWindow: String
+    val a11yTab: (String) -> String
+    val a11yProgress: (Int, Int) -> String
+    val a11yChart7: (Int) -> String
 
     // ---- 首次引导 ----
-    val obWelcomeTitle: String,
-    val obWelcomeBody: String,
-    val obStart: String,
-    val obImportFirst: String,
-    val obStepDeck: String,
-    val obStepCount: String,
-    val obStepReady: String,
-    val obDeckHint: String,
-    val obNewHint: String,
-    val obLimitLight: String,
-    val obLimitRecommended: String,
-    val obLimitStandard: String,
-    val obLimitIntensive: String,
-    val obRecommendedTag: String,
-    val obBegin: String,
-    val obBack: String,
+    val obWelcomeTitle: String
+    val obWelcomeBody: String
+    val obStart: String
+    val obImportFirst: String
+    val obStepDeck: String
+    val obStepCount: String
+    val obStepReady: String
+    val obDeckHint: String
+    val obNewHint: String
+    val obLimitLight: String
+    val obLimitRecommended: String
+    val obLimitStandard: String
+    val obLimitIntensive: String
+    val obRecommendedTag: String
+    val obBegin: String
+    val obBack: String
 
     // ---- 今日 ----
-    val todayTitle: String,
-    val todayStreak: (Int) -> String,
-    val todayStreakZero: String,
-    val todayDueReview: String,
-    val todayNewWords: String,
-    val todayMistakeCards: String,
-    val todayDueHint: (Int) -> String,
-    val todayProgressLabel: String,
-    val todayActiveDeck: String,
-    val todayCaps: (Int, Int, Int, Int) -> String,
-    val todayStart: String,
-    val todayResume: (Int) -> String,
-    val todayPracticeMistakes: (Int) -> String,
-    val todayOpenStats: String,
-    val todayEstimate: (Int) -> String,
-    val todayAllDoneTitle: String,
-    val todayAllDoneBody: String,
-    val todayAllDoneMistakes: String,
-    val todayNextDue: (String) -> String,
-    val todayLearnNew: String,
-    val todayNoDecksTitle: String,
-    val todayNoDecksBody: String,
-    val todayChooseDecks: String,
-    val todayAllDecks: String,
-    val errorDataRestored: String,
-    val errorDataReset: String,
+    val todayTitle: String
+    val todayStreak: (Int) -> String
+    val todayStreakZero: String
+    val todayDueReview: String
+    val todayNewWords: String
+    val todayMistakeCards: String
+    val todayDueHint: (Int) -> String
+    val todayProgressLabel: String
+    val todayActiveDeck: String
+    val todayCaps: (Int, Int, Int, Int) -> String
+    val todayStart: String
+    val todayResume: (Int) -> String
+    val todayPracticeMistakes: (Int) -> String
+    val todayOpenStats: String
+    val todayEstimate: (Int) -> String
+    val todayAllDoneTitle: String
+    val todayAllDoneBody: String
+    val todayAllDoneMistakes: String
+    val todayNextDue: (String) -> String
+    val todayLearnNew: String
+    val todayNoDecksTitle: String
+    val todayNoDecksBody: String
+    val todayChooseDecks: String
+    val todayAllDecks: String
+    val errorDataRestored: String
+    val errorDataReset: String
     /** SPEC 10.9：读到更高 schemaVersion 的数据时的只读错误态（error_unknown）。 */
-    val errorUnknownTitle: String,
-    val errorUnknownBody: (foundVersion: Int, currentVersion: Int) -> String,
-    val errorUnknownStatus: String,
+    val errorUnknownTitle: String
+    val errorUnknownBody: (foundVersion: Int, currentVersion: Int) -> String
+    val errorUnknownStatus: String
 
     // ---- 学习会话 ----
-    val sessionTitle: String,
-    val sessionProgress: (Int, Int) -> String,
-    val sessionEnd: String,
-    val endConfirmTitle: String,
-    val endConfirmBody: (Int) -> String,
-    val endConfirmEnd: String,
-    val endConfirmContinue: String,
-    val cardHintFlip: String,
-    val cardHintGrade: String,
-    val showAnswer: String,
-    val ipaFormat: (String) -> String,
-    val a11yCardFront: (word: String, ipa: String) -> String,
-    val a11yCardBack: (meaning: String) -> String,
-    val speakWord: String,
-    val speakExample: String,
-    val meaningLabel: String,
-    val exampleLabel: String,
-    val gradeAgain: String,
-    val gradeHard: String,
-    val gradeGood: String,
-    val gradeEasy: String,
-    val gradeA11y: (String, String, String) -> String,
-    val undoLast: String,
-    val waitTitle: String,
-    val waitBody: (Int) -> String,
-    val waitEnd: String,
-    val ttsUnavailable: String,
-    val summaryTitle: String,
-    val summaryGraded: String,
-    val summaryNew: String,
-    val summaryReview: String,
-    val summaryAgain: String,
-    val summaryPassRate: String,
-    val summaryDuration: String,
-    val summaryStreak: (Int) -> String,
-    val summaryNextDue: String,
-    val summaryBackToday: String,
-    val summaryViewStats: String,
-    val summaryPracticeMistakes: (Int) -> String,
-    val summaryEmptyTitle: String,
-    val summaryEmptyBody: String,
-    val wordDetailTitle: String,
-    val wordDetailReplay: String,
+    val sessionTitle: String
+    val sessionProgress: (Int, Int) -> String
+    val sessionEnd: String
+    val endConfirmTitle: String
+    val endConfirmBody: (Int) -> String
+    val endConfirmEnd: String
+    val endConfirmContinue: String
+    val cardHintFlip: String
+    val cardHintGrade: String
+    val showAnswer: String
+    val ipaFormat: (String) -> String
+    val a11yCardFront: (word: String, ipa: String) -> String
+    val a11yCardBack: (meaning: String) -> String
+    val speakWord: String
+    val speakExample: String
+    val meaningLabel: String
+    val exampleLabel: String
+    val gradeAgain: String
+    val gradeHard: String
+    val gradeGood: String
+    val gradeEasy: String
+    val gradeA11y: (String, String, String) -> String
+    val undoLast: String
+    val waitTitle: String
+    val waitBody: (Int) -> String
+    val waitEnd: String
+    val ttsUnavailable: String
+    val summaryTitle: String
+    val summaryGraded: String
+    val summaryNew: String
+    val summaryReview: String
+    val summaryAgain: String
+    val summaryPassRate: String
+    val summaryDuration: String
+    val summaryStreak: (Int) -> String
+    val summaryNextDue: String
+    val summaryBackToday: String
+    val summaryViewStats: String
+    val summaryPracticeMistakes: (Int) -> String
+    val summaryEmptyTitle: String
+    val summaryEmptyBody: String
+    val wordDetailTitle: String
+    val wordDetailReplay: String
 
     // ---- 词库 / 详情 / 导入占位 ----
-    val decksTitle: String,
-    val sectionBundled: String,
-    val sectionImported: String,
-    val activeBadge: String,
-    val useDeck: String,
-    val deckProgressLine: (Int, Int, Int) -> String,
-    val deckEnable: String,
-    val decksImport: String,
-    val decksImportHint: String,
-    val decksBack: String,
-    val deckDetailCards: (Int) -> String,
-    val deckDetailSearch: String,
-    val deckDetailEmptySearch: String,
-    val deckDetailReset: String,
-    val deckDetailResetConfirm: (String) -> String,
-    val cardDetailTitle: String,
-    val cardDetailState: String,
-    val stateNew: String,
-    val stateLearning: String,
-    val stateReview: String,
-    val stateRelearning: String,
-    val cardDetailEf: String,
-    val cardDetailInterval: String,
-    val cardDetailDue: String,
-    val cardDetailLapses: String,
-    val cardDetailMistake: String,
-    val cardDetailInBook: String,
-    val cardDetailNotInBook: String,
-    val cardDetailRecentLogs: String,
-    val cardDetailResetCard: String,
-    val cardDetailNoLogs: String,
-    val intervalMinShort: (Int) -> String,
-    val intervalDayShort: (Int) -> String,
+    val decksTitle: String
+    val sectionBundled: String
+    val sectionImported: String
+    val activeBadge: String
+    val useDeck: String
+    val deckProgressLine: (Int, Int, Int) -> String
+    val deckEnable: String
+    val decksImport: String
+    val decksImportHint: String
+    val decksBack: String
+    val deckDetailCards: (Int) -> String
+    val deckDetailSearch: String
+    val deckDetailEmptySearch: String
+    val deckDetailReset: String
+    val deckDetailResetConfirm: (String) -> String
+    val cardDetailTitle: String
+    val cardDetailState: String
+    val stateNew: String
+    val stateLearning: String
+    val stateReview: String
+    val stateRelearning: String
+    val cardDetailEf: String
+    val cardDetailInterval: String
+    val cardDetailDue: String
+    val cardDetailLapses: String
+    val cardDetailMistake: String
+    val cardDetailInBook: String
+    val cardDetailNotInBook: String
+    val cardDetailRecentLogs: String
+    val cardDetailResetCard: String
+    val cardDetailNoLogs: String
+    val intervalMinShort: (Int) -> String
+    val intervalDayShort: (Int) -> String
 
     // ---- 导入向导（SPEC 12.9）----
-    val importTitle: String,
-    val importChooseFile: String,
-    val importFileLabel: String,
-    val importFormat: String,
-    val importFormatTable: String,
-    val importFormatAnki: String,
-    val importEncoding: String,
-    val importDelimiter: String,
-    val importDelimiterTab: String,
-    val importDelimiterComma: String,
-    val importDelimiterSemicolon: String,
-    val importDelimiterPipe: String,
-    val importDeckName: String,
-    val importPreview: String,
-    val importRowsTotal: (Int) -> String,
-    val importRowsValid: (Int) -> String,
-    val importRowsInvalid: (Int) -> String,
-    val importRowsSkipped: (Int) -> String,
-    val importDupInFile: (Int) -> String,
-    val importDupExisting: (Int) -> String,
-    val importConfirm: String,
-    val importRerechoose: String,
-    val importLoading: String,
-    val importDefaultDeckName: String,
-    val importSampleInvalid: String,
-    val importResultTitle: String,
-    val importResultImported: (Int) -> String,
-    val importResultSkipped: (Int) -> String,
-    val importResultInvalid: (Int) -> String,
-    val importResultOpen: String,
-    val importErrorUnreadable: String,
-    val importErrorPermission: String,
-    val importErrorEmpty: String,
-    val importErrorTooLarge: String,
-    val importBack: String,
-    val importFormats: String,
+    val importTitle: String
+    val importChooseFile: String
+    val importFileLabel: String
+    val importFormat: String
+    val importFormatTable: String
+    val importFormatAnki: String
+    val importEncoding: String
+    val importDelimiter: String
+    val importDelimiterTab: String
+    val importDelimiterComma: String
+    val importDelimiterSemicolon: String
+    val importDelimiterPipe: String
+    val importDeckName: String
+    val importPreview: String
+    val importRowsTotal: (Int) -> String
+    val importRowsValid: (Int) -> String
+    val importRowsInvalid: (Int) -> String
+    val importRowsSkipped: (Int) -> String
+    val importDupInFile: (Int) -> String
+    val importDupExisting: (Int) -> String
+    val importConfirm: String
+    val importRerechoose: String
+    val importLoading: String
+    val importDefaultDeckName: String
+    val importSampleInvalid: String
+    val importResultTitle: String
+    val importResultImported: (Int) -> String
+    val importResultSkipped: (Int) -> String
+    val importResultInvalid: (Int) -> String
+    val importResultOpen: String
+    val importErrorUnreadable: String
+    val importErrorPermission: String
+    val importErrorEmpty: String
+    val importErrorTooLarge: String
+    val importBack: String
+    val importFormats: String
 
     // ---- 错词本 ----
-    val mistakesTitle: String,
-    val mistakesRule: String,
-    val mistakesCount: (Int) -> String,
-    val mistakesPracticeDue: (Int) -> String,
-    val mistakesPracticeAll: (Int) -> String,
-    val mistakesEmptyTitle: String,
-    val mistakesEmptyBody: String,
-    val mistakesDueEmptyTitle: String,
-    val mistakesDueEmptyBody: String,
-    val mistakesRemovedToast: String,
+    val mistakesTitle: String
+    val mistakesRule: String
+    val mistakesCount: (Int) -> String
+    val mistakesPracticeDue: (Int) -> String
+    val mistakesPracticeAll: (Int) -> String
+    val mistakesEmptyTitle: String
+    val mistakesEmptyBody: String
+    val mistakesDueEmptyTitle: String
+    val mistakesDueEmptyBody: String
+    val mistakesRemovedToast: String
 
     // ---- 统计 / 看板 ----
-    val statsTitle: String,
-    val statsWindowTitle: String,
-    val statsWindowToday: String,
-    val statsWindowRemaining: String,
-    val statsWindowGrades: String,
-    val statsWindowStreak: String,
-    val statsStreak: String,
-    val statsTotalStudied: String,
-    val statsTotalReviews: String,
-    val statsRetention: String,
-    val statsRetentionHint: String,
-    val statsRetentionLowSample: String,
-    val statsGradeDistribution: String,
-    val statsLast7: String,
-    val statsForecast7: String,
-    val statsDeckProgress: String,
-    val statsEmptyTitle: String,
-    val statsEmptyBody: String,
-    val statsOpenBoard: String,
-    val statsCloseBoard: String,
-    val weekdayShort: List<String>,
+    val statsTitle: String
+    val statsWindowTitle: String
+    val statsWindowToday: String
+    val statsWindowRemaining: String
+    val statsWindowGrades: String
+    val statsWindowStreak: String
+    val statsStreak: String
+    val statsTotalStudied: String
+    val statsTotalReviews: String
+    val statsRetention: String
+    val statsRetentionHint: String
+    val statsRetentionLowSample: String
+    val statsGradeDistribution: String
+    val statsLast7: String
+    val statsForecast7: String
+    val statsDeckProgress: String
+    val statsEmptyTitle: String
+    val statsEmptyBody: String
+    val statsOpenBoard: String
+    val statsCloseBoard: String
+    val weekdayShort: List<String>
 
     // ---- 设置 ----
-    val settingsTitle: String,
-    val sectionLanguage: String,
-    val langZh: String,
-    val langEn: String,
-    val sectionTts: String,
-    val autoTts: String,
-    val ttsRate: String,
-    val rateSlow: String,
-    val rateNormal: String,
-    val rateFast: String,
-    val ttsTest: String,
-    val sectionStudy: String,
-    val newLimit: String,
-    val reviewLimit: String,
-    val limitUnit: (Int) -> String,
-    val sectionDisplay: String,
-    val reduceTransparency: String,
-    val largerText: String,
-    val textStandard: String,
-    val textLarge: String,
-    val textXLarge: String,
-    val reduceMotion: String,
-    val sectionData: String,
-    val offlineNote: String,
-    val settingsImport: String,
-    val eraseAll: String,
-    val resetAllConfirmTitle: String,
-    val resetAllConfirmBody: String,
-    val resetAllConfirmButton: String,
-    val replayOnboarding: String,
-    val about: String,
-    val version: (String) -> String,
-    val license: String,
-    val repo: String,
-    val a11yDecrease: String,
-    val a11yIncrease: String,
+    val settingsTitle: String
+    val sectionLanguage: String
+    val langZh: String
+    val langEn: String
+    val sectionTts: String
+    val autoTts: String
+    val ttsRate: String
+    val rateSlow: String
+    val rateNormal: String
+    val rateFast: String
+    val ttsTest: String
+    val sectionStudy: String
+    val newLimit: String
+    val reviewLimit: String
+    val limitUnit: (Int) -> String
+    val sectionDisplay: String
+    val reduceTransparency: String
+    val largerText: String
+    val textStandard: String
+    val textLarge: String
+    val textXLarge: String
+    val reduceMotion: String
+    val sectionData: String
+    val offlineNote: String
+    val settingsImport: String
+    val eraseAll: String
+    val resetAllConfirmTitle: String
+    val resetAllConfirmBody: String
+    val resetAllConfirmButton: String
+    val replayOnboarding: String
+    val about: String
+    val version: (String) -> String
+    val license: String
+    val repo: String
+    val a11yDecrease: String
+    val a11yIncrease: String
 
     // ---- 评审修复补充键（键表同步，SPEC 17.H）----
     /** 引导第三步的键盘键位提示（替代 UI 内硬编码字面量）。 */
-    val readyKeyHints: String,
+    val readyKeyHints: String
     /** 语言感知的「标签：值」拼接（ZH 全角冒号 / EN 半角冒号）。 */
-    val labelValue: (label: String, value: String) -> String,
+    val labelValue: (label: String, value: String) -> String
     /** 词库详情搜索无结果时的清除搜索动作。 */
-    val deckDetailClearSearch: String,
+    val deckDetailClearSearch: String
     /** 单词详情侧窗在无当前卡时的空态文案。 */
-    val wordDetailEmpty: String,
+    val wordDetailEmpty: String
     /** 数据不可读重置警告条的「重新导入词表」主动作。 */
-    val recoveryReimport: String,
+    val recoveryReimport: String
     /** 导入预览的编码 / 分隔符手动分段选择。 */
-    val importChoiceAuto: String,
-    val importEncodingUtf8: String,
-    val importEncodingGbk: String,
-    val importDelimTabShort: String,
-    val importDelimCommaShort: String,
-    val importDelimSemicolonShort: String,
-    val importDelimPipeShort: String,
+    val importChoiceAuto: String
+    val importEncodingUtf8: String
+    val importEncodingGbk: String
+    val importDelimTabShort: String
+    val importDelimCommaShort: String
+    val importDelimSemicolonShort: String
+    val importDelimPipeShort: String
     /** 编码无法识别 / 手动编码重解析仍失败时的预览内错误条。 */
-    val importErrorEncoding: String,
-)
+    val importErrorEncoding: String
+}
 
 object WordSpaceStrings {
 
     fun forLanguage(language: AppLanguage): WordSpaceCopy =
         if (language == AppLanguage.EN) EN else ZH
 
-    private val ZH = WordSpaceCopy(
-        appName = "空间单词卡",
-        tagline = "在空间里，把单词真正记住",
-        confirm = "确认",
-        cancel = "取消",
-        close = "关闭",
-        back = "返回",
-        retry = "重试",
-        done = "完成",
-        loading = "加载中…",
-        on = "开",
-        off = "关",
-        otherLanguageName = "English",
-        statusReady = "准备就绪",
-        statusSaved = "进度已自动保存",
-        statusLocaleZh = "已切换为简体中文",
-        statusLocaleEn = "Switched to English",
-        navToday = "今日",
-        navDecks = "词库",
-        navMistakes = "错词本",
-        navStats = "统计",
-        navSettings = "设置",
-        openStatsWindow = "打开统计窗",
-        closeStatsWindow = "关闭统计窗",
-        a11yTab = { label -> "$label 标签页" },
-        a11yProgress = { done, total -> "学习进度 $done，共 $total" },
-        a11yChart7 = { max -> "近七天学习柱状图，最高 $max 张" },
+    private val ZH: WordSpaceCopy = object : WordSpaceCopy {
+        override val appName = "空间单词卡"
+        override val tagline = "在空间里，把单词真正记住"
+        override val confirm = "确认"
+        override val cancel = "取消"
+        override val close = "关闭"
+        override val back = "返回"
+        override val retry = "重试"
+        override val done = "完成"
+        override val loading = "加载中…"
+        override val on = "开"
+        override val off = "关"
+        override val otherLanguageName = "English"
+        override val statusReady = "准备就绪"
+        override val statusSaved = "进度已自动保存"
+        override val statusLocaleZh = "已切换为简体中文"
+        override val statusLocaleEn = "Switched to English"
+        override val navToday = "今日"
+        override val navDecks = "词库"
+        override val navMistakes = "错词本"
+        override val navStats = "统计"
+        override val navSettings = "设置"
+        override val openStatsWindow = "打开统计窗"
+        override val closeStatsWindow = "关闭统计窗"
+        override val a11yTab: (String) -> String = { label -> "$label 标签页" }
+        override val a11yProgress: (Int, Int) -> String = { done, total -> "学习进度 $done，共 $total" }
+        override val a11yChart7: (Int) -> String = { max -> "近七天学习柱状图，最高 $max 张" }
 
-        obWelcomeTitle = "欢迎使用空间单词卡",
-        obWelcomeBody = "内置词库、SM-2 间隔复习、系统离线发音。无需登录，戴上头显即可开始。",
-        obStart = "开始",
-        obImportFirst = "先导入我的词表",
-        obStepDeck = "第一步 · 选择词库",
-        obStepCount = "第二步 · 每日新词",
-        obStepReady = "第三步 · 开始学习",
-        obDeckHint = "这是当前学习词库，之后可在「词库」中切换或启用更多词库。",
-        obNewHint = "建议每天 20 个新词，约 5–8 分钟；到期复习会按记忆节奏自动安排。",
-        obLimitLight = "10 个 · 轻松",
-        obLimitRecommended = "20 个 · 推荐",
-        obLimitStandard = "30 个 · 标准",
-        obLimitIntensive = "50 个 · 冲刺",
-        obRecommendedTag = "推荐",
-        obBegin = "开始今日学习",
-        obBack = "上一步",
+        override val obWelcomeTitle = "欢迎使用空间单词卡"
+        override val obWelcomeBody = "内置词库、SM-2 间隔复习、系统离线发音。无需登录，戴上头显即可开始。"
+        override val obStart = "开始"
+        override val obImportFirst = "先导入我的词表"
+        override val obStepDeck = "第一步 · 选择词库"
+        override val obStepCount = "第二步 · 每日新词"
+        override val obStepReady = "第三步 · 开始学习"
+        override val obDeckHint = "这是当前学习词库，之后可在「词库」中切换或启用更多词库。"
+        override val obNewHint = "建议每天 20 个新词，约 5–8 分钟；到期复习会按记忆节奏自动安排。"
+        override val obLimitLight = "10 个 · 轻松"
+        override val obLimitRecommended = "20 个 · 推荐"
+        override val obLimitStandard = "30 个 · 标准"
+        override val obLimitIntensive = "50 个 · 冲刺"
+        override val obRecommendedTag = "推荐"
+        override val obBegin = "开始今日学习"
+        override val obBack = "上一步"
 
-        todayTitle = "今日",
-        todayStreak = { days -> "连续学习 $days 天" },
-        todayStreakZero = "今天开始第一天",
-        todayDueReview = "到期复习",
-        todayNewWords = "今日新词",
-        todayMistakeCards = "错词",
-        todayDueHint = { n -> "到期 $n" },
-        todayProgressLabel = "今日进度",
-        todayActiveDeck = "当前词库",
-        todayCaps = { new, newCap, review, reviewCap ->
+        override val todayTitle = "今日"
+        override val todayStreak: (Int) -> String = { days -> "连续学习 $days 天" }
+        override val todayStreakZero = "今天开始第一天"
+        override val todayDueReview = "到期复习"
+        override val todayNewWords = "今日新词"
+        override val todayMistakeCards = "错词"
+        override val todayDueHint: (Int) -> String = { n -> "到期 $n" }
+        override val todayProgressLabel = "今日进度"
+        override val todayActiveDeck = "当前词库"
+        override val todayCaps: (Int, Int, Int, Int) -> String = { new, newCap, review, reviewCap ->
             "新词 $new/$newCap · 复习 $review/$reviewCap"
-        },
-        todayStart = "开始今日学习",
-        todayResume = { n -> "继续学习（剩余 $n 张）" },
-        todayPracticeMistakes = { n -> "练习错词（$n）" },
-        todayOpenStats = "打开实时统计窗",
-        todayEstimate = { minutes -> "预计约 $minutes 分钟" },
-        todayAllDoneTitle = "今日任务已完成",
-        todayAllDoneBody = "新词和到期复习都已完成。下一张卡片会按记忆节奏到期，也可以现在练习错词。",
-        todayAllDoneMistakes = "去错词本看看",
-        todayNextDue = { label -> "下一张卡片 $label 到期" },
-        todayLearnNew = "学新词",
-        todayNoDecksTitle = "没有启用的词库",
-        todayNoDecksBody = "当前没有参与今日学习的词库。请在词库页启用一个词库，或导入自己的 CSV / TSV 词表。",
-        todayChooseDecks = "去词库选择",
-        todayAllDecks = "全部词库",
-        errorDataRestored = "主数据文件损坏，已从备份恢复。",
-        errorDataReset = "数据无法读取，已创建新的空库；损坏文件已留存。",
-        errorUnknownTitle = "数据版本不受支持",
-        errorUnknownBody = { found, current ->
+        }
+        override val todayStart = "开始今日学习"
+        override val todayResume: (Int) -> String = { n -> "继续学习（剩余 $n 张）" }
+        override val todayPracticeMistakes: (Int) -> String = { n -> "练习错词（$n）" }
+        override val todayOpenStats = "打开实时统计窗"
+        override val todayEstimate: (Int) -> String = { minutes -> "预计约 $minutes 分钟" }
+        override val todayAllDoneTitle = "今日任务已完成"
+        override val todayAllDoneBody = "新词和到期复习都已完成。下一张卡片会按记忆节奏到期，也可以现在练习错词。"
+        override val todayAllDoneMistakes = "去错词本看看"
+        override val todayNextDue: (String) -> String = { label -> "下一张卡片 $label 到期" }
+        override val todayLearnNew = "学新词"
+        override val todayNoDecksTitle = "没有启用的词库"
+        override val todayNoDecksBody = "当前没有参与今日学习的词库。请在词库页启用一个词库，或导入自己的 CSV / TSV 词表。"
+        override val todayChooseDecks = "去词库选择"
+        override val todayAllDecks = "全部词库"
+        override val errorDataRestored = "主数据文件损坏，已从备份恢复。"
+        override val errorDataReset = "数据无法读取，已创建新的空库；损坏文件已留存。"
+        override val errorUnknownTitle = "数据版本不受支持"
+        override val errorUnknownBody: (foundVersion: Int, currentVersion: Int) -> String = { found, current ->
             "数据由更新版本的 WordSpace 写入（数据版本 v$found，本应用支持到 v$current）。" +
                 "为避免新版本数据被覆盖损坏，已进入只读模式。请升级到最新版 WordSpace 后重试。"
-        },
-        errorUnknownStatus = "数据版本过高，已进入只读模式",
+        }
+        override val errorUnknownStatus = "数据版本过高，已进入只读模式"
 
-        sessionTitle = "学习",
-        sessionProgress = { done, total -> "$done / $total" },
-        sessionEnd = "结束",
-        endConfirmTitle = "结束本次学习？",
-        endConfirmBody = { graded -> "本次已评级 $graded 张，所有进度已保存。" },
-        endConfirmEnd = "结束并查看总结",
-        endConfirmContinue = "继续学习",
-        cardHintFlip = "注视卡片出现高亮，捏合翻面",
-        cardHintGrade = "翻面后选择记忆程度",
-        showAnswer = "显示答案",
-        ipaFormat = { ipa -> "/$ipa/" },
-        a11yCardFront = { word, ipa ->
+        override val sessionTitle = "学习"
+        override val sessionProgress: (Int, Int) -> String = { done, total -> "$done / $total" }
+        override val sessionEnd = "结束"
+        override val endConfirmTitle = "结束本次学习？"
+        override val endConfirmBody: (Int) -> String = { graded -> "本次已评级 $graded 张，所有进度已保存。" }
+        override val endConfirmEnd = "结束并查看总结"
+        override val endConfirmContinue = "继续学习"
+        override val cardHintFlip = "注视卡片出现高亮，捏合翻面"
+        override val cardHintGrade = "翻面后选择记忆程度"
+        override val showAnswer = "显示答案"
+        override val ipaFormat: (String) -> String = { ipa -> "/$ipa/" }
+        override val a11yCardFront: (word: String, ipa: String) -> String = { word, ipa ->
             if (ipa.isBlank()) "单词卡片：$word。注视或聚焦后捏合翻面。"
             else "单词卡片：$word，音标 $ipa。注视或聚焦后捏合翻面。"
-        },
-        a11yCardBack = { meaning -> "释义卡片：$meaning。" },
-        speakWord = "朗读单词",
-        speakExample = "朗读例句",
-        meaningLabel = "释义",
-        exampleLabel = "例句",
-        gradeAgain = "重来",
-        gradeHard = "困难",
-        gradeGood = "良好",
-        gradeEasy = "简单",
-        gradeA11y = { grade, interval, key -> "$grade，$interval，快捷键 $key" },
-        undoLast = "撤销上一次评级",
-        waitTitle = "学习步等待",
-        waitBody = { seconds -> "下一张学习卡将在 $seconds 秒后回来。" },
-        waitEnd = "结束本次",
-        ttsUnavailable = "系统语音不可用：请在系统设置中安装离线语音数据。",
-        summaryTitle = "本次学习总结",
-        summaryGraded = "评级卡片",
-        summaryNew = "新学单词",
-        summaryReview = "复习卡片",
-        summaryAgain = "重来次数",
-        summaryPassRate = "通过比例",
-        summaryDuration = "学习时长",
-        summaryStreak = { days -> "连续学习 $days 天" },
-        summaryNextDue = "下一张到期",
-        summaryBackToday = "返回今日",
-        summaryViewStats = "查看统计",
-        summaryPracticeMistakes = { n -> "练习错词（$n）" },
-        summaryEmptyTitle = "没有可学习的卡片",
-        summaryEmptyBody = "当前没有到期卡片。可以导入新词表，或稍后再来。",
-        wordDetailTitle = "单词详情",
-        wordDetailReplay = "重播发音",
+        }
+        override val a11yCardBack: (meaning: String) -> String = { meaning -> "释义卡片：$meaning。" }
+        override val speakWord = "朗读单词"
+        override val speakExample = "朗读例句"
+        override val meaningLabel = "释义"
+        override val exampleLabel = "例句"
+        override val gradeAgain = "重来"
+        override val gradeHard = "困难"
+        override val gradeGood = "良好"
+        override val gradeEasy = "简单"
+        override val gradeA11y: (String, String, String) -> String = { grade, interval, key -> "$grade，$interval，快捷键 $key" }
+        override val undoLast = "撤销上一次评级"
+        override val waitTitle = "学习步等待"
+        override val waitBody: (Int) -> String = { seconds -> "下一张学习卡将在 $seconds 秒后回来。" }
+        override val waitEnd = "结束本次"
+        override val ttsUnavailable = "系统语音不可用：请在系统设置中安装离线语音数据。"
+        override val summaryTitle = "本次学习总结"
+        override val summaryGraded = "评级卡片"
+        override val summaryNew = "新学单词"
+        override val summaryReview = "复习卡片"
+        override val summaryAgain = "重来次数"
+        override val summaryPassRate = "通过比例"
+        override val summaryDuration = "学习时长"
+        override val summaryStreak: (Int) -> String = { days -> "连续学习 $days 天" }
+        override val summaryNextDue = "下一张到期"
+        override val summaryBackToday = "返回今日"
+        override val summaryViewStats = "查看统计"
+        override val summaryPracticeMistakes: (Int) -> String = { n -> "练习错词（$n）" }
+        override val summaryEmptyTitle = "没有可学习的卡片"
+        override val summaryEmptyBody = "当前没有到期卡片。可以导入新词表，或稍后再来。"
+        override val wordDetailTitle = "单词详情"
+        override val wordDetailReplay = "重播发音"
 
-        decksTitle = "词库",
-        sectionBundled = "内置词库",
-        sectionImported = "我导入的词库",
-        activeBadge = "学习中",
-        useDeck = "使用此词库",
-        deckProgressLine = { learned, total, due -> "已学 $learned/$total · 到期 $due" },
-        deckEnable = "加入今日学习",
-        decksImport = "导入词表",
-        decksImportHint = "支持 CSV、TSV、Anki 纯文本；自动识别编码与分隔符",
-        decksBack = "返回词库",
-        deckDetailCards = { n -> "$n 张卡片" },
-        deckDetailSearch = "搜索单词或释义",
-        deckDetailEmptySearch = "没有匹配的卡片",
-        deckDetailReset = "重置本词库进度",
-        deckDetailResetConfirm = { name ->
+        override val decksTitle = "词库"
+        override val sectionBundled = "内置词库"
+        override val sectionImported = "我导入的词库"
+        override val activeBadge = "学习中"
+        override val useDeck = "使用此词库"
+        override val deckProgressLine: (Int, Int, Int) -> String = { learned, total, due -> "已学 $learned/$total · 到期 $due" }
+        override val deckEnable = "加入今日学习"
+        override val decksImport = "导入词表"
+        override val decksImportHint = "支持 CSV、TSV、Anki 纯文本；自动识别编码与分隔符"
+        override val decksBack = "返回词库"
+        override val deckDetailCards: (Int) -> String = { n -> "$n 张卡片" }
+        override val deckDetailSearch = "搜索单词或释义"
+        override val deckDetailEmptySearch = "没有匹配的卡片"
+        override val deckDetailReset = "重置本词库进度"
+        override val deckDetailResetConfirm: (String) -> String = { name ->
             "重置「$name」的全部学习进度？卡片内容保留，相关统计记录会清除。"
-        },
-        cardDetailTitle = "卡片详情",
-        cardDetailState = "学习状态",
-        stateNew = "未学习",
-        stateLearning = "学习中（1/10 分钟步）",
-        stateReview = "复习中",
-        stateRelearning = "重学中",
-        cardDetailEf = "难度系数 EF",
-        cardDetailInterval = "当前间隔",
-        cardDetailDue = "下次到期",
-        cardDetailLapses = "重来次数",
-        cardDetailMistake = "错词本状态",
-        cardDetailInBook = "在错词本中",
-        cardDetailNotInBook = "不在错词本",
-        cardDetailRecentLogs = "最近评级",
-        cardDetailResetCard = "重置此卡进度",
-        cardDetailNoLogs = "还没有评级记录",
-        intervalMinShort = { n -> "$n 分钟" },
-        intervalDayShort = { n -> "$n 天" },
+        }
+        override val cardDetailTitle = "卡片详情"
+        override val cardDetailState = "学习状态"
+        override val stateNew = "未学习"
+        override val stateLearning = "学习中（1/10 分钟步）"
+        override val stateReview = "复习中"
+        override val stateRelearning = "重学中"
+        override val cardDetailEf = "难度系数 EF"
+        override val cardDetailInterval = "当前间隔"
+        override val cardDetailDue = "下次到期"
+        override val cardDetailLapses = "重来次数"
+        override val cardDetailMistake = "错词本状态"
+        override val cardDetailInBook = "在错词本中"
+        override val cardDetailNotInBook = "不在错词本"
+        override val cardDetailRecentLogs = "最近评级"
+        override val cardDetailResetCard = "重置此卡进度"
+        override val cardDetailNoLogs = "还没有评级记录"
+        override val intervalMinShort: (Int) -> String = { n -> "$n 分钟" }
+        override val intervalDayShort: (Int) -> String = { n -> "$n 天" }
 
-        importTitle = "导入词表",
-        importChooseFile = "选择 CSV / TSV / TXT 文件",
-        importFileLabel = "文件",
-        importFormat = "识别格式",
-        importFormatTable = "表格（CSV/TSV）",
-        importFormatAnki = "Anki 纯文本",
-        importEncoding = "编码",
-        importDelimiter = "分隔符",
-        importDelimiterTab = "制表符 Tab",
-        importDelimiterComma = "逗号 ,",
-        importDelimiterSemicolon = "分号 ;",
-        importDelimiterPipe = "竖线 |",
-        importDeckName = "词库名称",
-        importPreview = "预览（前 10 行）",
-        importRowsTotal = { n -> "共 $n 行" },
-        importRowsValid = { n -> "可导入 $n 条" },
-        importRowsInvalid = { n -> "无效 $n 条" },
-        importRowsSkipped = { n -> "跳过 $n 条" },
-        importDupInFile = { n -> "文件内重复 $n 条（仅保留第一条）" },
-        importDupExisting = { n -> "与已有词库重复 $n 个（仍会导入到新词库）" },
-        importConfirm = "确认导入",
-        importRerechoose = "重新选择文件",
-        importLoading = "正在读取并解析文件…",
-        importDefaultDeckName = "导入词库",
-        importSampleInvalid = "无效行",
-        importResultTitle = "导入完成",
-        importResultImported = { n -> "已导入 $n 张卡片" },
-        importResultSkipped = { n -> "跳过重复 $n 条" },
-        importResultInvalid = { n -> "跳过无效行 $n 条" },
-        importResultOpen = "查看词库",
-        importErrorUnreadable = "文件无法读取，请重新选择。",
-        importErrorPermission = "无法访问该文件，请在系统文件选择器中重新选择并授权。",
-        importErrorEmpty = "没有解析到有效卡片，请检查文件格式与内容。",
-        importErrorTooLarge = "文件过大：上限 5 MB、20,000 行。",
-        importBack = "返回词库",
-        importFormats = "支持 CSV（逗号）、TSV（制表符）、分号/竖线分隔与 Anki Notes in Plain Text；自动识别编码与分隔符，单文件 ≤ 5 MB、≤ 20,000 行。",
+        override val importTitle = "导入词表"
+        override val importChooseFile = "选择 CSV / TSV / TXT 文件"
+        override val importFileLabel = "文件"
+        override val importFormat = "识别格式"
+        override val importFormatTable = "表格（CSV/TSV）"
+        override val importFormatAnki = "Anki 纯文本"
+        override val importEncoding = "编码"
+        override val importDelimiter = "分隔符"
+        override val importDelimiterTab = "制表符 Tab"
+        override val importDelimiterComma = "逗号 ,"
+        override val importDelimiterSemicolon = "分号 ;"
+        override val importDelimiterPipe = "竖线 |"
+        override val importDeckName = "词库名称"
+        override val importPreview = "预览（前 10 行）"
+        override val importRowsTotal: (Int) -> String = { n -> "共 $n 行" }
+        override val importRowsValid: (Int) -> String = { n -> "可导入 $n 条" }
+        override val importRowsInvalid: (Int) -> String = { n -> "无效 $n 条" }
+        override val importRowsSkipped: (Int) -> String = { n -> "跳过 $n 条" }
+        override val importDupInFile: (Int) -> String = { n -> "文件内重复 $n 条（仅保留第一条）" }
+        override val importDupExisting: (Int) -> String = { n -> "与已有词库重复 $n 个（仍会导入到新词库）" }
+        override val importConfirm = "确认导入"
+        override val importRerechoose = "重新选择文件"
+        override val importLoading = "正在读取并解析文件…"
+        override val importDefaultDeckName = "导入词库"
+        override val importSampleInvalid = "无效行"
+        override val importResultTitle = "导入完成"
+        override val importResultImported: (Int) -> String = { n -> "已导入 $n 张卡片" }
+        override val importResultSkipped: (Int) -> String = { n -> "跳过重复 $n 条" }
+        override val importResultInvalid: (Int) -> String = { n -> "跳过无效行 $n 条" }
+        override val importResultOpen = "查看词库"
+        override val importErrorUnreadable = "文件无法读取，请重新选择。"
+        override val importErrorPermission = "无法访问该文件，请在系统文件选择器中重新选择并授权。"
+        override val importErrorEmpty = "没有解析到有效卡片，请检查文件格式与内容。"
+        override val importErrorTooLarge = "文件过大：上限 5 MB、20,000 行。"
+        override val importBack = "返回词库"
+        override val importFormats = "支持 CSV（逗号）、TSV（制表符）、分号/竖线分隔与 Anki Notes in Plain Text；自动识别编码与分隔符，单文件 ≤ 5 MB、≤ 20,000 行。"
 
-        mistakesTitle = "错词本",
-        mistakesRule = "规则：一张卡累计被评「重来」2 次进入错词本；进入后连续 3 次评为困难/良好/简单即移出。",
-        mistakesCount = { n -> "$n 张错词" },
-        mistakesPracticeDue = { n -> "练习到期错词（$n）" },
-        mistakesPracticeAll = { n -> "练习全部错词（$n）" },
-        mistakesEmptyTitle = "错词本是空的",
-        mistakesEmptyBody = "学习时被评「重来」两次的卡片会自动进入这里，方便集中攻克。",
-        mistakesDueEmptyTitle = "今天没有到期错词",
-        mistakesDueEmptyBody = "可以练习全部错词，或继续今日学习。",
-        mistakesRemovedToast = "连续通过 3 次，已移出错词本",
+        override val mistakesTitle = "错词本"
+        override val mistakesRule = "规则：一张卡累计被评「重来」2 次进入错词本；进入后连续 3 次评为困难/良好/简单即移出。"
+        override val mistakesCount: (Int) -> String = { n -> "$n 张错词" }
+        override val mistakesPracticeDue: (Int) -> String = { n -> "练习到期错词（$n）" }
+        override val mistakesPracticeAll: (Int) -> String = { n -> "练习全部错词（$n）" }
+        override val mistakesEmptyTitle = "错词本是空的"
+        override val mistakesEmptyBody = "学习时被评「重来」两次的卡片会自动进入这里，方便集中攻克。"
+        override val mistakesDueEmptyTitle = "今天没有到期错词"
+        override val mistakesDueEmptyBody = "可以练习全部错词，或继续今日学习。"
+        override val mistakesRemovedToast = "连续通过 3 次，已移出错词本"
 
-        statsTitle = "统计",
-        statsWindowTitle = "实时学习看板",
-        statsWindowToday = "今日已评",
-        statsWindowRemaining = "剩余可学",
-        statsWindowGrades = "本轮评级",
-        statsWindowStreak = "连续天数",
-        statsStreak = "连续学习（天）",
-        statsTotalStudied = "累计学习卡片",
-        statsTotalReviews = "累计评级",
-        statsRetention = "近 30 天保持率",
-        statsRetentionHint = "近 30 天复习中未评「重来」的比例",
-        statsRetentionLowSample = "样本不足（少于 20 次）",
-        statsGradeDistribution = "评级分布",
-        statsLast7 = "近 7 天评级",
-        statsForecast7 = "未来 7 天到期预测",
-        statsDeckProgress = "词库进度",
-        statsEmptyTitle = "还没有统计数据",
-        statsEmptyBody = "完成第一次学习后，这里会出现你的复习记录。",
-        statsOpenBoard = "在独立窗口打开看板",
-        statsCloseBoard = "关闭看板窗口",
-        weekdayShort = listOf("一", "二", "三", "四", "五", "六", "日"),
+        override val statsTitle = "统计"
+        override val statsWindowTitle = "实时学习看板"
+        override val statsWindowToday = "今日已评"
+        override val statsWindowRemaining = "剩余可学"
+        override val statsWindowGrades = "本轮评级"
+        override val statsWindowStreak = "连续天数"
+        override val statsStreak = "连续学习（天）"
+        override val statsTotalStudied = "累计学习卡片"
+        override val statsTotalReviews = "累计评级"
+        override val statsRetention = "近 30 天保持率"
+        override val statsRetentionHint = "近 30 天复习中未评「重来」的比例"
+        override val statsRetentionLowSample = "样本不足（少于 20 次）"
+        override val statsGradeDistribution = "评级分布"
+        override val statsLast7 = "近 7 天评级"
+        override val statsForecast7 = "未来 7 天到期预测"
+        override val statsDeckProgress = "词库进度"
+        override val statsEmptyTitle = "还没有统计数据"
+        override val statsEmptyBody = "完成第一次学习后，这里会出现你的复习记录。"
+        override val statsOpenBoard = "在独立窗口打开看板"
+        override val statsCloseBoard = "关闭看板窗口"
+        override val weekdayShort = listOf("一", "二", "三", "四", "五", "六", "日")
 
-        settingsTitle = "设置",
-        sectionLanguage = "语言",
-        langZh = "简体中文",
-        langEn = "English",
-        sectionTts = "发音",
-        autoTts = "卡片出现时自动朗读单词",
-        ttsRate = "朗读语速",
-        rateSlow = "慢（0.8×）",
-        rateNormal = "标准（1.0×）",
-        rateFast = "快（1.2×）",
-        ttsTest = "试听发音",
-        sectionStudy = "学习节奏",
-        newLimit = "每日新词上限",
-        reviewLimit = "每日复习上限",
-        limitUnit = { n -> "$n 个/天" },
-        sectionDisplay = "显示与无障碍",
-        reduceTransparency = "减少透明度（实底界面）",
-        largerText = "更大文字",
-        textStandard = "标准（1.0×）",
-        textLarge = "较大（1.15×）",
-        textXLarge = "特大（1.3×）",
-        reduceMotion = "减少动效",
-        sectionData = "数据与隐私",
-        offlineNote = "所有数据只保存在本设备；应用不联网、不登录、不收集数据。",
-        settingsImport = "导入词表",
-        eraseAll = "清空全部数据",
-        resetAllConfirmTitle = "清空全部数据？",
-        resetAllConfirmBody = "将删除全部学习记录、设置和导入的词库；内置词库恢复为初始状态。此操作不可撤销。",
-        resetAllConfirmButton = "全部清空",
-        replayOnboarding = "重新查看首次引导",
-        about = "关于",
-        version = { v -> "版本 $v" },
-        license = "开源许可：Apache License 2.0",
-        repo = "源代码仓库：github.com/Boulea7/wordspace-xr",
-        a11yDecrease = "减少",
-        a11yIncrease = "增加",
+        override val settingsTitle = "设置"
+        override val sectionLanguage = "语言"
+        override val langZh = "简体中文"
+        override val langEn = "English"
+        override val sectionTts = "发音"
+        override val autoTts = "卡片出现时自动朗读单词"
+        override val ttsRate = "朗读语速"
+        override val rateSlow = "慢（0.8×）"
+        override val rateNormal = "标准（1.0×）"
+        override val rateFast = "快（1.2×）"
+        override val ttsTest = "试听发音"
+        override val sectionStudy = "学习节奏"
+        override val newLimit = "每日新词上限"
+        override val reviewLimit = "每日复习上限"
+        override val limitUnit: (Int) -> String = { n -> "$n 个/天" }
+        override val sectionDisplay = "显示与无障碍"
+        override val reduceTransparency = "减少透明度（实底界面）"
+        override val largerText = "更大文字"
+        override val textStandard = "标准（1.0×）"
+        override val textLarge = "较大（1.15×）"
+        override val textXLarge = "特大（1.3×）"
+        override val reduceMotion = "减少动效"
+        override val sectionData = "数据与隐私"
+        override val offlineNote = "所有数据只保存在本设备；应用不联网、不登录、不收集数据。"
+        override val settingsImport = "导入词表"
+        override val eraseAll = "清空全部数据"
+        override val resetAllConfirmTitle = "清空全部数据？"
+        override val resetAllConfirmBody = "将删除全部学习记录、设置和导入的词库；内置词库恢复为初始状态。此操作不可撤销。"
+        override val resetAllConfirmButton = "全部清空"
+        override val replayOnboarding = "重新查看首次引导"
+        override val about = "关于"
+        override val version: (String) -> String = { v -> "版本 $v" }
+        override val license = "开源许可：Apache License 2.0"
+        override val repo = "源代码仓库：github.com/Boulea7/wordspace-xr"
+        override val a11yDecrease = "减少"
+        override val a11yIncrease = "增加"
 
-        readyKeyHints = "1 / 2 / 3 / 4 · 空格",
-        labelValue = { label, value -> "$label：$value" },
-        deckDetailClearSearch = "清除搜索词",
-        wordDetailEmpty = "当前没有打开的学习卡，进入学习会话后这里会显示单词详情。",
-        recoveryReimport = "重新导入词表",
-        importChoiceAuto = "自动",
-        importEncodingUtf8 = "UTF-8",
-        importEncodingGbk = "GBK",
-        importDelimTabShort = "Tab",
-        importDelimCommaShort = ",",
-        importDelimSemicolonShort = ";",
-        importDelimPipeShort = "|",
-        importErrorEncoding = "编码无法识别或所选编码解析异常，请手动选择 UTF-8 / GBK 后重试。",
-    )
+        override val readyKeyHints = "1 / 2 / 3 / 4 · 空格"
+        override val labelValue: (label: String, value: String) -> String = { label, value -> "$label：$value" }
+        override val deckDetailClearSearch = "清除搜索词"
+        override val wordDetailEmpty = "当前没有打开的学习卡，进入学习会话后这里会显示单词详情。"
+        override val recoveryReimport = "重新导入词表"
+        override val importChoiceAuto = "自动"
+        override val importEncodingUtf8 = "UTF-8"
+        override val importEncodingGbk = "GBK"
+        override val importDelimTabShort = "Tab"
+        override val importDelimCommaShort = ","
+        override val importDelimSemicolonShort = ";"
+        override val importDelimPipeShort = "|"
+        override val importErrorEncoding = "编码无法识别或所选编码解析异常，请手动选择 UTF-8 / GBK 后重试。"
+    }
 
-    private val EN = WordSpaceCopy(
-        appName = "WordSpace",
-        tagline = "Remember words for real, in space",
-        confirm = "Confirm",
-        cancel = "Cancel",
-        close = "Close",
-        back = "Back",
-        retry = "Retry",
-        done = "Done",
-        loading = "Loading…",
-        on = "On",
-        off = "Off",
-        otherLanguageName = "中文",
-        statusReady = "Ready",
-        statusSaved = "Progress saved automatically",
-        statusLocaleZh = "已切换为简体中文",
-        statusLocaleEn = "Switched to English",
-        navToday = "Today",
-        navDecks = "Decks",
-        navMistakes = "Mistakes",
-        navStats = "Stats",
-        navSettings = "Settings",
-        openStatsWindow = "Open stats window",
-        closeStatsWindow = "Close stats window",
-        a11yTab = { label -> "$label tab" },
-        a11yProgress = { done, total -> "Study progress $done of $total" },
-        a11yChart7 = { max -> "Last 7 days study bar chart, max $max cards" },
+    private val EN: WordSpaceCopy = object : WordSpaceCopy {
+        override val appName = "WordSpace"
+        override val tagline = "Remember words for real, in space"
+        override val confirm = "Confirm"
+        override val cancel = "Cancel"
+        override val close = "Close"
+        override val back = "Back"
+        override val retry = "Retry"
+        override val done = "Done"
+        override val loading = "Loading…"
+        override val on = "On"
+        override val off = "Off"
+        override val otherLanguageName = "中文"
+        override val statusReady = "Ready"
+        override val statusSaved = "Progress saved automatically"
+        override val statusLocaleZh = "已切换为简体中文"
+        override val statusLocaleEn = "Switched to English"
+        override val navToday = "Today"
+        override val navDecks = "Decks"
+        override val navMistakes = "Mistakes"
+        override val navStats = "Stats"
+        override val navSettings = "Settings"
+        override val openStatsWindow = "Open stats window"
+        override val closeStatsWindow = "Close stats window"
+        override val a11yTab: (String) -> String = { label -> "$label tab" }
+        override val a11yProgress: (Int, Int) -> String = { done, total -> "Study progress $done of $total" }
+        override val a11yChart7: (Int) -> String = { max -> "Last 7 days study bar chart, max $max cards" }
 
-        obWelcomeTitle = "Welcome to WordSpace",
-        obWelcomeBody = "Bundled decks, SM-2 spaced repetition and offline system TTS. No sign-in — just put on the headset.",
-        obStart = "Get started",
-        obImportFirst = "Import my own list first",
-        obStepDeck = "Step 1 · Choose a deck",
-        obStepCount = "Step 2 · New words per day",
-        obStepReady = "Step 3 · Start studying",
-        obDeckHint = "This is your active deck; switch it anytime in Decks or enable more decks.",
-        obNewHint = "20 new words a day take about 5–8 minutes. Reviews are scheduled by your memory.",
-        obLimitLight = "10 · Light",
-        obLimitRecommended = "20 · Recommended",
-        obLimitStandard = "30 · Standard",
-        obLimitIntensive = "50 · Intensive",
-        obRecommendedTag = "Recommended",
-        obBegin = "Start today's session",
-        obBack = "Back",
+        override val obWelcomeTitle = "Welcome to WordSpace"
+        override val obWelcomeBody = "Bundled decks, SM-2 spaced repetition and offline system TTS. No sign-in — just put on the headset."
+        override val obStart = "Get started"
+        override val obImportFirst = "Import my own list first"
+        override val obStepDeck = "Step 1 · Choose a deck"
+        override val obStepCount = "Step 2 · New words per day"
+        override val obStepReady = "Step 3 · Start studying"
+        override val obDeckHint = "This is your active deck; switch it anytime in Decks or enable more decks."
+        override val obNewHint = "20 new words a day take about 5–8 minutes. Reviews are scheduled by your memory."
+        override val obLimitLight = "10 · Light"
+        override val obLimitRecommended = "20 · Recommended"
+        override val obLimitStandard = "30 · Standard"
+        override val obLimitIntensive = "50 · Intensive"
+        override val obRecommendedTag = "Recommended"
+        override val obBegin = "Start today's session"
+        override val obBack = "Back"
 
-        todayTitle = "Today",
-        todayStreak = { days -> "$days-day streak" },
-        todayStreakZero = "Start your first day today",
-        todayDueReview = "Due reviews",
-        todayNewWords = "New words",
-        todayMistakeCards = "Mistakes",
-        todayDueHint = { n -> "$n due" },
-        todayProgressLabel = "Today's progress",
-        todayActiveDeck = "Active deck",
-        todayCaps = { new, newCap, review, reviewCap ->
+        override val todayTitle = "Today"
+        override val todayStreak: (Int) -> String = { days -> "$days-day streak" }
+        override val todayStreakZero = "Start your first day today"
+        override val todayDueReview = "Due reviews"
+        override val todayNewWords = "New words"
+        override val todayMistakeCards = "Mistakes"
+        override val todayDueHint: (Int) -> String = { n -> "$n due" }
+        override val todayProgressLabel = "Today's progress"
+        override val todayActiveDeck = "Active deck"
+        override val todayCaps: (Int, Int, Int, Int) -> String = { new, newCap, review, reviewCap ->
             "New $new/$newCap · Reviews $review/$reviewCap"
-        },
-        todayStart = "Start today's session",
-        todayResume = { n -> "Resume ($n cards left)" },
-        todayPracticeMistakes = { n -> "Practice mistakes ($n)" },
-        todayOpenStats = "Open live stats window",
-        todayEstimate = { minutes -> "About $minutes min" },
-        todayAllDoneTitle = "Today's goals complete",
-        todayAllDoneBody = "All new words and due reviews are done. The next card returns on its schedule, or practice mistakes now.",
-        todayAllDoneMistakes = "Open mistake book",
-        todayNextDue = { label -> "Next card due $label" },
-        todayLearnNew = "Learn new words",
-        todayNoDecksTitle = "No deck enabled",
-        todayNoDecksBody = "No deck is included in today's study. Enable a deck in Decks, or import your own CSV / TSV list.",
-        todayChooseDecks = "Choose decks",
-        todayAllDecks = "All decks",
-        errorDataRestored = "Main data file was corrupted; restored from backup.",
-        errorDataReset = "Data unreadable; a fresh library was created and the corrupt file kept.",
-        errorUnknownTitle = "Unsupported data version",
-        errorUnknownBody = { found, current ->
+        }
+        override val todayStart = "Start today's session"
+        override val todayResume: (Int) -> String = { n -> "Resume ($n cards left)" }
+        override val todayPracticeMistakes: (Int) -> String = { n -> "Practice mistakes ($n)" }
+        override val todayOpenStats = "Open live stats window"
+        override val todayEstimate: (Int) -> String = { minutes -> "About $minutes min" }
+        override val todayAllDoneTitle = "Today's goals complete"
+        override val todayAllDoneBody = "All new words and due reviews are done. The next card returns on its schedule, or practice mistakes now."
+        override val todayAllDoneMistakes = "Open mistake book"
+        override val todayNextDue: (String) -> String = { label -> "Next card due $label" }
+        override val todayLearnNew = "Learn new words"
+        override val todayNoDecksTitle = "No deck enabled"
+        override val todayNoDecksBody = "No deck is included in today's study. Enable a deck in Decks, or import your own CSV / TSV list."
+        override val todayChooseDecks = "Choose decks"
+        override val todayAllDecks = "All decks"
+        override val errorDataRestored = "Main data file was corrupted; restored from backup."
+        override val errorDataReset = "Data unreadable; a fresh library was created and the corrupt file kept."
+        override val errorUnknownTitle = "Unsupported data version"
+        override val errorUnknownBody: (foundVersion: Int, currentVersion: Int) -> String = { found, current ->
             "This data was written by a newer WordSpace (data schema v$found; this app supports up to v$current). " +
                 "To avoid overwriting the newer data, the app is in read-only mode. Please upgrade WordSpace and retry."
-        },
-        errorUnknownStatus = "Newer data version; read-only mode",
+        }
+        override val errorUnknownStatus = "Newer data version; read-only mode"
 
-        sessionTitle = "Study",
-        sessionProgress = { done, total -> "$done / $total" },
-        sessionEnd = "End",
-        endConfirmTitle = "End this session?",
-        endConfirmBody = { graded -> "$graded cards graded this session; all progress is saved." },
-        endConfirmEnd = "End and see summary",
-        endConfirmContinue = "Keep studying",
-        cardHintFlip = "Look at the card to highlight it; pinch to flip",
-        cardHintGrade = "Rate your recall after flipping",
-        showAnswer = "Show answer",
-        ipaFormat = { ipa -> "/$ipa/" },
-        a11yCardFront = { word, ipa ->
+        override val sessionTitle = "Study"
+        override val sessionProgress: (Int, Int) -> String = { done, total -> "$done / $total" }
+        override val sessionEnd = "End"
+        override val endConfirmTitle = "End this session?"
+        override val endConfirmBody: (Int) -> String = { graded -> "$graded cards graded this session; all progress is saved." }
+        override val endConfirmEnd = "End and see summary"
+        override val endConfirmContinue = "Keep studying"
+        override val cardHintFlip = "Look at the card to highlight it; pinch to flip"
+        override val cardHintGrade = "Rate your recall after flipping"
+        override val showAnswer = "Show answer"
+        override val ipaFormat: (String) -> String = { ipa -> "/$ipa/" }
+        override val a11yCardFront: (word: String, ipa: String) -> String = { word, ipa ->
             if (ipa.isBlank()) "Word card: $word. Look or focus, then pinch to flip."
             else "Word card: $word, $ipa. Look or focus, then pinch to flip."
-        },
-        a11yCardBack = { meaning -> "Meaning card: $meaning." },
-        speakWord = "Pronounce word",
-        speakExample = "Read example sentence",
-        meaningLabel = "Meaning",
-        exampleLabel = "Example",
-        gradeAgain = "Again",
-        gradeHard = "Hard",
-        gradeGood = "Good",
-        gradeEasy = "Easy",
-        gradeA11y = { grade, interval, key -> "$grade, $interval, shortcut $key" },
-        undoLast = "Undo last grade",
-        waitTitle = "Learning-step wait",
-        waitBody = { seconds -> "The next learning card returns in $seconds s." },
-        waitEnd = "End session",
-        ttsUnavailable = "System TTS unavailable: install offline voice data in system settings.",
-        summaryTitle = "Session summary",
-        summaryGraded = "Cards graded",
-        summaryNew = "New words",
-        summaryReview = "Reviews",
-        summaryAgain = "Again count",
-        summaryPassRate = "Pass rate",
-        summaryDuration = "Study time",
-        summaryStreak = { days -> "$days-day streak" },
-        summaryNextDue = "Next due",
-        summaryBackToday = "Back to Today",
-        summaryViewStats = "View statistics",
-        summaryPracticeMistakes = { n -> "Practice mistakes ($n)" },
-        summaryEmptyTitle = "No cards to study",
-        summaryEmptyBody = "No cards are due. Import a list or come back later.",
-        wordDetailTitle = "Word detail",
-        wordDetailReplay = "Replay pronunciation",
+        }
+        override val a11yCardBack: (meaning: String) -> String = { meaning -> "Meaning card: $meaning." }
+        override val speakWord = "Pronounce word"
+        override val speakExample = "Read example sentence"
+        override val meaningLabel = "Meaning"
+        override val exampleLabel = "Example"
+        override val gradeAgain = "Again"
+        override val gradeHard = "Hard"
+        override val gradeGood = "Good"
+        override val gradeEasy = "Easy"
+        override val gradeA11y: (String, String, String) -> String = { grade, interval, key -> "$grade, $interval, shortcut $key" }
+        override val undoLast = "Undo last grade"
+        override val waitTitle = "Learning-step wait"
+        override val waitBody: (Int) -> String = { seconds -> "The next learning card returns in $seconds s." }
+        override val waitEnd = "End session"
+        override val ttsUnavailable = "System TTS unavailable: install offline voice data in system settings."
+        override val summaryTitle = "Session summary"
+        override val summaryGraded = "Cards graded"
+        override val summaryNew = "New words"
+        override val summaryReview = "Reviews"
+        override val summaryAgain = "Again count"
+        override val summaryPassRate = "Pass rate"
+        override val summaryDuration = "Study time"
+        override val summaryStreak: (Int) -> String = { days -> "$days-day streak" }
+        override val summaryNextDue = "Next due"
+        override val summaryBackToday = "Back to Today"
+        override val summaryViewStats = "View statistics"
+        override val summaryPracticeMistakes: (Int) -> String = { n -> "Practice mistakes ($n)" }
+        override val summaryEmptyTitle = "No cards to study"
+        override val summaryEmptyBody = "No cards are due. Import a list or come back later."
+        override val wordDetailTitle = "Word detail"
+        override val wordDetailReplay = "Replay pronunciation"
 
-        decksTitle = "Decks",
-        sectionBundled = "Bundled decks",
-        sectionImported = "Imported decks",
-        activeBadge = "Active",
-        useDeck = "Use this deck",
-        deckProgressLine = { learned, total, due -> "$learned/$total learned · $due due" },
-        deckEnable = "Include in today's study",
-        decksImport = "Import list",
-        decksImportHint = "CSV, TSV and Anki plain text; encoding and delimiter auto-detected",
-        decksBack = "Back to decks",
-        deckDetailCards = { n -> "$n cards" },
-        deckDetailSearch = "Search word or meaning",
-        deckDetailEmptySearch = "No matching cards",
-        deckDetailReset = "Reset deck progress",
-        deckDetailResetConfirm = { name ->
+        override val decksTitle = "Decks"
+        override val sectionBundled = "Bundled decks"
+        override val sectionImported = "Imported decks"
+        override val activeBadge = "Active"
+        override val useDeck = "Use this deck"
+        override val deckProgressLine: (Int, Int, Int) -> String = { learned, total, due -> "$learned/$total learned · $due due" }
+        override val deckEnable = "Include in today's study"
+        override val decksImport = "Import list"
+        override val decksImportHint = "CSV, TSV and Anki plain text; encoding and delimiter auto-detected"
+        override val decksBack = "Back to decks"
+        override val deckDetailCards: (Int) -> String = { n -> "$n cards" }
+        override val deckDetailSearch = "Search word or meaning"
+        override val deckDetailEmptySearch = "No matching cards"
+        override val deckDetailReset = "Reset deck progress"
+        override val deckDetailResetConfirm: (String) -> String = { name ->
             "Reset all progress for \"$name\"? Card content is kept; related history is cleared."
-        },
-        cardDetailTitle = "Card detail",
-        cardDetailState = "Status",
-        stateNew = "New",
-        stateLearning = "Learning (1/10 min steps)",
-        stateReview = "Review",
-        stateRelearning = "Relearning",
-        cardDetailEf = "Ease factor",
-        cardDetailInterval = "Current interval",
-        cardDetailDue = "Next due",
-        cardDetailLapses = "Again count",
-        cardDetailMistake = "Mistake book status",
-        cardDetailInBook = "In mistake book",
-        cardDetailNotInBook = "Not in mistake book",
-        cardDetailRecentLogs = "Recent reviews",
-        cardDetailResetCard = "Reset card progress",
-        cardDetailNoLogs = "No reviews yet",
-        intervalMinShort = { n -> "$n min" },
-        intervalDayShort = { n -> "$n d" },
+        }
+        override val cardDetailTitle = "Card detail"
+        override val cardDetailState = "Status"
+        override val stateNew = "New"
+        override val stateLearning = "Learning (1/10 min steps)"
+        override val stateReview = "Review"
+        override val stateRelearning = "Relearning"
+        override val cardDetailEf = "Ease factor"
+        override val cardDetailInterval = "Current interval"
+        override val cardDetailDue = "Next due"
+        override val cardDetailLapses = "Again count"
+        override val cardDetailMistake = "Mistake book status"
+        override val cardDetailInBook = "In mistake book"
+        override val cardDetailNotInBook = "Not in mistake book"
+        override val cardDetailRecentLogs = "Recent reviews"
+        override val cardDetailResetCard = "Reset card progress"
+        override val cardDetailNoLogs = "No reviews yet"
+        override val intervalMinShort: (Int) -> String = { n -> "$n min" }
+        override val intervalDayShort: (Int) -> String = { n -> "$n d" }
 
-        importTitle = "Import deck",
-        importChooseFile = "Choose a CSV / TSV / TXT file",
-        importFileLabel = "File",
-        importFormat = "Detected format",
-        importFormatTable = "Table (CSV/TSV)",
-        importFormatAnki = "Anki plain text",
-        importEncoding = "Encoding",
-        importDelimiter = "Delimiter",
-        importDelimiterTab = "Tab",
-        importDelimiterComma = "Comma (,)",
-        importDelimiterSemicolon = "Semicolon (;)",
-        importDelimiterPipe = "Pipe (|)",
-        importDeckName = "Deck name",
-        importPreview = "Preview (first 10 rows)",
-        importRowsTotal = { n -> "$n rows total" },
-        importRowsValid = { n -> "$n valid" },
-        importRowsInvalid = { n -> "$n invalid" },
-        importRowsSkipped = { n -> "$n skipped" },
-        importDupInFile = { n -> "$n in-file duplicates (first kept)" },
-        importDupExisting = { n -> "$n duplicates of existing cards (still imported into the new deck)" },
-        importConfirm = "Import",
-        importRerechoose = "Choose another file",
-        importLoading = "Reading and parsing the file…",
-        importDefaultDeckName = "Imported deck",
-        importSampleInvalid = "Invalid row",
-        importResultTitle = "Import complete",
-        importResultImported = { n -> "Imported $n cards" },
-        importResultSkipped = { n -> "Skipped $n duplicates" },
-        importResultInvalid = { n -> "Skipped $n invalid rows" },
-        importResultOpen = "View deck",
-        importErrorUnreadable = "Cannot read the file. Please choose it again.",
-        importErrorPermission = "Cannot access the file. Choose it again and grant access in the system picker.",
-        importErrorEmpty = "No valid cards parsed. Check the file format and content.",
-        importErrorTooLarge = "File too large: limit 5 MB / 20,000 rows.",
-        importBack = "Back to decks",
-        importFormats = "CSV (comma), TSV (tab), semicolon/pipe separated and Anki Notes in Plain Text; encoding and delimiter auto-detected; up to 5 MB / 20,000 rows per file.",
+        override val importTitle = "Import deck"
+        override val importChooseFile = "Choose a CSV / TSV / TXT file"
+        override val importFileLabel = "File"
+        override val importFormat = "Detected format"
+        override val importFormatTable = "Table (CSV/TSV)"
+        override val importFormatAnki = "Anki plain text"
+        override val importEncoding = "Encoding"
+        override val importDelimiter = "Delimiter"
+        override val importDelimiterTab = "Tab"
+        override val importDelimiterComma = "Comma (,)"
+        override val importDelimiterSemicolon = "Semicolon (;)"
+        override val importDelimiterPipe = "Pipe (|)"
+        override val importDeckName = "Deck name"
+        override val importPreview = "Preview (first 10 rows)"
+        override val importRowsTotal: (Int) -> String = { n -> "$n rows total" }
+        override val importRowsValid: (Int) -> String = { n -> "$n valid" }
+        override val importRowsInvalid: (Int) -> String = { n -> "$n invalid" }
+        override val importRowsSkipped: (Int) -> String = { n -> "$n skipped" }
+        override val importDupInFile: (Int) -> String = { n -> "$n in-file duplicates (first kept)" }
+        override val importDupExisting: (Int) -> String = { n -> "$n duplicates of existing cards (still imported into the new deck)" }
+        override val importConfirm = "Import"
+        override val importRerechoose = "Choose another file"
+        override val importLoading = "Reading and parsing the file…"
+        override val importDefaultDeckName = "Imported deck"
+        override val importSampleInvalid = "Invalid row"
+        override val importResultTitle = "Import complete"
+        override val importResultImported: (Int) -> String = { n -> "Imported $n cards" }
+        override val importResultSkipped: (Int) -> String = { n -> "Skipped $n duplicates" }
+        override val importResultInvalid: (Int) -> String = { n -> "Skipped $n invalid rows" }
+        override val importResultOpen = "View deck"
+        override val importErrorUnreadable = "Cannot read the file. Please choose it again."
+        override val importErrorPermission = "Cannot access the file. Choose it again and grant access in the system picker."
+        override val importErrorEmpty = "No valid cards parsed. Check the file format and content."
+        override val importErrorTooLarge = "File too large: limit 5 MB / 20,000 rows."
+        override val importBack = "Back to decks"
+        override val importFormats = "CSV (comma), TSV (tab), semicolon/pipe separated and Anki Notes in Plain Text; encoding and delimiter auto-detected; up to 5 MB / 20,000 rows per file."
 
-        mistakesTitle = "Mistake book",
-        mistakesRule = "Rule: a card enters after 2 Again grades; it leaves after 3 consecutive passes (Hard/Good/Easy).",
-        mistakesCount = { n -> "$n mistake cards" },
-        mistakesPracticeDue = { n -> "Practice due mistakes ($n)" },
-        mistakesPracticeAll = { n -> "Practice all mistakes ($n)" },
-        mistakesEmptyTitle = "Mistake book is empty",
-        mistakesEmptyBody = "Cards graded Again twice appear here automatically for focused review.",
-        mistakesDueEmptyTitle = "No mistake cards due today",
-        mistakesDueEmptyBody = "Practice all mistakes, or continue today's session.",
-        mistakesRemovedToast = "Removed after 3 consecutive passes",
+        override val mistakesTitle = "Mistake book"
+        override val mistakesRule = "Rule: a card enters after 2 Again grades; it leaves after 3 consecutive passes (Hard/Good/Easy)."
+        override val mistakesCount: (Int) -> String = { n -> "$n mistake cards" }
+        override val mistakesPracticeDue: (Int) -> String = { n -> "Practice due mistakes ($n)" }
+        override val mistakesPracticeAll: (Int) -> String = { n -> "Practice all mistakes ($n)" }
+        override val mistakesEmptyTitle = "Mistake book is empty"
+        override val mistakesEmptyBody = "Cards graded Again twice appear here automatically for focused review."
+        override val mistakesDueEmptyTitle = "No mistake cards due today"
+        override val mistakesDueEmptyBody = "Practice all mistakes, or continue today's session."
+        override val mistakesRemovedToast = "Removed after 3 consecutive passes"
 
-        statsTitle = "Statistics",
-        statsWindowTitle = "Live study board",
-        statsWindowToday = "Graded today",
-        statsWindowRemaining = "Remaining",
-        statsWindowGrades = "Session grades",
-        statsWindowStreak = "Streak",
-        statsStreak = "Day streak",
-        statsTotalStudied = "Total cards studied",
-        statsTotalReviews = "Total reviews",
-        statsRetention = "Retention (30 days)",
-        statsRetentionHint = "Share of reviews in last 30 days not graded Again",
-        statsRetentionLowSample = "Not enough samples (fewer than 20)",
-        statsGradeDistribution = "Grade distribution",
-        statsLast7 = "Last 7 days",
-        statsForecast7 = "Next 7 days due forecast",
-        statsDeckProgress = "Deck progress",
-        statsEmptyTitle = "No statistics yet",
-        statsEmptyBody = "Your review history will appear after your first session.",
-        statsOpenBoard = "Open board in a separate window",
-        statsCloseBoard = "Close board window",
-        weekdayShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+        override val statsTitle = "Statistics"
+        override val statsWindowTitle = "Live study board"
+        override val statsWindowToday = "Graded today"
+        override val statsWindowRemaining = "Remaining"
+        override val statsWindowGrades = "Session grades"
+        override val statsWindowStreak = "Streak"
+        override val statsStreak = "Day streak"
+        override val statsTotalStudied = "Total cards studied"
+        override val statsTotalReviews = "Total reviews"
+        override val statsRetention = "Retention (30 days)"
+        override val statsRetentionHint = "Share of reviews in last 30 days not graded Again"
+        override val statsRetentionLowSample = "Not enough samples (fewer than 20)"
+        override val statsGradeDistribution = "Grade distribution"
+        override val statsLast7 = "Last 7 days"
+        override val statsForecast7 = "Next 7 days due forecast"
+        override val statsDeckProgress = "Deck progress"
+        override val statsEmptyTitle = "No statistics yet"
+        override val statsEmptyBody = "Your review history will appear after your first session."
+        override val statsOpenBoard = "Open board in a separate window"
+        override val statsCloseBoard = "Close board window"
+        override val weekdayShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-        settingsTitle = "Settings",
-        sectionLanguage = "Language",
-        langZh = "简体中文",
-        langEn = "English",
-        sectionTts = "Pronunciation",
-        autoTts = "Auto-speak word when a card appears",
-        ttsRate = "Speech rate",
-        rateSlow = "Slow (0.8×)",
-        rateNormal = "Normal (1.0×)",
-        rateFast = "Fast (1.2×)",
-        ttsTest = "Test pronunciation",
-        sectionStudy = "Study pace",
-        newLimit = "Daily new-word limit",
-        reviewLimit = "Daily review limit",
-        limitUnit = { n -> "$n/day" },
-        sectionDisplay = "Display & accessibility",
-        reduceTransparency = "Reduce transparency (opaque surfaces)",
-        largerText = "Larger text",
-        textStandard = "Standard (1.0×)",
-        textLarge = "Large (1.15×)",
-        textXLarge = "Extra large (1.3×)",
-        reduceMotion = "Reduce motion",
-        sectionData = "Data & privacy",
-        offlineNote = "All data stays on this device. The app is offline, has no login and collects no data.",
-        settingsImport = "Import a list",
-        eraseAll = "Erase all data",
-        resetAllConfirmTitle = "Erase all data?",
-        resetAllConfirmBody = "All progress, settings and imported decks will be deleted; bundled decks reset. This cannot be undone.",
-        resetAllConfirmButton = "Erase everything",
-        replayOnboarding = "Replay first-run guide",
-        about = "About",
-        version = { v -> "Version $v" },
-        license = "Open source: Apache License 2.0",
-        repo = "Source: github.com/Boulea7/wordspace-xr",
-        a11yDecrease = "Decrease",
-        a11yIncrease = "Increase",
+        override val settingsTitle = "Settings"
+        override val sectionLanguage = "Language"
+        override val langZh = "简体中文"
+        override val langEn = "English"
+        override val sectionTts = "Pronunciation"
+        override val autoTts = "Auto-speak word when a card appears"
+        override val ttsRate = "Speech rate"
+        override val rateSlow = "Slow (0.8×)"
+        override val rateNormal = "Normal (1.0×)"
+        override val rateFast = "Fast (1.2×)"
+        override val ttsTest = "Test pronunciation"
+        override val sectionStudy = "Study pace"
+        override val newLimit = "Daily new-word limit"
+        override val reviewLimit = "Daily review limit"
+        override val limitUnit: (Int) -> String = { n -> "$n/day" }
+        override val sectionDisplay = "Display & accessibility"
+        override val reduceTransparency = "Reduce transparency (opaque surfaces)"
+        override val largerText = "Larger text"
+        override val textStandard = "Standard (1.0×)"
+        override val textLarge = "Large (1.15×)"
+        override val textXLarge = "Extra large (1.3×)"
+        override val reduceMotion = "Reduce motion"
+        override val sectionData = "Data & privacy"
+        override val offlineNote = "All data stays on this device. The app is offline, has no login and collects no data."
+        override val settingsImport = "Import a list"
+        override val eraseAll = "Erase all data"
+        override val resetAllConfirmTitle = "Erase all data?"
+        override val resetAllConfirmBody = "All progress, settings and imported decks will be deleted; bundled decks reset. This cannot be undone."
+        override val resetAllConfirmButton = "Erase everything"
+        override val replayOnboarding = "Replay first-run guide"
+        override val about = "About"
+        override val version: (String) -> String = { v -> "Version $v" }
+        override val license = "Open source: Apache License 2.0"
+        override val repo = "Source: github.com/Boulea7/wordspace-xr"
+        override val a11yDecrease = "Decrease"
+        override val a11yIncrease = "Increase"
 
-        readyKeyHints = "1 / 2 / 3 / 4 · Space",
-        labelValue = { label, value -> "$label: $value" },
-        deckDetailClearSearch = "Clear search",
-        wordDetailEmpty = "No active study card yet. Open a study session to see word details here.",
-        recoveryReimport = "Re-import deck",
-        importChoiceAuto = "Auto",
-        importEncodingUtf8 = "UTF-8",
-        importEncodingGbk = "GBK",
-        importDelimTabShort = "Tab",
-        importDelimCommaShort = ",",
-        importDelimSemicolonShort = ";",
-        importDelimPipeShort = "|",
-        importErrorEncoding = "Encoding not recognized or the selected encoding failed. Choose UTF-8 / GBK manually and retry.",
-    )
+        override val readyKeyHints = "1 / 2 / 3 / 4 · Space"
+        override val labelValue: (label: String, value: String) -> String = { label, value -> "$label: $value" }
+        override val deckDetailClearSearch = "Clear search"
+        override val wordDetailEmpty = "No active study card yet. Open a study session to see word details here."
+        override val recoveryReimport = "Re-import deck"
+        override val importChoiceAuto = "Auto"
+        override val importEncodingUtf8 = "UTF-8"
+        override val importEncodingGbk = "GBK"
+        override val importDelimTabShort = "Tab"
+        override val importDelimCommaShort = ","
+        override val importDelimSemicolonShort = ";"
+        override val importDelimPipeShort = "|"
+        override val importErrorEncoding = "Encoding not recognized or the selected encoding failed. Choose UTF-8 / GBK manually and retry."
+    }
 }

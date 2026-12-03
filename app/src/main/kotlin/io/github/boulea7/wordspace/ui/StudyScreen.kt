@@ -82,6 +82,13 @@ import kotlinx.coroutines.delay
 fun StudyScreen(
     controller: StudyController,
     actions: WordSpaceActions,
+    /**
+     * 翻面后评级按钮的防误触解锁延迟（毫秒）。生产默认
+     * [WordSpaceTokens.GRADE_READY_LOCK_MS]（160ms，与控制器评级锁同源）；
+     * JVM 截图测试传 0，使首帧即为延迟结束后的真实可用态——截图呈现的是用户
+     * 翻面约 160ms 后看到的同一棵按钮树，生产调用一律使用默认值，行为不变。
+     */
+    gradeReadyLockMs: Long = WordSpaceTokens.GRADE_READY_LOCK_MS.toLong(),
 ) {
     val copy = controller.copy
     val card = controller.currentCard
@@ -140,7 +147,7 @@ fun StudyScreen(
         }
 
         if (controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && card != null) {
-            GradeOrFlipControls(controller, actions, card)
+            GradeOrFlipControls(controller, actions, card, gradeReadyLockMs)
         }
 
         // 底部避让合计 88dp：本 Spacer 24 + 列间距 16 + WordSpaceRoot 双层 24×2 padding，
@@ -478,20 +485,33 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
 }
 
 @Composable
-private fun GradeOrFlipControls(controller: StudyController, actions: WordSpaceActions, card: Card) {
+private fun GradeOrFlipControls(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    card: Card,
+    gradeReadyLockMs: Long,
+) {
     val copy = controller.copy
     val previews = controller.gradePreviews()
     // SPEC 7.4 防误触：翻面后约 160ms（reduceMotion 150ms，与控制器评级锁同源）
     // 等翻转半程换面、背面可见后才解锁评级按钮；切回正面/评级推进时立即重新锁定。
-    var gradeUnlocked by remember { mutableStateOf(false) }
-    LaunchedEffect(controller.flipped) {
+    // gradeReadyLockMs <= 0 仅用于 JVM 截图：首帧即解锁态，避免依赖 Robolectric
+    // 虚拟时钟泵送 Compose 协程延迟。
+    var gradeUnlocked by remember(gradeReadyLockMs) {
+        mutableStateOf(gradeReadyLockMs <= 0L)
+    }
+    LaunchedEffect(controller.flipped, gradeReadyLockMs) {
         if (controller.flipped) {
             gradeUnlocked = false
-            delay(
-                if (controller.reduceMotion) WordSpaceTokens.FADE_DURATION_MS.toLong()
-                else WordSpaceTokens.GRADE_READY_LOCK_MS.toLong(),
-            )
-            gradeUnlocked = true
+            if (gradeReadyLockMs > 0L) {
+                delay(
+                    if (controller.reduceMotion) WordSpaceTokens.FADE_DURATION_MS.toLong()
+                    else gradeReadyLockMs,
+                )
+                gradeUnlocked = true
+            } else {
+                gradeUnlocked = true
+            }
         } else {
             gradeUnlocked = false
         }

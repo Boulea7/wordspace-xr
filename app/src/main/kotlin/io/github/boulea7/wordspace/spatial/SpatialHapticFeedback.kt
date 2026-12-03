@@ -22,20 +22,36 @@ val ZeroHoverBuzzHapticConfiguration: ControllerHapticConfiguration =
     )
 
 /**
+ * 刻意触觉端口：UI 层（[io.github.boulea7.wordspace.ui.WordSpaceActions]）只依赖
+ * 这三个提交反馈；生产实现是 [SpatialHapticFeedback]，JVM/Robolectric 截图测试
+ * 传入空实现，使真实页面树无需 PICO 触觉 CompositionLocal 即可渲染。
+ */
+interface WsHapticPort {
+    /** 普通捏合提交（翻面、打开面板）。 */
+    fun commitPinch()
+
+    /** 评级 / 选择确认（困难/良好/简单、导航）。 */
+    fun confirmSelection()
+
+    /** 重来评级与破坏性操作（更强脉冲）。 */
+    fun destructiveConfirm()
+}
+
+/**
  * 基于 PICO Spatial SDK 6.3.4 [LocalHandControllerHaptic] 的刻意提交触觉。
  * 所有调用 try/catch 兜底：非头显环境（预览/单测）静默 no-op，保证 30 分钟 soak 不崩溃。
  */
 class SpatialHapticFeedback(
     private val platformHaptic: SpatialHandControllerHaptic,
-) {
+) : WsHapticPort {
     /** 普通捏合提交（翻面、打开面板）。 */
-    fun commitPinch() = pulse(level = 45, frequencyHz = 180, durationMs = 18, hand = HandController.Right)
+    override fun commitPinch() = pulse(level = 45, frequencyHz = 180, durationMs = 18, hand = HandController.Right)
 
     /** 评级 / 选择确认（困难/良好/简单、导航）。 */
-    fun confirmSelection() = pulse(level = 32, frequencyHz = 220, durationMs = 14, hand = HandController.Right)
+    override fun confirmSelection() = pulse(level = 32, frequencyHz = 220, durationMs = 14, hand = HandController.Right)
 
     /** 重来评级与破坏性操作（更强脉冲，触觉区分等级）。 */
-    fun destructiveConfirm() = pulse(level = 68, frequencyHz = 120, durationMs = 28, hand = HandController.Right)
+    override fun destructiveConfirm() = pulse(level = 68, frequencyHz = 120, durationMs = 28, hand = HandController.Right)
 
     fun pulse(
         level: Int = 45,

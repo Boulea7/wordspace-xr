@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
@@ -70,7 +72,12 @@ fun WsTopBar(
     }
 }
 
-/** 五个一级 Tab 页面的统一骨架：固定标题行 + bounded 滚动内容 + 底部胶囊避让。 */
+/**
+ * 五个一级 Tab 页面的统一骨架：固定标题行 + bounded 滚动内容 + 底部胶囊避让。
+ *
+ * [initialScrollDp] 仅用于 JVM 截图测试把长页面停在能展示全部关键卡片的位置
+ * （与生产 `rememberScrollState` 的初始滚动等价；生产调用一律取默认 0）。
+ */
 @Composable
 fun TabScreenScaffold(
     title: String,
@@ -78,8 +85,10 @@ fun TabScreenScaffold(
     statsOpen: Boolean,
     onStatsToggle: () -> Unit,
     onLanguageToggle: () -> Unit,
+    initialScrollDp: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val initialScrollPx = with(LocalDensity.current) { initialScrollDp.toPx().toInt() }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
@@ -95,7 +104,7 @@ fun TabScreenScaffold(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(initial = initialScrollPx)),
             verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
             content = content,
         )

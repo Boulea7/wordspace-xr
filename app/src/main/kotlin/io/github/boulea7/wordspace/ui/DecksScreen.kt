@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
@@ -62,7 +63,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun DecksScreen(controller: StudyController, actions: WordSpaceActions) {
+fun DecksScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val data = controller.data
     val progress = remember(data) {
@@ -77,6 +82,7 @@ fun DecksScreen(controller: StudyController, actions: WordSpaceActions) {
         statsOpen = controller.statsBoardOpen,
         onStatsToggle = { actions.toggleStats(controller) },
         onLanguageToggle = { actions.toggleLanguage(controller) },
+        initialScrollDp = initialScrollDp,
     ) {
         WsButton(
             text = copy.decksImport,
