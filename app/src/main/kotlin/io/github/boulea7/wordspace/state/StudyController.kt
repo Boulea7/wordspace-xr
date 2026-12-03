@@ -10,6 +10,7 @@ import android.net.Uri
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.core.Card
 import io.github.boulea7.wordspace.core.CardState
+import io.github.boulea7.wordspace.core.Clock
 import io.github.boulea7.wordspace.core.DailyCount
 import io.github.boulea7.wordspace.core.DailyCounters
 import io.github.boulea7.wordspace.core.Deck
@@ -20,6 +21,7 @@ import io.github.boulea7.wordspace.core.Mistakes
 import io.github.boulea7.wordspace.core.QueueBuilder
 import io.github.boulea7.wordspace.core.ReviewLog
 import io.github.boulea7.wordspace.core.SessionMode
+import io.github.boulea7.wordspace.core.SessionReadyQueue
 import io.github.boulea7.wordspace.core.SessionRecord
 import io.github.boulea7.wordspace.core.Settings
 import io.github.boulea7.wordspace.core.Stats
@@ -82,10 +84,7 @@ private data class UndoEntry(
     val countersBefore: Map<String, DailyCount>,
     val sessionCounts: SessionCounts,
     val sessionGradeCounts: Map<Grade, Int>,
-    val displacedNextCardId: String?,
 )
-
-private data class Reentry(val cardId: String, val dueAtMs: Long)
 
 /** 导入向导阶段（IDLE 选文件 → LOADING 后台解析 → PREVIEW 预览确认 / ERROR → DONE 结果）。 */
 enum class ImportPhase { IDLE, LOADING, PREVIEW, ERROR, DONE }
@@ -109,7 +108,13 @@ data class ImportOutcome(
  * 纯调度/错词/统计数学在 `core` 包（带 JVM 单测）；本类负责会话队列编排、
  * 内存事务 + 持久化触发、导航与返回优先级、TTS 触发。
  */
-class StudyController {
+class StudyController(
+    /**
+     * 测试用时钟注入：生产路径始终通过 [AppContainer.clock]（默认系统时钟）取时；
+     * 仅在无容器的 JVM 单测中使用，使 1m/10m 学习步到期可确定性推进。
+     */
+    private val injectedClock: Clock? = null,
+) {
 
     private var container: AppContainer? = null
 
@@ -119,6 +124,9 @@ class StudyController {
     var loaded by mutableStateOf(false)
         private set
     var recoveryMessage by mutableStateOf<String?>(null)
+        private set
+    /** SPEC 10.9：加载到更高 schemaVersion 的数据时的版本号；非 null 即 error_unknown 只读错误态。 */
+    var unsupportedVersion by mutableStateOf<Int?>(null)
         private set
 
     // ---- 导航 ----
@@ -215,10 +223,11 @@ class StudyController {
     var waitSeconds by mutableIntStateOf(0)
         private set
 
-    // ---- 会话内部队列（非 Compose 状态；currentCard/各计数是可观察面）----
-    private var upcoming: List<Card> = emptyList()
+    // ---- 会话内部统一就绪队列（非 Compose 状态；currentCard/各计数是可观察面）----
+    // 建队快照卡与评级后重入的学习步卡合并在同一优先级队列（SPEC 7.6），
+    // 每次推进按 到期 REVIEW/RELEARNING → 到期 LEARNING → NEW 的桶优先级选取。
+    private val sessionQueue = SessionReadyQueue()
     private val undoStack = ArrayDeque<UndoEntry>()
-    private val reentries = ArrayDeque<Reentry>()
     private var waitDueMs: Long? = null
 
     // ------------------------------------------------------------------
@@ -231,21 +240,49 @@ class StudyController {
             ttsReady = ok
             ttsUnavailable = !ok
         }
-        container.loadAsync { loadedData ->
+        reloadFromContainer()
+    }
+
+    /**
+     * （重新）从容器加载数据。首次 [attach] 与 error_unknown 对话框「重试」共用；
+     * AppContainer 的加载回调已切回主线程，这里直接写 Compose 状态。
+     */
+    private fun reloadFromContainer() {
+        val app = container ?: return
+        app.loadAsync { loadedData ->
             data = loadedData
             // 恢复持久化语速：引擎可能已在 init 回调中按默认 1.0 创建，这里再同步一次。
-            container.speech.setRate(loadedData.settings.speechRate)
-            recoveryMessage = container.recoveryMessage
+            app.speech.setRate(loadedData.settings.speechRate)
+            recoveryMessage = app.recoveryMessage
+            unsupportedVersion = app.unsupportedVersion
             onboardingDeckId = loadedData.decks.firstOrNull()?.id ?: ""
             onboardingNewLimit = loadedData.settings.dailyNew
-            onboardingVisible = !loadedData.settings.onboardingCompleted
-            status = when (container.recoveryMessage) {
-                "error_data_restored" -> WordSpaceStrings.forLanguage(AppLanguage.fromCode(loadedData.settings.language)).errorDataRestored
-                "error_data_reset" -> WordSpaceStrings.forLanguage(AppLanguage.fromCode(loadedData.settings.language)).errorDataReset
-                else -> WordSpaceStrings.forLanguage(AppLanguage.fromCode(loadedData.settings.language)).statusReady
+            // SPEC 10.9 只读错误态下不展示引导/正常空库，由 error_unknown 模态对话框接管。
+            onboardingVisible = unsupportedVersion == null && !loadedData.settings.onboardingCompleted
+            val loadedCopy = WordSpaceStrings.forLanguage(AppLanguage.fromCode(loadedData.settings.language))
+            status = when {
+                app.recoveryMessage == "error_data_restored" -> loadedCopy.errorDataRestored
+                app.recoveryMessage == "error_data_reset" -> loadedCopy.errorDataReset
+                unsupportedVersion != null -> loadedCopy.errorUnknownStatus
+                else -> loadedCopy.statusReady
             }
             loaded = true
         }
+    }
+
+    /** error_unknown 只读错误对话框的「重试」：重新读取主文件（版本仍过高则继续停留）。 */
+    fun retryLoad() {
+        loaded = false
+        reloadFromContainer()
+    }
+
+    /**
+     * 仅供 JVM 单测注入内存数据（生产路径只经 [attach] → AppContainer.loadAsync 写入）。
+     * 配合构造器的 [injectedClock]，可在无 Android Context / Compose 宿主下驱动会话编排。
+     */
+    internal fun seedDataForTest(testData: WordSpaceData) {
+        data = testData
+        loaded = true
     }
 
     val language: AppLanguage get() = AppLanguage.fromCode(data.settings.language)
@@ -254,7 +291,8 @@ class StudyController {
     val textScale: Double get() = data.settings.textScale
     val reduceMotion: Boolean get() = data.settings.reduceMotion
 
-    fun nowMs(): Long = container?.clock?.nowMillis() ?: System.currentTimeMillis()
+    fun nowMs(): Long =
+        container?.clock?.nowMillis() ?: injectedClock?.nowMillis() ?: System.currentTimeMillis()
     private fun calendar() = container?.calendar ?: io.github.boulea7.wordspace.core.StudyCalendar()
 
     /** 当前卡四评级的实时间隔预览（与 grade 同一 Scheduler 路径）。 */
@@ -268,17 +306,35 @@ class StudyController {
         status = message
     }
 
-    private fun commit(newData: WordSpaceData) {
+    private fun commit(newData: WordSpaceData, forceFlush: Boolean = false) {
         data = newData
-        container?.saveAsync(newData)
+        val app = container ?: return
+        if (eraseInProgress) {
+            // 清空重建在途：其 IO 任务负责持久化全新种子，完成后回调会整体替换 data；
+            // 期间的提交（如设置开关）不得把旧快照排队写入，以免覆盖重建结果。
+            return
+        }
+        if (forceFlush) {
+            // SPEC 10.8 强制节点（会话结束 / 导入完成 / 设置变更 / 重置）：
+            // 提交最新快照到单线程 IO 并带超时等待完成，而不是只进 300ms 合并窗口。
+            app.saveNow(newData)
+        } else {
+            app.saveAsync(newData)
+        }
     }
 
     private fun updateSettings(transform: (Settings) -> Settings) {
-        commit(data.copy(settings = transform(data.settings)))
+        // 设置变更属于 SPEC 10.8 强制 flush 节点（低频操作，写等待在 IO 线程完成）。
+        commit(data.copy(settings = transform(data.settings)), forceFlush = true)
     }
 
-    /** Application onStop 强制落盘。 */
+    /** Application onStop / Activity onDestroy 强制落盘。 */
     fun flushToDisk() {
+        if (eraseInProgress) {
+            // 重建任务自带原子持久化（删除后种子 save）；此时 data 为旧快照，
+            // 强制写盘会覆盖重建结果，故跳过；kill 后原子写保证落到新库或空库+种子。
+            return
+        }
         container?.saveNow(data)
     }
 
@@ -437,6 +493,7 @@ class StudyController {
                 cards = data.cards + cards,
                 settings = nextSettings,
             ),
+            forceFlush = true, // SPEC 10.8：导入完成强制 flush 并等待
         )
         importOutcome = outcome
         importPhase = ImportPhase.DONE
@@ -578,6 +635,10 @@ class StudyController {
             confirm = null
             return true
         }
+        if (unsupportedVersion != null) {
+            // SPEC 10.9 只读错误态：返回键不进入任何会话/导航/写入逻辑，交回系统退出。
+            return false
+        }
         if (wordDetailOpen) {
             wordDetailOpen = false
             return true
@@ -702,10 +763,16 @@ class StudyController {
     fun startMistakeSession(dueOnly: Boolean) {
         val now = nowMs()
         val queue = Mistakes.mistakeQueue(data.cards, now, dueOnly)
-        beginSession(SessionMode.MISTAKES, queue)
+        // 「练习全部错词」是用户显式要求练习整个列表，不受 due 限制：全部视为立即可学；
+        // 「只练到期」的队列已按 due ≤ now 过滤，走正常 availableAt。
+        beginSession(SessionMode.MISTAKES, queue, forceImmediate = !dueOnly)
     }
 
-    private fun beginSession(mode: SessionMode, queue: List<Card>) {
+    private fun beginSession(
+        mode: SessionMode,
+        queue: List<Card>,
+        forceImmediate: Boolean = false,
+    ) {
         container?.speech?.stop()
         sessionMode = mode
         sessionActive = true
@@ -720,7 +787,7 @@ class StudyController {
         sessionPass = 0
         sessionGradeCounts = emptyMap()
         undoStack.clear()
-        reentries.clear()
+        sessionQueue.reset()
         waitDueMs = null
         waitSeconds = 0
         canUndo = false
@@ -738,8 +805,13 @@ class StudyController {
         sessionId = sid
         sessionStartedAt = now
         totalPlanned = queue.size
-        upcoming = queue.drop(1)
-        currentCard = queue.first()
+        // 建队快照与后续重入合并进同一就绪队列；第一张也走 SPEC 7.6 的统一优先级选取，
+        // 不再固定取快照首项（到期复习优先于学习步/新卡）。
+        sessionQueue.addInitial(queue, now, forceImmediate = forceImmediate)
+        val firstCardId = sessionQueue.poll(now)
+        currentCard = firstCardId?.let { id ->
+            queue.firstOrNull { it.id == id } ?: data.cards.firstOrNull { it.id == id }
+        }
         speakToken += 1
 
         val record = SessionRecord(
@@ -778,7 +850,6 @@ class StudyController {
         val countsBefore = data.dailyCounters
         val sessionCountsBefore = SessionCounts(gradedCount, sessionNew, sessionReview, sessionAgain, sessionPass)
         val gradeCountsBefore = sessionGradeCounts
-        val displacedNextId = upcoming.firstOrNull()?.id
         undoStack.addLast(
             UndoEntry(
                 cardId = card.id,
@@ -787,7 +858,6 @@ class StudyController {
                 countersBefore = countsBefore,
                 sessionCounts = sessionCountsBefore,
                 sessionGradeCounts = gradeCountsBefore,
-                displacedNextCardId = displacedNextId,
             ),
         )
         canUndo = true
@@ -832,42 +902,37 @@ class StudyController {
             showStatus(copy.mistakesRemovedToast)
         }
 
-        // 学习步 / 重学步卡未来到期：登记重入，进度分母动态 +1（SPEC 7.4/7.6）。
+        // 学习步 / 重学步卡未来到期：登记进统一就绪队列（与建队快照同一队列），
+        // 进度分母动态 +1（SPEC 7.4/7.6）。
         val after = outcome.card
         if ((after.state == CardState.LEARNING || after.state == CardState.RELEARNING) && after.dueEpochMs > now) {
-            reentries.addLast(Reentry(after.id, after.dueEpochMs))
-            reentries.sortBy { it.dueAtMs }
+            sessionQueue.enqueueReentry(after.id, after.state, after.dueEpochMs)
             totalPlanned += 1
         }
 
         advanceAfterGrade()
     }
 
+    /**
+     * 评级后按 SPEC 7.6 推进统一队列：每次重新取 `availableAt ≤ now` 中优先级最高者
+     * （到期 REVIEW/RELEARNING → 到期 LEARNING → NEW）；没有立即可学项但存在
+     * 未来学习步时进入等待卡，由 [tickWait] 到期取出；队列耗尽则结束会话。
+     */
     private fun advanceAfterGrade() {
         flipped = false
-        val nextImmediate = upcoming.firstOrNull()
-        if (nextImmediate != null) {
-            upcoming = upcoming.drop(1)
-            currentCard = nextImmediate
-            speakToken += 1
+        val now = nowMs()
+        val nextCardId = sessionQueue.poll(now)
+        if (nextCardId != null) {
             waitDueMs = null
             waitSeconds = 0
+            showCardById(nextCardId)
             return
         }
 
-        val now = nowMs()
-        val dueNow = reentries.filter { it.dueAtMs <= now }
-        if (dueNow.isNotEmpty()) {
-            val reentry = dueNow.minByOrNull { it.dueAtMs }!!
-            reentries.remove(reentry)
-            showCardById(reentry.cardId)
-            return
-        }
-
-        val nextWait = reentries.minByOrNull { it.dueAtMs }
+        val nextWait = sessionQueue.nextFuture(now)
         if (nextWait != null) {
-            waitDueMs = nextWait.dueAtMs
-            waitSeconds = ((nextWait.dueAtMs - now + 999L) / 1000L).toInt().coerceAtLeast(1)
+            waitDueMs = nextWait.availableAtMs
+            waitSeconds = secondsUntil(nextWait.availableAtMs, now)
             currentCard = null
             return
         }
@@ -880,21 +945,30 @@ class StudyController {
         val due = waitDueMs ?: return
         val now = nowMs()
         if (now < due) {
-            waitSeconds = ((due - now + 999L) / 1000L).toInt().coerceAtLeast(1)
+            waitSeconds = secondsUntil(due, now)
             return
         }
-        val dueList = reentries.filter { it.dueAtMs <= now }
-        if (dueList.isEmpty()) {
+        val nextCardId = sessionQueue.poll(now)
+        if (nextCardId != null) {
             waitDueMs = null
             waitSeconds = 0
+            showCardById(nextCardId)
             return
         }
-        val reentry = dueList.minByOrNull { it.dueAtMs }!!
-        reentries.remove(reentry)
-        waitDueMs = null
-        waitSeconds = 0
-        showCardById(reentry.cardId)
+        // 到期项已不在队列（如撤销）：改等最近的未来项；队列空则结束会话，避免卡死。
+        val nextWait = sessionQueue.nextFuture(now)
+        if (nextWait != null) {
+            waitDueMs = nextWait.availableAtMs
+            waitSeconds = secondsUntil(nextWait.availableAtMs, now)
+        } else {
+            waitDueMs = null
+            waitSeconds = 0
+            finishSession()
+        }
     }
+
+    private fun secondsUntil(dueAtMs: Long, nowMs: Long): Int =
+        ((dueAtMs - nowMs + 999L) / 1000L).coerceAtLeast(1L).toInt()
 
     private fun showCardById(cardId: String) {
         val card = data.cards.firstOrNull { it.id == cardId } ?: run {
@@ -943,13 +1017,15 @@ class StudyController {
         sessionGradeCounts = entry.sessionGradeCounts
         canUndo = undoStack.isNotEmpty()
 
-        // 撤销该评级登记的学习步重入。
-        reentries.removeAll { it.cardId == entry.cardId }
+        // 统一队列回滚：移除本次评级为该卡登记的学习步重入项。
+        sessionQueue.removeForCard(entry.cardId)
 
-        // 被撤销的卡回到当前；评级后顶替上来的下一张卡放回 upcoming 最前。
-        val displacedId = entry.displacedNextCardId
-        val displaced = if (displacedId != null) data.cards.firstOrNull { it.id == displacedId } else null
-        upcoming = if (displaced != null) listOf(displaced) + upcoming.filterNot { it.id == displaced.id } else upcoming
+        // 被撤销的卡回到当前；评级后顶替上来的那张卡（此刻的 currentCard；
+        // 等待态/总结态下为 null）放回统一队列，避免它从会话中丢失。
+        val displaced = currentCard
+        if (displaced != null && displaced.id != entry.cardId) {
+            sessionQueue.requeue(displaced, nowMs())
+        }
         currentCard = entry.cardBefore
         flipped = false
         waitDueMs = null
@@ -1013,7 +1089,7 @@ class StudyController {
                     )
                 } else s
             }
-            commit(data.copy(sessions = ended))
+            commit(data.copy(sessions = ended), forceFlush = true) // SPEC 10.8：会话结束强制 flush 并等待
         } else {
             container?.saveNow(data)
         }
@@ -1113,16 +1189,23 @@ class StudyController {
     fun resetDeckProgress(deckId: String) {
         val resetCards = data.cards.map { c -> if (c.deckId == deckId) resetCardSrs(c) else c }
         val keptLogs = data.reviewLogs.filterNot { it.deckId == deckId }
-        commit(data.copy(cards = resetCards, reviewLogs = keptLogs))
+        commit(data.copy(cards = resetCards, reviewLogs = keptLogs), forceFlush = true)
         status = copy.statusSaved
     }
 
     fun resetCardProgress(cardId: String) {
         val resetCards = data.cards.map { c -> if (c.id == cardId) resetCardSrs(c) else c }
         val keptLogs = data.reviewLogs.filterNot { it.cardId == cardId }
-        commit(data.copy(cards = resetCards, reviewLogs = keptLogs))
+        commit(data.copy(cards = resetCards, reviewLogs = keptLogs), forceFlush = true)
         status = copy.statusSaved
     }
+
+    /**
+     * 清空重建 IO 任务在途标记（仅主线程访问）。为 true 期间 [data] 仍是重建前的
+     * 旧快照，所有保存/强制 flush 必须跳过：重建任务自身已在 IO 线程完成
+     * 「删主文件/bak/tmp → 种子 → 原子 save」，旧快照若排队写入会覆盖重建结果。
+     */
+    private var eraseInProgress = false
 
     fun requestEraseAll() {
         confirm = ConfirmRequest(
@@ -1133,8 +1216,24 @@ class StudyController {
         ) { eraseAll() }
     }
 
+    /**
+     * 清空全部数据（确认对话框回调）。删除/种子/保存整体在 AppContainer 的单线程 IO
+     * 队列上作为一个任务执行，完成后回主线程替换状态（持久化竞态修复，评审 blocker）。
+     */
     fun eraseAll() {
-        val fresh = container?.eraseAllAndReseed() ?: WordSpaceData()
+        // SPEC 10.9 只读错误态下禁止清空（容器侧同样拒绝），避免删除高版本数据。
+        if (unsupportedVersion != null) return
+        val app = container
+        if (app == null) {
+            applyErasedState(WordSpaceData())
+            return
+        }
+        eraseInProgress = true
+        app.eraseAllAndReseedAsync { fresh -> applyErasedState(fresh) }
+    }
+
+    private fun applyErasedState(fresh: WordSpaceData) {
+        eraseInProgress = false
         data = fresh
         sessionActive = false
         sessionEmpty = false
@@ -1143,6 +1242,7 @@ class StudyController {
         flipped = false
         waitSeconds = 0
         waitDueMs = null
+        sessionQueue.reset()
         undoStack.clear()
         canUndo = false
         route = WSRoute.TODAY
@@ -1153,6 +1253,8 @@ class StudyController {
         onboardingDeckId = fresh.decks.firstOrNull()?.id ?: ""
         onboardingNewLimit = Settings.DEFAULT_DAILY_NEW
         onboardingVisible = true
+        unsupportedVersion = null
+        recoveryMessage = null
         status = copy.statusSaved
     }
 

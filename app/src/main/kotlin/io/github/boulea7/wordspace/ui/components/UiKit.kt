@@ -1,6 +1,8 @@
 package io.github.boulea7.wordspace.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -471,6 +474,68 @@ fun ConfirmOverlay(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+/**
+ * SPEC 10.9 `error_unknown` 只读错误对话框：主文件 schemaVersion 高于当前实现时展示。
+ * 与普通确认框不同，它没有取消/关闭路径——遮罩消费点击保持模态，唯一动作是
+ * [onRetry] 重新加载；文案提示用户升级应用，且容器在此状态下所有落盘 no-op。
+ */
+@Composable
+fun UnsupportedVersionOverlay(
+    foundVersion: Int,
+    currentVersion: Int,
+    copy: WordSpaceCopy,
+    opaque: Boolean = false,
+    onRetry: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x40252928))
+            // 拦截遮罩区域的触摸，保证对话框模态（底层是只读空态，不应被操作）。
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .widthIn(max = 620.dp)
+                .wsGlassSurface(
+                    shape = RoundedCornerShape(WordSpaceTokens.RadiusWindow),
+                    fill = WordSpaceTokens.GlassElevated,
+                    opaque = opaque,
+                )
+                .padding(WordSpaceTokens.WindowPadding),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            Text(
+                text = copy.errorUnknownTitle,
+                fontSize = WordSpaceTokens.TitleSize,
+                fontWeight = WordSpaceTokens.StrongWeight,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            Text(
+                text = copy.errorUnknownBody(foundVersion, currentVersion),
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.TextSecondary,
+                lineHeight = 26.sp,
+            )
+            WsButton(
+                text = copy.retry,
+                onClick = onRetry,
+                tone = WsTone.PRIMARY,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = WordSpaceTokens.Space8),
+            )
         }
     }
 }

@@ -70,7 +70,8 @@ object Migrations {
  * - 备份 `wordspace.json.bak`（每次成功保存前复制上一版主文件）；
  * - 损坏隔离 `wordspace.corrupt-<epochMs>.json`。
  *
- * 本类不做线程串行化/300ms 合并——那是 Android 仓库层 IO 执行器的职责；
+ * 本类不做 300ms 合并——那是 Android 仓库层单线程 IO 队列的职责；
+ * [save] 自身加 `@Synchronized` 作为同一文件多写者的兜底锁。
  * 核心保证单次 [save] 的原子性与 [load] 的恢复语义，可在 JVM 单测中直接用临时目录验证。
  */
 class JsonStore(
@@ -179,7 +180,12 @@ class JsonStore(
 
     /**
      * 原子保存（SPEC 10.8 步骤 1–4）。日志超过 [WordSpaceData.MAX_REVIEW_LOGS] 时只保留最新部分。
+     *
+     * `@Synchronized` 是第二层兜底：正常路径下 AppContainer 的单线程 IO 队列已保证
+     * 同一时刻只有一个写者；这里锁住整个 tmp 写 → .bak 复制 → rename 区间，
+     * 即使未来有其它调用线程直接使用 JsonStore，也不会出现两个 save 交错写同一 tmp/inode。
      */
+    @Synchronized
     fun save(data: WordSpaceData) {
         val parent = file.parentFile
         if (parent != null && !parent.exists()) parent.mkdirs()

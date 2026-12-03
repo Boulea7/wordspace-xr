@@ -172,3 +172,148 @@ object DailyCounters {
     fun get(counters: Map<String, DailyCount>, dayKey: String): DailyCount =
         counters[dayKey] ?: DailyCount()
 }
+
+/**
+ * 会话统一就绪队列（SPEC 7.6）：把 [QueueBuilder] 的建队固定快照与评级后
+ * 重新入队的 1m/10m 学习步卡合并为同一个队列，每项携带 `cardId` /
+ * `availableAtMs` / 优先级桶，消除「固定快照全部 drain 后才处理重入」的竞态
+ * （大队列下短时学习步被推迟到整个初始队列之后）。
+ *
+ * 每次推进都按同一规则选下一张（[poll]）：在 `availableAtMs ≤ nowMs` 的项中
+ * 取桶号最小者——
+ * 0. [CardState.REVIEW] / [CardState.RELEARNING] 到期复习/重学（每轮先取复习，
+ *    保证复习不被新卡挤占）；
+ * 1. [CardState.LEARNING] 到期学习步卡（1m/10m 步，到期即按桶回插）；
+ * 2. [CardState.NEW] 新卡（availableAt=0，始终立即可学）。
+ * 同桶内按 `availableAtMs`、再按入队单调序号（保持建队/重入次序）。
+ *
+ * 没有立即可学项但仍有未来到期项时，调用方用 [nextFuture] 取最近到期项显示
+ * 学习间歇等待卡；倒计时结束后再次 [poll] 取出。队列本身不读时钟、不做倒计时。
+ *
+ * 仅在会话线程（主线程 UI 事件与 tick 协程）访问，非线程安全。
+ */
+class SessionReadyQueue {
+
+    /** 队列项；[seq] 为入队单调序号，作为同优先级下的稳定次序。 */
+    data class Entry(
+        val cardId: String,
+        val availableAtMs: Long,
+        val bucket: Int,
+        val seq: Long,
+    )
+
+    private val entries = ArrayDeque<Entry>()
+    private var nextSeq = 0L
+    /** 撤销回插队使用的负序号序列：在同桶同 availableAt 下排在普通入队项之前。 */
+    private var nextFrontSeq = 0L
+
+    /** 清空队列（开始新会话时）。 */
+    fun reset() {
+        entries.clear()
+        nextSeq = 0L
+        nextFrontSeq = 0L
+    }
+
+    /**
+     * 用建队快照初始化队列。
+     * @param forceImmediate true 时所有项视为立即可学（「练习全部错词」这类
+     *        用户显式要求练习全部、不受 due 限制的队列）。
+     */
+    fun addInitial(cards: List<Card>, nowMs: Long, forceImmediate: Boolean = false) {
+        cards.forEach { card ->
+            enqueue(
+                cardId = card.id,
+                availableAtMs = if (forceImmediate) nowMs else availableAtOf(card),
+                bucket = bucketOf(card.state),
+            )
+        }
+    }
+
+    /** 评级后把学习步/重学步卡以新的到期时间重新入队（SPEC 7.6；totalPlanned +1 由控制器维护）。 */
+    fun enqueueReentry(cardId: String, state: CardState, dueAtMs: Long) {
+        enqueue(cardId = cardId, availableAtMs = dueAtMs, bucket = bucketOf(state))
+    }
+
+    /**
+     * 撤销评级时把评级后顶替上来的卡重新放回队列。该卡理论上已不在队列
+     * （成为当前卡时已被 [poll] 移除），重复 id 时不重复入队。
+     * 回插项在同桶内获得最前次序（保持旧实现「被顶替卡回到队列最前」的撤销语义；
+     * 桶优先级仍高于次序，到期复习依旧先于学习步/新卡）。
+     */
+    fun requeue(card: Card, nowMs: Long, forceImmediate: Boolean = false) {
+        if (entries.any { it.cardId == card.id }) return
+        nextFrontSeq -= 1
+        entries.addLast(
+            Entry(
+                cardId = card.id,
+                availableAtMs = if (forceImmediate) nowMs else availableAtOf(card),
+                bucket = bucketOf(card.state),
+                seq = nextFrontSeq,
+            ),
+        )
+    }
+
+    /** 移除某张卡的全部队列项（撤销该卡评级登记的学习步重入）。 */
+    fun removeForCard(cardId: String) {
+        entries.removeAll { it.cardId == cardId }
+    }
+
+    /**
+     * 取出并移除当前最优先的立即可学卡；没有任何 `availableAtMs ≤ nowMs` 的项时返回 null。
+     */
+    fun poll(nowMs: Long): String? {
+        var bestIndex = -1
+        var best: Entry? = null
+        for (index in entries.indices) {
+            val entry = entries[index]
+            if (entry.availableAtMs > nowMs) continue
+            val currentBest = best
+            if (currentBest == null || comparePriority(entry, currentBest) < 0) {
+                best = entry
+                bestIndex = index
+            }
+        }
+        if (bestIndex < 0) return null
+        return entries.removeAt(bestIndex).cardId
+    }
+
+    /** 最近的未来到期项（驱动等待卡）；无未来项时返回 null。 */
+    fun nextFuture(nowMs: Long): Entry? =
+        entries.filter { it.availableAtMs > nowMs }.minByOrNull { it.availableAtMs }
+
+    fun size(): Int = entries.size
+
+    fun isEmpty(): Boolean = entries.isEmpty()
+
+    private fun enqueue(cardId: String, availableAtMs: Long, bucket: Int) {
+        entries.addLast(Entry(cardId, availableAtMs, bucket, nextSeq++))
+    }
+
+    private fun comparePriority(a: Entry, b: Entry): Int =
+        compareValuesBy(a, b, { it.bucket }, { it.availableAtMs }, { it.seq })
+
+    /**
+     * 建队/回插卡的可用时间：NEW 始终立即可用（0）；其余取调度 due。
+     * 建队来源（[QueueBuilder] / 错词到期队列）已保证 due ≤ now；「练习全部错词」
+     * 这类显式全量队列由 [addInitial]/[requeue] 的 `forceImmediate` 置为 now。
+     */
+    private fun availableAtOf(card: Card): Long =
+        if (card.state == CardState.NEW) 0L else card.dueEpochMs
+
+    companion object {
+        /** 到期 REVIEW/RELEARNING：最高运行时优先级（SPEC 7.6 复习优先）。 */
+        const val BUCKET_REVIEW = 0
+
+        /** 到期 LEARNING 学习步卡（1m/10m）。 */
+        const val BUCKET_LEARNING = 1
+
+        /** NEW 新卡。 */
+        const val BUCKET_NEW = 2
+
+        fun bucketOf(state: CardState): Int = when (state) {
+            CardState.REVIEW, CardState.RELEARNING -> BUCKET_REVIEW
+            CardState.LEARNING -> BUCKET_LEARNING
+            CardState.NEW -> BUCKET_NEW
+        }
+    }
+}

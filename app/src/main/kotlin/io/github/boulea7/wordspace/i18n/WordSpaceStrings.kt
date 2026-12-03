@@ -83,6 +83,10 @@ data class WordSpaceCopy(
     val todayAllDecks: String,
     val errorDataRestored: String,
     val errorDataReset: String,
+    /** SPEC 10.9：读到更高 schemaVersion 的数据时的只读错误态（error_unknown）。 */
+    val errorUnknownTitle: String,
+    val errorUnknownBody: (foundVersion: Int, currentVersion: Int) -> String,
+    val errorUnknownStatus: String,
 
     // ---- 学习会话 ----
     val sessionTitle: String,
@@ -354,6 +358,12 @@ object WordSpaceStrings {
         todayAllDecks = "全部词库",
         errorDataRestored = "主数据文件损坏，已从备份恢复。",
         errorDataReset = "数据无法读取，已创建新的空库；损坏文件已留存。",
+        errorUnknownTitle = "数据版本不受支持",
+        errorUnknownBody = { found, current ->
+            "数据由更新版本的 WordSpace 写入（数据版本 v$found，本应用支持到 v$current）。" +
+                "为避免新版本数据被覆盖损坏，已进入只读模式。请升级到最新版 WordSpace 后重试。"
+        },
+        errorUnknownStatus = "数据版本过高，已进入只读模式",
 
         sessionTitle = "学习",
         sessionProgress = { done, total -> "$done / $total" },
@@ -619,6 +629,12 @@ object WordSpaceStrings {
         todayAllDecks = "All decks",
         errorDataRestored = "Main data file was corrupted; restored from backup.",
         errorDataReset = "Data unreadable; a fresh library was created and the corrupt file kept.",
+        errorUnknownTitle = "Unsupported data version",
+        errorUnknownBody = { found, current ->
+            "This data was written by a newer WordSpace (data schema v$found; this app supports up to v$current). " +
+                "To avoid overwriting the newer data, the app is in read-only mode. Please upgrade WordSpace and retry."
+        },
+        errorUnknownStatus = "Newer data version; read-only mode",
 
         sessionTitle = "Study",
         sessionProgress = { done, total -> "$done / $total" },

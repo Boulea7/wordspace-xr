@@ -45,6 +45,7 @@ import com.pico.spatial.ui.foundation.window.AugmentContentAlignment
 import com.pico.spatial.ui.platform.ViewPoint
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import io.github.boulea7.wordspace.data.AppContainer
+import io.github.boulea7.wordspace.core.WordSpaceData
 import io.github.boulea7.wordspace.spatial.SpatialAudioCuePlayer
 import io.github.boulea7.wordspace.spatial.SpatialHapticFeedback
 import io.github.boulea7.wordspace.spatial.rememberSpatialAudioCuePlayer
@@ -53,6 +54,7 @@ import io.github.boulea7.wordspace.state.SubRoute
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.state.WSRoute
 import io.github.boulea7.wordspace.ui.components.ConfirmOverlay
+import io.github.boulea7.wordspace.ui.components.UnsupportedVersionOverlay
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
@@ -306,6 +308,19 @@ fun WordSpaceRoot(controller: StudyController) {
                 onDismiss = controller::dismissConfirm,
                 onConfirm = controller::confirmDialogAction,
             )
+
+            // 6. SPEC 10.9 高版本 schema 只读错误态（模态 error_unknown + 重试；
+            //    容器在此状态下所有落盘 no-op，不会破坏高版本数据）。
+            val unsupportedVersion = controller.unsupportedVersion
+            if (unsupportedVersion != null) {
+                UnsupportedVersionOverlay(
+                    foundVersion = unsupportedVersion,
+                    currentVersion = WordSpaceData.CURRENT_SCHEMA,
+                    copy = controller.copy,
+                    opaque = controller.opaqueSurfaces,
+                    onRetry = controller::retryLoad,
+                )
+            }
         }
     }
 }

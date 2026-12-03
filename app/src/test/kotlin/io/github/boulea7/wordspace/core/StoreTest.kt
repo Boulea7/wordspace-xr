@@ -1,5 +1,6 @@
 package io.github.boulea7.wordspace.core
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -9,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.charset.StandardCharsets
 
 /** JsonStore：全量往返、原子写产物、.bak 恢复、双损坏隔离、未来版本拒绝、日志上限。 */
 class StoreTest {
@@ -248,5 +250,35 @@ class StoreTest {
         val dir = store.file.parentFile
         assertNull(File(dir, "wordspace.json.tmp").takeIf { it.exists() })
         assertTrue(store.backupFile.exists())
+    }
+
+    /**
+     * 评审 core#1 兜底：多线程并发直接调用 [JsonStore.save] 时，`@Synchronized`
+     * 保证 tmp 写 → .bak 复制 → rename 区间不交错；主文件与备份始终是可解析 JSON。
+     * 生产路径另有 AppContainer 单线程 IO 队列串行化。
+     */
+    @Test
+    fun concurrentSavesNeverCorruptMainOrBackup() {
+        val store = newStore()
+        val threads = (1..8).map { threadIndex ->
+            Thread {
+                repeat(10) { i ->
+                    store.save(sampleData().copy(updatedAtEpochMs = threadIndex * 1_000L + i))
+                }
+            }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join(30_000L) }
+
+        val mainJson = JSONObject(store.file.readText(StandardCharsets.UTF_8))
+        assertEquals(WordSpaceData.CURRENT_SCHEMA, mainJson.optInt("schemaVersion"))
+        assertFalse(
+            "tmp must be renamed away",
+            File(store.file.parentFile, "wordspace.json.tmp").exists(),
+        )
+        if (store.backupFile.exists()) {
+            // 备份也必须是完整 JSON（并发交错曾可能把混合内容复制成 .bak）。
+            JSONObject(store.backupFile.readText(StandardCharsets.UTF_8))
+        }
     }
 }

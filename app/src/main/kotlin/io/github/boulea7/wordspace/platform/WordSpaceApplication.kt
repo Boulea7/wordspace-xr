@@ -31,7 +31,8 @@ class WordSpaceApplication : Application() {
             override fun onActivityResumed(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {
-                // 会话/设置变更的异步保存通常已排队；这里再同步落盘最新内存态。
+                // 强制 flush：saveNow 把最新内存快照提交到单线程 wordspace-io 队列
+                // 并带超时等待完成（与评级合并写串行，不会并发写同一文件，SPEC 10.8/16.2）。
                 StudyController.shared.flushToDisk()
             }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
