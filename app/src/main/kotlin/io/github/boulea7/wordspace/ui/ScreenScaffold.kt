@@ -1,6 +1,7 @@
 package io.github.boulea7.wordspace.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
@@ -157,18 +157,28 @@ fun SubRouteHeader(
     }
 }
 
-/** 页面内分组卡片容器（扁平柔白实底，统一圆角/内边距；不叠渐变玻璃）。 */
+/**
+ * 页面内分组卡片容器（glass v1 内卡材质：72% 暖奶白 + 1dp 暖灰发丝边，
+ * 统一圆角/内边距；不叠渐变玻璃与反光环——反光环只属于 [wsGlassSurface] 承载面）。
+ * [opaque] 为「减少透明度」降级：实底暖纸 + 略强发丝边。
+ */
 @Composable
 fun WsPanel(
     modifier: Modifier = Modifier,
     opaque: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(if (opaque) Color(0xFFFFFFFF) else WordSpaceTokens.GlassSurface)
+            .clip(shape)
+            .background(if (opaque) WordSpaceTokens.OpaquePanel else WordSpaceTokens.GlassSurface)
+            .border(
+                width = 1.dp,
+                color = if (opaque) WordSpaceTokens.RimHairline else WordSpaceTokens.Hairline,
+                shape = shape,
+            )
             .padding(WordSpaceTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
         content = content,

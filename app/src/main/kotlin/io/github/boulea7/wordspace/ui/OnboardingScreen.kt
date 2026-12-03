@@ -96,7 +96,14 @@ private fun StepDots(current: Int, copy: io.github.boulea7.wordspace.i18n.WordSp
                     modifier = Modifier
                         .size(14.dp)
                         .clip(CircleShape)
-                        .background(if (index <= current) WordSpaceTokens.AccentSurface else WordSpaceTokens.ChartTrack),
+                        // glass v1 步骤语言：已完成 = 暖墨实点，当前 = 陶土强调点，未到 = 暖灰发丝。
+                        .background(
+                            when {
+                                index < current -> WordSpaceTokens.AccentSurface
+                                index == current -> WordSpaceTokens.Clay
+                                else -> WordSpaceTokens.HairlineStrong
+                            },
+                        ),
                 )
                 if (index == current) {
                     Text(
@@ -170,18 +177,18 @@ private fun DeckStep(
                         color = WordSpaceTokens.TextPrimary,
                     )
                     if (selected) {
-                        // SPEC 6 屏 1：Accent 实心圆底 + AccentInk 对勾的填充徽标。
+                        // SPEC 6 屏 1：陶土实心圆底（glass v1 关键状态强调）+ ClayInk 对勾徽标。
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
-                                .background(WordSpaceTokens.AccentSurface),
+                                .background(WordSpaceTokens.Clay),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = PicoIcons.Outlined.Check,
                                 contentDescription = null,
-                                tint = WordSpaceTokens.AccentInk,
+                                tint = WordSpaceTokens.ClayInk,
                                 modifier = Modifier.size(20.dp),
                             )
                         }

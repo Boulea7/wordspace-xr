@@ -946,10 +946,13 @@ EF_min = 1.3
 | 主窗口建议最小尺寸 | 960 × 600 dp（布局在更小宽度降级为 2×2 评级网格） | 保证四按钮与卡片可读 |
 | 第二统计窗默认尺寸 | 520 × 720 dp（Planar 竖版） | 看板内容密度 |
 | 学习主卡 | 760 × 470 dp（宽×高），最小高 420；窄窗 `fillMaxWidth−48` | 正前方 1.5–2m 视距下主词约占视野舒适比例 |
-| 卡片圆角 | 32 dp（`RadiusWindow`） | 同心圆角体系 |
-| 内卡/列表行/面板 | 22 dp（`RadiusPanel`） | 模板 Token |
-| 按钮/输入控件圆角 | 16 dp（`RadiusControl`） | 模板 Token |
+| 卡片圆角 | 32 dp（`RadiusWindow`） | 同心圆角体系（glass v1 `--r-window`） |
+| 内卡/分组面板 | 24 dp（`RadiusPanel`） | glass v1 `--r-panel`（旧模板值 22 已对齐 v1） |
+| 列表行 | 18 dp（`RadiusRow`） | glass v1 `--r-row` |
+| 按钮/输入控件圆角 | 16 dp（`RadiusControl`） | 模板 Token / v1 `--r-control` |
+| 图标钮/小磁贴 | 14 dp（`RadiusIcon`） | glass v1 `--r-icon` |
 | 胶囊/Ornament/芯片 | 999 dp（`RadiusPill`） | 模板 Token |
+| 反光边宽度 | 1.5 dp（`RimWidth` + `EdgeLight` 渐变画笔） | glass v1 `--rim-width` |
 | 窗口内边距 | 24 dp（`WindowPadding`） | 模板 Token |
 | 卡片内边距 | 20 dp（`CardPadding`） | 模板 Token |
 | 控件间距 | 16 dp（`GapMin`） | HIG 16pt margin |
@@ -977,46 +980,65 @@ EF_min = 1.3
 
 大字号档通过覆盖 `LocalDensity` 的 `fontScale = 1.0 / 1.15 / 1.3` 实现（所有 sp 等比放大），布局用 `weight`/滚动/换行适配，禁止固定高度裁切文字。
 
-### 13.3 颜色（沿用并扩展 `SpatialTokens`，浅色暖白体系）
+### 13.3 颜色（白瓷液态玻璃 v1 暖纸色板，落地 `pico-design-lab/glass/v1/tokens.css`）
+
+唯一令牌源是 `app/src/main/kotlin/io/github/boulea7/wordspace/tokens/WordSpaceTokens.kt`
+（对象 `WordSpaceTokens` + `wsGlassSurface()`）；历史屏幕成员名（`TextPrimary`、
+`AccentSurface`、`GlassSurface` 等）全部保留，取值整体切换到 glass/v1，屏幕结构不改。
 
 ```kotlin
-// 已有（模板，直接复用）
-val GlassWindow   = Color(0xF4FEFEFD)  // 主窗口玻璃面（约 96% 暖白）
-val GlassSurface  = Color(0xFFF1F2EF)  // 次级柔白底板
-val GlassElevated = Color(0xF3FCFCFB)  // 学习卡/ elevated 面
-val GlassPill     = Color(0xB5E8EEEB)  // 底部胶囊
-val TextPrimary   = Color(0xFF252928)  // 近黑暖墨（非纯黑）
-val TextSecondary = Color(0xFF4D5551)
-val TextMuted     = Color(0xFF58635D)
-val AccentSurface = Color(0xFF303C37)  // 深松墨：主 CTA / 良好按钮
-val AccentInk     = Color(0xFFF9FAF8)
-val OkSurface     = Color(0xFFE2EEE5)  // 简单
-val OkInk         = Color(0xFF325740)
-val DangerSurface = Color(0xFFF3E6E2)  // 重来
-val DangerInk     = Color(0xFF96392F)
+// 纸面色板（暖奶油，不用纯白压彩色透视）
+val Paper0 = Color(0xFFF4F1EA)          // 页面兜底纸色
+val Paper1 = Color(0xFFFAF8F3)          // 最浅奶白（实底卡片）
+val Paper2 = Color(0xFFFFFDF8)          // 最高亮纸面（模态/阅读面实底）
+val Ink1   = Color(0xFF23201A)          // 主文字 / 主 CTA 深面：暖近黑
+val Ink2   = Color(0xFF4C463C)          // 次文字
+val Ink3   = Color(0xFF6B6354)          // 弱文字（86% 奶白玻璃压最暗房间底 ≥5.5:1）
+val Ink4   = Color(0xFF746B5A)          // 占位符（≥4.5:1）
+val InkOnDark = Color(0xFFFBF7EF)        // 深底上的奶白文字（主按钮恒定，不随强调反转）
 
-// 新增（困难等级 + 图表中性色）
-val WarnSurface   = Color(0xFFF7ECD8)  // 困难
-val WarnInk       = Color(0xFF7A4E0D)
-val ChartTrack    = Color(0xFFE7EAE6)  // 柱状轨道/进度槽
-val ChartFill     = Color(0xFF303C37)  // 图表主色（AccentSurface）
-val RimHairline   = Color(0x1A0F172A)  // 仅实底/高对比降级用极浅发丝边（约 10% 墨）
+// 单一陶土强调（只用于当前阶段点 / 选中徽标 / 聚焦边等关键状态）
+val Clay = Color(0xFFC05F3C); val ClayStrong = Color(0xFFA84E2E)
+val ClaySoft = Color(0x1FC05F3C); val ClayInk = Color(0xFFFFF8F2)
+
+// 玻璃四层材质（ARGB 由 CSS rgba 1:1 转换）
+val GlassWindow       = Color(0xDBFCFAF5) // 主阅读窗 rgba(252,250,245,.86)
+val GlassElevated     = Color(0xF0FDFBF7) // 学习卡/对话框/详情 = GlassWindowStrong .94
+val GlassSurface      = Color(0xB8FFFDF8) // WsPanel/行卡/次级钮 = GlassCard .72
+val GlassPill         = Color(0x9EFAF7F0) // 底部 Augment 胶囊/铬件 rgba(250,247,240,.62)
+val GlassScrim        = Color(0x423A3226) // 模态暖黑遮罩 rgba(58,50,38,.26)
+val Hairline          = Color(0x245E5240) // 暖灰发丝线 rgba(94,82,64,.14)
+val HairlineStrong    = Color(0x385E5240) // .22；RimHairline 取此值供实底降级
+val ChartTrack        = Color(0xFFE6E1D8) // v1 track 复合到暖纸面的不透明暖灰
+val ChartFill         = Ink1              // 进度/图表主色（暖墨）
+
+// 语义四档（评级按钮 / Badge / 统计分布）
+val AccentSurface = Ink1;  val AccentInk = InkOnDark   // 良好 / 每屏唯一主 CTA：暖近黑 + 奶白（15.2:1）
+val OkSurface   = Color(0xFFE7EDE1); val OkInk   = Color(0xFF336349) // 简单：桉绿柔底 + 深绿字
+val WarnSurface = Color(0xFFF7ECD8); val WarnInk = Color(0xFF7A4E0D)  // 困难：暖琥珀柔底 + 加深琥珀字
+val DangerSurface = Color(0xFFF7E5E0); val DangerInk = Color(0xFF96392F) // 重来：陶粉柔底 + 砖红字
 ```
 
-对比度验收（对白/玻璃面，WCAG 正文 4.5:1）：`TextPrimary` on `GlassWindow` ≈ 15:1；`TextSecondary` ≈ 7.2:1；`TextMuted` on 柔白 ≈ 6.2:1；`DangerInk` on `DangerSurface` ≈ 5.8:1；`WarnInk` on `WarnSurface` ≈ 6.1:1；`OkInk` on `OkSurface` ≈ 6.7:1；`AccentInk` on `AccentSurface` ≈ 10.9:1。自动化对比度脚本纳入 CI/验收；任何新增文字色必须 ≥4.5:1（大字号 19sp SemiBold 可按大文本 3:1，但本应用统一按 4.5 设计）。
+对比度验收（glass/v1 token 核算 + 本应用柔底复合）：`AccentInk` on `AccentSurface` ≈ 15.2:1；
+`TextPrimary` on `GlassWindow` ≈ 15:1；`TextSecondary`（#4C463C）≈ 7.5:1；`TextMuted`（#6B6354）
+在 86% 奶白玻璃混合面上 ≥5.5:1；`OkInk` on `OkSurface` ≈ 5.7:1；`DangerInk` on `DangerSurface` ≈ 5.9:1；
+`WarnInk` on `WarnSurface` ≈ 6.0:1。任何新增文字色必须 ≥4.5:1（大字号 19sp SemiBold 可按大文本
+3:1，但本应用统一按 4.5 设计）。陶土 `Clay` 上的图标按非文本对比 ≥3:1（实测 4.04:1）。
 
 等级配色不仅靠颜色：四个按钮都有文字标签 + 间隔文案 + 快捷键数字；统计分布条每段带文字计数。
 
 ### 13.4 白色液体玻璃与「无黑边」实现
 
-- 窗口层优先使用 PICO 系统 Cloud Crystal 材质（Manifest `materialbackground=1`）；应用内面板统一用模板的 `Modifier.spatialGlassSurface(shape, fill, opaque)`：`shadow(2dp)` 浅投影 → `clip` → 半透明白底 → `FaceLight` 左上柔光渐变 → **1dp `EdgeLight` 渐变反光边**（白 → 82% 白 → 10% 白 → 透明 → 8EF8FFFD 回光）。这就是本项目的「WhiteGlass」落地：不使用高成本 backdrop shader / SVG 折射（空间合成路径兼容性与功耗风险，见 avp 报告路径 C），玻璃感由半透明白、渐变光学边、非对称高光与浅投影表达。
+- 窗口层优先使用 PICO 系统 Cloud Crystal 材质（Manifest `materialbackground=1`）；应用内面板统一用 `WordSpaceTokens.wsGlassSurface(shape, fill, opaque)`（glass/v1 配方）：暖调三层阴影的 Compose 映射（`shadow(8dp, …, ambient/spot = 0x4D423626)` 暖棕 tint）→ `clip` → 半透暖奶白填充（主窗 `GlassWindow` 86% / 强面 `GlassElevated` 94%）→ `FaceLight` 左上柔光箱 + 右下暖反弹渐变 → **1.5dp `EdgeLight` v1 反光渐变边**（停止序列 98% 白 → 72% → 18% → 5% 中段近透明 → 30% → 82% 暖白收光，138° 语义）。这就是本项目的「白瓷液态玻璃 v1」落地：不使用高成本 backdrop shader / SVG 折射（空间合成路径兼容性与功耗风险，见 avp 报告路径 C），玻璃感由暖调半透明、渐变光学边、非对称高光与暖投影表达；真实模糊/折射由 PICO 窗口系统材质承担，Compose 令牌只编码填充/光边/阴影。
+- 页面内分组卡片 `WsPanel` / `wsFlatCard` 不叠反光环，使用内卡 tier `GlassSurface`（72% 暖奶白）+ 1dp `Hairline`（`rgba(94,82,64,.14)` 暖灰发丝线），与承载面形成亮度/材质差。
 - 铁律：
-  1. 全工程禁止 `Color.Black`、`#000000`、`#111111`、`#1F2937` 等实色深描边用于边框（Lint/grep 门禁，无障碍高对比模式除外且只能用 `RimHairline` 级别）；
-  2. 一个视图层级只有一层玻璃承载面，内部卡片用更高不透明度白/亮度差区分，不叠第二层玻璃（no glass-on-glass）；
-  3. 单一光源左上 135°：所有高光、投影方向一致；
-  4. 大面积底板用柔白 `#F1F2EF/#F7F9FC` 而非全屏峰值 `#FFFFFF`，最高亮白只用于卡片面与高光；
-  5. 不使用 AI 风紫蓝渐变背景、不使用 emoji 作为功能图标；图标统一用 PICO `PicoIcons` 或自绘 24dp 线性矢量（描边 1.8–2dp、圆角端点）。
-- `reduceTransparency=true`（设置「减少透明度」）时所有 `spatialGlassSurface(opaque=true)`：面填充实色（窗口 `#FFFFFF`/`GlassSurface`），边框退为 `RimHairline` 1dp 极浅冷灰发丝边；选择持久化到 JSON Settings。
+  1. 全工程禁止 `Color.Black`、`#000000`、`#111111`、`#1F2937` 等实色深描边用于边框（Lint/grep 门禁，无障碍高对比模式除外且只能用 `RimHairline` 级别暖发丝）；
+  2. 一个视图层级只有一层玻璃承载面（`wsGlassSurface`），内部卡片用更高不透明度白/亮度差 + 发丝线区分，不叠第二层反光玻璃（no glass-on-glass）；
+  3. 单一光源左上 138°：所有高光、反光边、投影方向一致（阴影 tint 统一暖棕 `#423626` 系）；
+  4. 大面积底板用暖纸 `#F4F1EA/#FAF8F3` 而非全屏峰值 `#FFFFFF`，最高亮纸白 `#FFFDF8` 只用于强阅读面/实底卡片与高光；
+  5. 不使用 AI 风紫蓝渐变背景、不使用 emoji 作为功能图标；图标统一用 PICO `PicoIcons` 或自绘 24dp 线性矢量（描边 1.8–2dp、圆角端点，描边色取 `TextPrimary` 令牌）。
+- 强调色纪律：陶土 `Clay #C05F3C` 是唯一品牌强调，只出现在 Onboarding 当前步骤点/选中词库对勾徽标、TextField 聚焦边与光标等关键状态；主 CTA 与评级「良好」保持暖近黑 `Ink1 #23201A` + 奶白文字（对应 v1 `.gk-btn--primary`），不把所有主按钮改成陶土。
+- `reduceTransparency=true`（设置「减少透明度」）时所有 `wsGlassSurface(opaque=true)`：面填充实色（填充 RGB 不透明化，得到 `#FCFAF5/#FDFBF7/#FAF7F0` 同系暖纸实底；`WsPanel` 用 `OpaquePanel #FFFDF8`），边框退为 `RimHairline`（`rgba(94,82,64,.22)` 1dp 暖灰发丝边）；选择持久化到 JSON Settings。
 
 ### 13.5 间距令牌
 

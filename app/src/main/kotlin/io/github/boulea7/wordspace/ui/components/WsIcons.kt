@@ -1,18 +1,19 @@
 package io.github.boulea7.wordspace.ui.components
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 
 /**
  * WordSpace 自绘线性图标（SPEC 13.4 铁律 5：PICO 图标集没有 globe / Close(X)，
  * 按规范自绘 24dp 线性矢量，描边 1.8–2dp、圆角端点）。
  *
- * 描边使用暖墨 [Color]；调用方通过 `Icon(tint = …)` 着色（与 PICO 图标同一用法）。
+ * 描边使用 v1 暖墨令牌 [WordSpaceTokens.TextPrimary]；调用方通过 `Icon(tint = …)`
+ * 着色（与 PICO 图标同一用法，tint 会覆盖矢量描边色）。
  */
 object WsIcons {
 
@@ -26,7 +27,7 @@ object WsIcons {
             viewportHeight = 24f,
         ).path(
             fill = null,
-            stroke = SolidColor(Color(0xFF252928)),
+            stroke = SolidColor(WordSpaceTokens.TextPrimary),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
@@ -57,7 +58,7 @@ object WsIcons {
             viewportHeight = 24f,
         ).path(
             fill = null,
-            stroke = SolidColor(Color(0xFF252928)),
+            stroke = SolidColor(WordSpaceTokens.TextPrimary),
             strokeLineWidth = 2f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,

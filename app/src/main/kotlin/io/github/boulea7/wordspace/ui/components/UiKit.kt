@@ -64,12 +64,12 @@ fun wsSwitchColors() = SwitchDefaults.switchColors(
     uncheckedThumbColor = WordSpaceTokens.AccentInk,
 )
 
-/** 品牌化 PICO TextField 配色：暖墨文字 / 透明底 / 深松墨聚焦边与光标 / 暖灰占位 / 语义错误色。 */
+/** 品牌化 PICO TextField 配色：暖墨文字 / 透明底 / 陶土聚焦边与光标（glass v1 焦点环）/ 暖灰占位 / 语义错误色。 */
 @Composable
 fun wsTextFieldColors() = TextFieldDefaults.textFieldColors(
     textColor = WordSpaceTokens.TextPrimary,
     backgroundColor = Color.Transparent,
-    focusedColor = WordSpaceTokens.AccentSurface,
+    focusedColor = WordSpaceTokens.Clay,
     placeholderColor = WordSpaceTokens.TextMuted,
     errorColor = WordSpaceTokens.DangerInk,
 )
@@ -203,7 +203,7 @@ fun Modifier.wsFlatCard(
     opaque: Boolean = false,
 ): Modifier = this
     .clip(shape)
-    .background(if (opaque) Color(0xFFFFFFFF) else WordSpaceTokens.GlassSurface)
+    .background(if (opaque) WordSpaceTokens.OpaquePanel else WordSpaceTokens.GlassSurface)
 
 @Composable
 fun Badge(text: String, tone: WsTone = WsTone.OK, modifier: Modifier = Modifier) {
@@ -462,7 +462,7 @@ fun ConfirmOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x40252928))
+            .background(WordSpaceTokens.GlassScrim)
             // 模态屏障：消费遮罩区域的全部指针事件，防止命中穿透到下层 StudyScreen / TabBar /
             // Augment 语言钮；点击遮罩等价于取消（与返回键优先关框一致）。
             .clickable(
@@ -541,7 +541,7 @@ fun UnsupportedVersionOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x40252928))
+            .background(WordSpaceTokens.GlassScrim)
             // 拦截遮罩区域的触摸，保证对话框模态（底层是只读空态，不应被操作）。
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
