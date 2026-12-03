@@ -1,0 +1,115 @@
+# =============================================================================
+# 空间单词卡 WordSpace — PICO Vibe Lab / PICO Space Program 提交清单
+# -----------------------------------------------------------------------------
+# 本文件同时是官方 @picoxr/pico-release-cli-cn 的清单与网页表单的填写底稿。
+# 规则依据：vibelab-starter 参考仓的 docs/VIBELAB_RULES.md 与
+# tools/vibelab_rules.json（证据基准 2026-12-04）。提交前自检（在本仓根运行，
+# 路径替换为你本机的 vibelab-starter 检出位置）：
+#   python3 -I <vibelab-starter>/tools/vibelab_check.py <wordspace-xr>
+# 当前自检结果：PASS（25 PASS · 1 WARN · 0 FAIL）；唯一 WARN 为根目录
+# local.properties 仅本机存在且已被 .gitignore 忽略，属预期。
+# 注意：本仓为公开仓 https://github.com/Boulea7/wordspace-xr ；清单撰写时
+# 本地尚未配置 remote / 尚未 push（按任务约束不执行 push）。正式提交前：
+#   1. 在 GitHub 创建公开仓 Boulea7/wordspace-xr 并 git remote add origin ...
+#   2. git push -u origin main
+#   3. git rev-parse HEAD 取 40 位 SHA，填入下方 build.commit_sha（或网页表单），
+#      并确认远端 HEAD 与之一致；每次更新需新 Commit 并重新提交审核。
+# 网页表单标签路线可在唯一字典大类「教育学习」之外另加每个 <=10 字符的自定义
+# 标签，例如：背单词、四六级、考研、雅思、离线、开源（总数 <=10）。
+# =============================================================================
+
+app:
+  # pico-release-cli add 创建云端草稿后回写数字 App ID；首次提交留 null。
+  id: null
+  name: "空间单词卡"                 # 1-50 字符；品牌名 + 品类
+  slogan: "在空间里把单词真正记住：2100 张离线 ECDICT 词卡、SM-2 间隔复习、系统 TTS 发音与实时统计双窗口。"
+  # 1-1000 字符；Markdown 仅允许 H1-H3、加粗、有序/无序列表、超链接、代码块。
+  # 首行为团队既定的 Space Program 参赛前缀（位置提交前按当期赛事表单/FAQ 复核）。
+  description: |
+    【PICO Space Program 参赛作品】
+    空间单词卡（WordSpace）是面向 PICO Space Pro 的开源空间背词应用，以完整学习闭环替代节奏小游戏：内置 2100 张离线词卡，配合 SM-2 间隔重复、双面空间卡、系统离线 TTS 与实时统计双窗口。
+
+    - **2100 张真实词卡**：由开源词典 ECDICT（MIT）派生，含 CET-4 核心 1000、CET-6 核心 800、日常高频 300；卡面含单词、IPA 音标、词性与中文释义，可播放系统 TTS。内置词库无例句；导入带例句列的 CSV/TSV/Anki 词表后才显示中英例句。
+    - **科学复习**：精确实现 SM-2 公式与 Anki 式学习步，翻面后四评级（重来/困难/良好/简单）并实时显示间隔预览；两次「重来」自动入错词本，连续三次通过自动移出。
+    - **空间双窗口**：760×470dp 白色玻璃双面卡绕轴翻面；另有容器 id 为 wordspace_stats_board 的 520×720 实时看板，评级后数字、分布与近 7 天柱即时同步。
+    - **自由导入**：支持 CSV/TSV/分号/竖线与 Anki 纯文本，UTF-8/GBK 编码与分隔符自动检测，预览前 10 行并统计行数、无效与重复。
+    - **双语与无障碍**：简体中文/English 即时切换；三档字号、减少透明度、减少动效，可点元素 ≥60dp 热区并带内容描述；手柄、凝视加捏合、物理键盘均可操作。
+    - **零权限零收集**：Manifest 不声明任何权限，合并 APK 无 INTERNET；无网络请求、统计 SDK 或登录；数据仅存应用私有目录，原子写入带 .bak，可一键清空。
+
+    代码以 Apache-2.0 开源，词库遵循 ECDICT MIT 许可。详见 [GitHub 仓库](https://github.com/Boulea7/wordspace-xr) 与 [隐私政策](https://github.com/Boulea7/wordspace-xr/blob/main/PRIVACY.md)。
+  # CLI yaml 路线：去重后必须恰好 1 个官方 11 预设键；教育类单数键 ..._education。
+  tags:
+    - vibelab_server_vibe_app_tag_education
+  category: application          # application | game（小写；网页表单选「应用」）
+  icon: store/icon-1024.jpg       # 1024x1024 JPG <=4 MiB（tools/make_store_assets.py 生成）
+  landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填）
+  # 下列 detail-1..6 为同管线生成的 2560x1440 品牌功能图（设计渲染，非真机截图）。
+  # 正式提交/赛事评审前，应按 shotlist 用 PICO Space Pro 真机录屏/截图替换或增补
+  # 为真实详情图（钩子帧→核心三步→双窗口同步→导入预览→统计/设置→美术）。
+  detail_images:
+    - store/detail-1.jpg
+    - store/detail-2.jpg
+    - store/detail-3.jpg
+    - store/detail-4.jpg
+    - store/detail-5.jpg
+    - store/detail-6.jpg
+  videos: []                      # 选填；真机录屏素材就绪后可加 <=3 个 MP4
+
+version:
+  name: "1.0"                     # 与 app/build.gradle.kts versionName 一致
+  notes: |
+    空间单词卡 1.0 首个公开版本（PICO Space Program 参赛版）：
+    - 内置 3 个由 ECDICT（MIT）派生的词库共 2100 张卡：CET-4 核心 1000、CET-6 核心 800、日常高频 300，首启选词后即可开始学习；
+    - 完整 SM-2 间隔重复与 Anki 式 1 分钟/10 分钟学习步、毕业间隔与每日新词/复习限额，四评级带实时间隔预览与撤销；
+    - 760×470dp 白瓷液态玻璃双面卡：单词、IPA、词性、中文释义与系统离线 TTS，支持 Space/Enter 翻面、1-4 评级、R 重播、Esc 返回；
+    - 错词本自动收录/移出与到期练习；统计页含连续天数、保持率、评级分布、近 7/30 天柱状、7 天到期预测与 18 周日历；
+    - CSV/TSV/分号/竖线与 Anki 纯文本导入向导：编码与分隔符检测、前 10 行预览、重复计数与原子建库；
+    - wordspace_stats_board 独立 520×720 实时看板窗口，与主窗口共享状态；
+    - 简体中文/English 全量键表切换，大字号、减少透明度、减少动效与 60dp 热区；
+    - 零权限、无网络、无账号、无收集；数据原子落盘加 .bak，可一键清空；Apache-2.0 开源。
+  # contact_email 不填写：联系方式走 GitHub Issues（公开仓），不写入真实邮箱。
+  review_notes: |
+    审核员测试路径（PICO Space Pro；手柄射线/扳机或凝视+捏合，亦可接蓝牙键盘）：
+    1) 首启引导选择「CET-4 核心词」、每日新词量 20，进入第一张卡；
+    2) 学习页查看单词/音标/词性/中文释义，点喇叭或按 R 听系统 TTS；按 Space/Enter 或点卡片翻面，依次试「重来/困难/良好/简单」，观察按钮上的间隔预览与下一张卡；把一张卡评两次「重来」后到「错词本」确认收录；
+    3) 切到「统计」页核对连续天数与评级分布，点「在独立窗口打开看板」，确认 wordspace_stats_board 第二窗口与主窗口数字同步；用窗内关闭按钮与系统标题栏各关闭一次再打开，确认按钮状态恢复；
+    4) 到「词库」或设置页点导入，选择一个 CSV/TSV（表头 word,phonetic,pos,meaning,example）或 Anki txt，查看前 10 行预览与检测计数，命名后新建词库并学习；
+    5) 设置中切换 English 再切回，切换三档字号、减少透明度、减少动效，确认界面与热区正常；
+    6) 设置-数据与隐私-「清空全部数据」，重启应用确认回到首启引导。应用不申请权限、无需联网与账号。
+
+build:
+  repo_url: https://github.com/Boulea7/wordspace-xr
+  repo_visibility: public
+  # commit_sha 待 push 后用 `git rev-parse HEAD` 填 40 位 SHA；省略时 CLI 取本地 HEAD。
+  # commit_sha: "0000000000000000000000000000000000000000"
+  tech_stack: android_spatial      # android_spatial | unity | ue | godot
+  ai_tool: "Claude Code"           # 预设值；本作品全程使用 Claude Code 生产
+  # 真实生产链路：Claude Haiku 承担大规模扇出与常规任务，Claude Opus 5.5 用于关键
+  # 设计/审查/构建步骤，经 Claude Code 多代理工作流完成；字段面向用户展示，如实填写。
+  ai_model: "Claude Haiku 与 Claude Opus 5.5 混合（Claude Code 多代理生产链路）"
+  # 仅声明已实现且有降级通道的手柄交互；注视+捏合与眼动/手势待 Space Pro 真机
+  # 验证注视+捏合后再勾选 eye_tracking/hand_tracking，不虚标。
+  features:
+    - controller_support
+  teammates: []                    # 单人开发；网页表单如需可加 <=10 字符成员名
+
+  # ---- 以下为团队 CI/校验器扩展，官方 CLI 会忽略 ----
+  working_dir: "."                 # 仓库根即 Gradle 工程根（单 Application module）
+  command: "./gradlew assembleRelease"
+  apk_path: "app/build/outputs/apk/release/app-release-unsigned.apk"
+  abi:
+    - "arm64-v8a"
+  min_sdk: 35                      # 与 app/build.gradle.kts 一致（PICO Space Pro / Android 16）
+  compile_sdk: 35
+  target_sdk: 35
+  page_size_kb: 16                 # useLegacyPackaging=false；release APK 已过 zipalign -P 16 与 ELF 校验
+
+spatial:
+  sdk: "com.pico.spatial:bom:6.3.4"
+  icon_spec: "PXRC-Package-R1001"
+  experimental_api: true           # Manifest 已声明 pico.spatial.use_experimental_api=1
+  containers:
+    - id: "MainPlanarWindow"       # AndroidManifest 中 LaunchActivity 的 windowcontainer.id（1120x680dp planar）
+      form: "planar"
+    - id: "wordspace_stats_board"  # AppContainer.STATS_BOARD_WINDOW_ID；StatsBoardWindow 520x720dp planar
+      form: "planar"
