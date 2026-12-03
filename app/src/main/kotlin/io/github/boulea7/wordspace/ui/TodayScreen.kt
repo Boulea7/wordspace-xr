@@ -3,7 +3,9 @@ package io.github.boulea7.wordspace.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -146,8 +148,12 @@ fun TodayScreen(
         }
 
         // 三类计数
+        // IntrinsicSize.Min + CountTile.fillMaxHeight：第三砖带红色「到期 n」hint 时
+        // 三砖仍等高、底边对齐（否则 wrap 内容的第三砖高出约 26dp，节奏错位）。
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
         ) {
             CountTile(
@@ -297,6 +303,7 @@ fun TodayScreen(
 private fun CountTile(value: Int, label: String, modifier: Modifier = Modifier, hint: String? = null) {
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
             .background(WordSpaceTokens.GlassSurface)
             .padding(WordSpaceTokens.CardPadding),

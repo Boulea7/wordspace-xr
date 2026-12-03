@@ -64,12 +64,15 @@ the tests assert the exact IHDR size.
 
 | File | Size (px) | Screen |
 | --- | --- | --- |
-| `screens/real-today-zh.png` | 2240×1360 | Today page, Chinese (framed 36dp into the scroll column so the 88dp primary CTA keeps its full rounded corners): pinned `今日` header with stats/language icon buttons; the 7-day streak panel (`连续学习 7 天`, active decks CET-4/CET-6/日常高频 300, progress bar, caps `新词 12/20 · 复习 34/200`, big `7`); the three count tiles (49 到期复习 / 8 今日新词 / 3 错词 with red `到期 3`); the full-width `继续学习（剩余 57 张）` CTA; and the bottom status capsule `准备就绪` / `English` |
-| `screens/real-today-en.png` | 2240×1360 | Same Today page in English at the same scroll seam: pinned `Today` header; `7-day streak` panel (`Active deck · CET-4 Core, CET-6 Core, Daily High-Frequency 300`, `New 12/20 · Reviews 34/200`); tiles `Due reviews 49` / `New words 8` / `Mistakes 3` (`3 due`); the `Resume (57 cards left)` CTA with the `About 20 min` estimate; capsule `Ready` / `中文` |
-| `screens/real-decks-zh.png` | 2240×1360 | Decks/library page scrolled 75dp to show all three bundled decks (CET-4 核心词 1000, CET-6 核心词 800, 日常高频 300 词) with real `已学 x/total · 到期 n` progress (18/1000·18, 2/800·2, 38/300·29), the black `学习中` active badge and brand-colored switches; bottom capsule `准备就绪` / `English` |
-| `screens/real-study-card-front-zh.png` | 2240×1360 | Study session card front: the real CET-4 seed card `cet4-core:0001` (`state`, `/steit/`, `CET-4 核心词` chip, speaker button, `注视卡片出现高亮，捏合翻面` hint), top progress `0 / 20` with the back/info/stats/language/`结束` bar and the `显示答案` primary CTA |
-| `screens/real-study-card-back-zh.png` | 2240×1360 | Same card flipped to the answer (`state /steit/`, `n.`, `州；状态；情形`) with the four grade buttons in their settled enabled brand colors (重来 red surface / 困难 amber / 良好 near-black primary / 简单 green) and real interval previews (`<1分钟`, `<1分钟`, `10分钟`, `4天`) plus key badges `1`–`4` |
-| `screens/real-stats-board-zh.png` | 1040×1440 | The second 520×720dp live stats board (chart column framed 56dp): title `实时学习看板`, date `12月4日`; numbers 今日已评 15 / 今日新词 20 / 剩余可学 7; the 本轮评级 panel with progress `5 / 16`, the four-grade distribution bar and counts (重来 1 / 困难 1 / 良好 2 / 简单 1); `连续天数 7`; and the complete rounded 7-day rating bar chart with weekday labels 六日一二三四五; `关闭统计窗` button |
+| `screens/real-today-zh.png` | 2240×1360 | Today page, Chinese (36dp seam chosen for the taller CJK line metrics: the 88dp primary CTA keeps its full rounded corners and the `预计约 57 分钟` estimate stays clipped below the 428dp scroll viewport, so the frame ends on the CTA): pinned `今日` header with stats/language icon buttons; the 7-day streak panel (`连续学习 7 天`, active decks CET-4/CET-6/日常高频 300, progress bar, caps `新词 12/20 · 复习 34/200`, big `7`); three equal-height count tiles (49 到期复习 / 8 今日新词 / 3 错词 with red `到期 3`); the full-width `继续学习（剩余 57 张）` CTA; bottom status capsule `准备就绪` with the ghost globe + `English` language action |
+| `screens/real-today-en.png` | 2240×1360 | Same Today page in English at a 20dp seam (the English column sits ~27.5dp higher above the CTA than Chinese at the same offset; the per-locale seam compensates so both paired frames share the same editing boundary — full `Resume (57 cards left)` CTA as the last visible element and the `About 20 min` estimate clipped in both languages): pinned `Today` header; `7-day streak` panel (`Active deck · CET-4 Core, CET-6 Core, Daily High-Frequency 300`, `New 12/20 · Reviews 34/200`); equal-height tiles `Due reviews 49` / `New words 8` / `Mistakes 3` (`3 due`); capsule `Ready` with ghost globe + `中文` |
+| `screens/real-decks-zh.png` | 2240×1360 | Decks/library page at the 75dp bottom seam (the content overflows the 428dp viewport by ~75dp, so this seam brings all three bundled decks into frame): CET-4 核心词 1000, CET-6 核心词 800, 日常高频 300 词 with real `已学 x/total · 到期 n` progress (18/1000·18, 2/800·2, 38/300·29), the Clay terracotta `学习中` active badge (WsTone.ACCENT, ClayStrong surface + ClayInk text, 5.3:1) and brand-colored switches; bottom capsule `准备就绪` / ghost `English` |
+| `screens/real-decks-top-zh.png` | 2240×1360 | Decks/library page at the 0dp top seam: the primary full-width `导入词表` (Import list) CTA with FolderPlus icon plus the `支持 CSV、TSV、Anki 纯文本；自动识别编码与分隔符` hint, the `内置词库` section title, the CET-4 row with the Clay `学习中` badge and the CET-6 row complete (the third row only peeks). This frame carries the import entry point that the 75dp all-rows frame scrolls past; the two decks frames divide the top-action and full-list stories |
+| `screens/real-study-card-front-zh.png` | 2240×1360 | Study session card front (the 760dp-max white glass card via the corrected widthIn/fillMaxWidth modifier order): the real CET-4 seed card `cet4-core:0001` (`state`, `/steit/`, `CET-4 核心词` chip, speaker button, `注视卡片出现高亮，捏合翻面` hint) with vertically centered content; top progress `0 / 20` with the disabled Undo (visible Ink3 glyph on its glass tile), outlined Info, stats/language/`结束` bar and the `显示答案` primary CTA |
+| `screens/real-study-card-back-zh.png` | 2240×1360 | Same card flipped to the answer (`state /steit/`, `n.`, `州；状态；情形`) with the short content vertically centered like the front; the four grade buttons in their settled enabled brand colors (重来 red surface / 困难 amber / 良好 near-black primary / 简单 green) and real interval previews (`<1分钟`, `<1分钟`, `10分钟`, `4天`) plus key badges `1`–`4`; top bar uses the outlined Info icon matching Undo/Computer/Globe line icons |
+| `screens/real-stats-board-zh.png` | 1040×1440 | The second 520×720dp live stats board (chart column framed 56dp): title `实时学习看板`, date `12月4日`; numbers 今日已评 15 / 今日新词 20 / 剩余可学 7; the 本轮评级 panel with progress `5 / 16`, the four-grade distribution bar (1:1:2:1 proportional segments) and the legend columns using the same proportional weights and 2dp gaps so each number/label column center coincides with its segment center (重来 1 / 困难 1 / 良好 2 / 简单 1); `连续天数 7`; and the complete rounded 7-day rating bar chart with weekday labels 六日一二三四五; `关闭统计窗` button |
+
+> **Frame scope.** These PNGs render the exact inner Compose content trees of the Spatial windows at the fixed panel sizes above. The native leading 5-item `TabBar` (今日/词库/错词/统计/设置) and the Spatial `Augment` host that positions the bottom capsule are provided by the PICO Spatial host and are not part of the JVM tree; the Today/Decks frames do render the extracted `StatusCapsuleContent` as a bottom overlay. The two study frames omit the capsule because the production capsule hides its language action during a session (the status capsule itself remains hosted). Store submission notes should describe these as inner content frames of the real headset UI.
 
 The sample state is built by `StoreScreenFixtures` from the shipped
 `app/src/main/assets/decks/index.json` + `cet4-core.tsv` / `cet6-core.tsv` /
@@ -78,6 +81,16 @@ The sample state is built by `StoreScreenFixtures` from the shipped
 the production `StudyEngine` and `StudyController` (no Android container, so
 persistence is a safe no-op). Action callbacks are empty lambdas; the Spatial
 haptic/audio ports are no-op implementations.
+
+Each screenshot test builds its **own independent scripted controller**
+(`todayController` for the Today/Decks frames, `studyController` for the card
+frames, `statsBoardController` for the board), so numbers are illustrative
+sample states and are not expected to agree across frames (e.g. the Today
+frame's `新词 12/20 · 复习 34/200` caps and the board frame's `今日已评 15 /
+今日新词 20 / 剩余可学 7` come from different fixtures). In the real app the
+stats board is the second window of the same `StudyController.shared` and
+always shows the Today page's live numbers; the independent fixtures only let
+each store frame present a complete, rich scenario deterministically.
 
 ## How the JVM rendering works
 
@@ -108,8 +121,11 @@ haptic/audio ports are no-op implementations.
   `SpatialHapticFeedback` / `SpatialAudioCuePlayer` and stubbed in tests.
 - Long pages are framed at their real panel size through deterministic
   initial-scroll seams that default to the production first frame (`0`):
-  `TodayScreen(initialScrollDp = 36.dp)`, `DecksScreen(initialScrollDp = 75.dp)`
-  (forwarded to `TabScreenScaffold`'s `rememberScrollState(initial = …)`), and
+  `TodayScreen(initialScrollDp = 36.dp)` for Chinese and `20.dp` for English
+  (the per-locale seam compensates the ~27.5dp CJK line-metric accumulation so
+  the paired frames share the full-CTA / estimate-clipped boundary),
+  `DecksScreen(initialScrollDp = 75.dp)` for the all-three-rows overview and
+  `DecksScreen(initialScrollDp = 0.dp)` for the top import-CTA frame, and
   `StatsBoardContent(initialChartScrollDp = 56.dp)`. The offsets only choose
   the same scroll position a user could reach; no layout or content is changed.
 - The study card's SPEC 7.4 anti-mis-tap grade lock (buttons unlock ~160ms

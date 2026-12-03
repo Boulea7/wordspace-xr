@@ -58,9 +58,9 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
-import com.pico.spatial.ui.design.icons.filled.Info
 import com.pico.spatial.ui.design.icons.filled.VolumeLoud
 import com.pico.spatial.ui.design.icons.outlined.Computer
+import com.pico.spatial.ui.design.icons.outlined.Info
 import com.pico.spatial.ui.design.icons.outlined.List
 import com.pico.spatial.ui.design.icons.outlined.Undo
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
@@ -196,7 +196,7 @@ private fun StudyTopRow(controller: StudyController, actions: WordSpaceActions) 
             enabled = controller.canUndo,
         )
         WsIconButton(
-            icon = PicoIcons.Filled.Info,
+            icon = PicoIcons.Outlined.Info,
             contentDescription = copy.wordDetailTitle,
             onClick = {
                 actions.haptic.confirmSelection()
@@ -263,10 +263,13 @@ private fun StudyCardArea(
     key(card.id) {
         Box(
             modifier = Modifier
-                .fillMaxHeight()
+                // 约束顺序：先 In 约束（min/max 边界）再 fill，否则外层 fill 把约束
+                // 收紧为定值，内层 heightIn/widthIn 的契约（StudyCardMinHeight /
+                // StudyCardWidth=760dp）会被强制钳制失效。
                 .heightIn(min = WordSpaceTokens.StudyCardMinHeight)
-                .fillMaxWidth(0.94f)
+                .fillMaxHeight()
                 .widthIn(max = WordSpaceTokens.StudyCardWidth)
+                .fillMaxWidth()
                 .graphicsLayer {
                     rotationY = flipAnim * 180f
                     alpha = enterProgress.value
@@ -410,7 +413,9 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(WordSpaceTokens.WindowPadding),
-        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        // 与 CardFront 一致：短内容（如 state 的释义）垂直居中，避免释义顶对齐后
+        // 卡面下方留大片空白；内容超长时 verticalScroll 仍可滚动。
+        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin, Alignment.CenterVertically),
     ) {
         Text(
             text = listOf(card.word, card.ipa.takeIf { it.isNotBlank() }?.let { copy.ipaFormat(it) }).filterNotNull().joinToString("  "),

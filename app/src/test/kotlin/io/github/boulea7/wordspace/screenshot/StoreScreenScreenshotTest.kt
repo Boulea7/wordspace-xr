@@ -41,10 +41,16 @@ import java.io.FileInputStream
  *
  *   real-today-zh.png               Today page, Chinese, 1120x680dp main panel
  *                                   (streak 7, 12/20 new + 34/200 review
- *                                   caps, due tiles, resume CTA, status capsule)
- *   real-today-en.png               Same Today page in English locale
- *   real-decks-zh.png               Decks/library page with the three bundled
- *                                   ECDICT decks and real progress counts
+ *                                   caps, due tiles, resume CTA, status capsule;
+ *                                   36dp seam ends on the full CTA)
+ *   real-today-en.png               Same Today page in English locale (20dp seam
+ *                                   compensates CJK metric height so the pair share
+ *                                   the CTA-only boundary, estimate clipped)
+ *   real-decks-zh.png               Decks/library page scrolled to the 75dp bottom
+ *                                   seam with the three bundled ECDICT decks and
+ *                                   real progress counts
+ *   real-decks-top-zh.png           Decks page at the 0dp top seam: the primary
+ *                                   导入词表 (Import list) CTA + hint + 内置词库 title
  *   real-study-card-front-zh.png    Study session card front (real CET-4 seed
  *                                   card "state", IPA + deck chip + flip hint)
  *   real-study-card-back-zh.png     Same card flipped to the answer with the
@@ -75,10 +81,12 @@ class StoreScreenScreenshotTest {
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = true) {
-                // Scroll 36dp so the 88dp primary CTA keeps its full rounded
-                // bottom corners inside the bounded scroll viewport (at offset 0
-                // the long Today column clips the CTA's lower edge).
-                TodayScreen(controller, testActions(), initialScrollDp = 36.dp)
+                // ZH seam 36dp: the CJK line metrics make the Chinese column ~27.5dp
+                // taller above the CTA than English at the same offset. At 36dp the
+                // 88dp primary CTA keeps its full rounded corners and the Chinese
+                // estimate line (预计约 N 分钟) stays clipped below the 428dp scroll
+                // viewport, so the frame ends on the CTA like the English pair.
+                TodayScreen(controller, testActions(), initialScrollDp = ZH_TODAY_SEAM_DP)
             }
         }
     }
@@ -93,10 +101,13 @@ class StoreScreenScreenshotTest {
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = true) {
-                // Scroll 36dp so the 88dp primary CTA keeps its full rounded
-                // bottom corners inside the bounded scroll viewport (at offset 0
-                // the long Today column clips the CTA's lower edge).
-                TodayScreen(controller, testActions(), initialScrollDp = 36.dp)
+                // EN seam 20dp (vs ZH 36dp): compensate the ~27.5dp CJK metric
+                // accumulation so both paired frames share the same editing boundary
+                // — the full 88dp CTA as the last visible element, with the
+                // "About N min" estimate clipped in BOTH languages (at the old
+                // shared 36dp seam the English estimate peeked into the frame while
+                // the Chinese one was cut, making the pair inconsistent).
+                TodayScreen(controller, testActions(), initialScrollDp = EN_TODAY_SEAM_DP)
             }
         }
     }
@@ -111,9 +122,31 @@ class StoreScreenScreenshotTest {
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = true) {
-                // Scroll the real Decks column by 75dp so all three bundled deck
-                // rows (with progress + enable switches) are inside the 680dp panel.
-                DecksScreen(controller, testActions(), initialScrollDp = 75.dp)
+                // Scroll the real Decks column to its bottom seam (75dp = content
+                // overflow) so all three bundled deck rows (with progress + enable
+                // switches) are inside the 428dp scroll viewport. The page-top
+                // import CTA is carried by the separate real-decks-top-zh frame.
+                DecksScreen(controller, testActions(), initialScrollDp = DECKS_ALL_ROWS_SEAM_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realDecksTopChinese() {
+        val controller = StoreScreenFixtures.todayController(AppLanguage.ZH)
+        captureStorePng(
+            fileName = "real-decks-top-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = true) {
+                // Top-of-page seam 0: the primary 导入词表 (Import list) CTA (the
+                // core import selling point) with its CSV/TSV/Anki hint, the
+                // 内置词库 section title and the first two deck rows are all inside
+                // the viewport; the third row only peeks. Paired with
+                // real-decks-zh which shows all three rows at the 75dp bottom seam.
+                DecksScreen(controller, testActions(), initialScrollDp = 0.dp)
             }
         }
     }
@@ -309,6 +342,16 @@ class StoreScreenScreenshotTest {
         private const val MAIN_HEIGHT_PX = 680 * 2
         private const val STATS_WIDTH_PX = 520 * 2
         private const val STATS_HEIGHT_PX = 720 * 2
+
+        // Framing seams (dp) for the paired Today frames. The Chinese column's
+        // CJK line metrics accumulate ~27.5dp more height above the CTA than the
+        // English column, so the two locales need different offsets to land on
+        // the same editing boundary (full CTA, estimate clipped).
+        private val ZH_TODAY_SEAM_DP = 36.dp
+        private val EN_TODAY_SEAM_DP = 20.dp
+        // Decks bottom seam that brings all three bundled rows into the 428dp
+        // scroll viewport (content overflow is ~75dp).
+        private val DECKS_ALL_ROWS_SEAM_DP = 75.dp
 
         /** Warm cream room-like backdrop behind the 86% glass (light theme only). */
         private val WarmBackdropBrush: Brush = Brush.verticalGradient(

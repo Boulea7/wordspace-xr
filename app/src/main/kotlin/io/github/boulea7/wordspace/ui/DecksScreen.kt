@@ -176,7 +176,7 @@ private fun DeckRow(
                     color = WordSpaceTokens.TextPrimary,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (active) Badge(text = copy.activeBadge, tone = WsTone.PRIMARY)
+                if (active) Badge(text = copy.activeBadge, tone = WsTone.ACCENT)
             }
             MetaText(text = copy.deckProgressLine(learned, total, due))
         }
@@ -275,7 +275,7 @@ fun DeckDetailScreen(controller: StudyController, actions: WordSpaceActions, dec
                                 modifier = Modifier.weight(1f),
                             )
                         } else {
-                            Badge(text = copy.activeBadge, tone = WsTone.PRIMARY, modifier = Modifier.padding(vertical = 8.dp))
+                            Badge(text = copy.activeBadge, tone = WsTone.ACCENT, modifier = Modifier.padding(vertical = 8.dp))
                         }
                         WsButton(
                             text = copy.deckDetailReset,

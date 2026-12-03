@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,8 +49,15 @@ import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsGlassSurface
 import io.github.boulea7.wordspace.tokens.wsHitTarget
 
-/** 按钮层级色调（每屏一个 prominent 主按钮）。 */
-enum class WsTone { PRIMARY, SECONDARY, DANGER, OK, WARN }
+/**
+ * 按钮层级色调（每屏一个 prominent 主按钮）。
+ *
+ * - [ACCENT]：品牌陶土关键状态（选中徽标等）。容器用加深档 [WordSpaceTokens.ClayStrong]
+ *   而非 [WordSpaceTokens.Clay]：Clay #C05F3C 配 ClayInk #FFF8F2 对比度仅约 4.0:1，
+ *   不满足本仓库文字 ≥4.5:1 规则；ClayStrong 配 ClayInk 约 5.3:1。
+ * - [GHOST]：低强调动作（底部胶囊语言切换），透明容器 + 暖墨内容，不呈现为选中分段。
+ */
+enum class WsTone { PRIMARY, SECONDARY, DANGER, OK, WARN, ACCENT, GHOST }
 
 /**
  * 品牌化 PICO Switch 配色（SPEC 13.3 暖纸白 + 深松墨封闭色板）：
@@ -90,6 +98,8 @@ fun WsButton(
         WsTone.DANGER -> WordSpaceTokens.DangerSurface
         WsTone.OK -> WordSpaceTokens.OkSurface
         WsTone.WARN -> WordSpaceTokens.WarnSurface
+        WsTone.ACCENT -> WordSpaceTokens.ClayStrong
+        WsTone.GHOST -> Color.Transparent
     }
     val ink = when (tone) {
         WsTone.PRIMARY -> WordSpaceTokens.AccentInk
@@ -97,6 +107,8 @@ fun WsButton(
         WsTone.DANGER -> WordSpaceTokens.DangerInk
         WsTone.OK -> WordSpaceTokens.OkInk
         WsTone.WARN -> WordSpaceTokens.WarnInk
+        WsTone.ACCENT -> WordSpaceTokens.ClayInk
+        WsTone.GHOST -> WordSpaceTokens.TextPrimary
     }
     Button(
         onClick = onClick,
@@ -146,6 +158,8 @@ fun WsIconButton(
         WsTone.DANGER -> WordSpaceTokens.DangerSurface
         WsTone.OK -> WordSpaceTokens.OkSurface
         WsTone.WARN -> WordSpaceTokens.WarnSurface
+        WsTone.ACCENT -> WordSpaceTokens.ClayStrong
+        WsTone.GHOST -> Color.Transparent
     }
     val ink = when (tone) {
         WsTone.PRIMARY -> WordSpaceTokens.AccentInk
@@ -153,18 +167,35 @@ fun WsIconButton(
         WsTone.DANGER -> WordSpaceTokens.DangerInk
         WsTone.OK -> WordSpaceTokens.OkInk
         WsTone.WARN -> WordSpaceTokens.WarnInk
+        WsTone.ACCENT -> WordSpaceTokens.ClayInk
+        WsTone.GHOST -> WordSpaceTokens.TextPrimary
     }
+    // PICO IconButton 在 enabled=false 时把整砖（含玻璃底与图标）压到约 30% alpha，
+    // 头显 1–1.5m 外禁用钮像游离残影（实测禁用 Undo  glyph 仅 (185,182,175)）。
+    // 这里改为自管禁用视觉：PICO 按钮保持 enabled 以走正常按压/焦点管线，点击在此守卫，
+    // 禁用图标用 Ink3（对奶白砖面约 5.7:1）且砖底保留；同时补 Disabled 语义。
+    val iconTint = if (enabled) ink else WordSpaceTokens.TextMuted
     IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.wsHitTarget(),
+        onClick = { if (enabled) onClick() },
+        enabled = true,
+        modifier = modifier
+            .wsHitTarget()
+            .then(
+                if (enabled) {
+                    Modifier
+                } else {
+                    Modifier.semantics {
+                        disabled()
+                    }
+                },
+            ),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
         shape = RoundedCornerShape(WordSpaceTokens.RadiusControl),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = ink,
+            tint = iconTint,
             modifier = Modifier.size(iconSize.dp),
         )
     }
@@ -213,6 +244,8 @@ fun Badge(text: String, tone: WsTone = WsTone.OK, modifier: Modifier = Modifier)
         WsTone.DANGER -> WordSpaceTokens.DangerSurface
         WsTone.OK -> WordSpaceTokens.OkSurface
         WsTone.WARN -> WordSpaceTokens.WarnSurface
+        WsTone.ACCENT -> WordSpaceTokens.ClayStrong
+        WsTone.GHOST -> Color.Transparent
     }
     val ink = when (tone) {
         WsTone.PRIMARY -> WordSpaceTokens.AccentInk
@@ -220,6 +253,8 @@ fun Badge(text: String, tone: WsTone = WsTone.OK, modifier: Modifier = Modifier)
         WsTone.DANGER -> WordSpaceTokens.DangerInk
         WsTone.OK -> WordSpaceTokens.OkInk
         WsTone.WARN -> WordSpaceTokens.WarnInk
+        WsTone.ACCENT -> WordSpaceTokens.ClayInk
+        WsTone.GHOST -> WordSpaceTokens.TextPrimary
     }
     Box(
         modifier = modifier

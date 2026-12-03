@@ -56,6 +56,7 @@ import io.github.boulea7.wordspace.state.WSRoute
 import io.github.boulea7.wordspace.ui.components.ConfirmOverlay
 import io.github.boulea7.wordspace.ui.components.UnsupportedVersionOverlay
 import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsGlassSurface
@@ -114,11 +115,15 @@ internal fun StatusCapsuleContent(
         // loaded 门禁（评审 core#1）：首载回调完成前控制器持有占位空库，
         // 胶囊在 MainContent 的 loaded 加载门之外始终组合，必须一并禁用，
         // 否则冷启动大库加载窗口内点语言钮会把占位快照强制落盘。
+        // 语言切换用低强调 ghost 样式：透明容器 + 线性 globe + 目标语言名，与顶栏
+        // globe 图标钮同一动作语言。旧的 SECONDARY 实色玻璃容器在 62% 胶囊上像一块
+        // 「当前选中 English」分段，而文案实际是目标语言（中文界面显示 English），语义相反。
         if (!controller.sessionActive && controller.loaded) {
             WsButton(
                 text = controller.copy.otherLanguageName,
                 onClick = onToggleLanguage,
-                tone = WsTone.SECONDARY,
+                tone = WsTone.GHOST,
+                leadingIcon = WsIcons.Globe,
             )
         }
     }

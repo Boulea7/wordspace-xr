@@ -142,14 +142,23 @@ internal fun StatsBoardContent(
             )
             MetaText(text = copy.sessionProgress(controller.gradedCount, controller.totalPlanned))
             SessionGradeBar(controller.sessionGradeCounts)
+            // 图例列必须与上方分布段同权重、同缝宽（2dp）：四段按 count/total 比例
+            // 分配，四列中心才与四段中心重合；旧实现四列等宽 + 8dp 缝，困难列相对
+            // 窄琥珀段中心右偏约 30dp。
+            val gradeCounts = controller.sessionGradeCounts
+            val gradeTotal = gradeCounts.values.sum()
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                GradeCount(Grade.AGAIN, copy.gradeAgain, controller.sessionGradeCounts[Grade.AGAIN] ?: 0, Modifier.weight(1f))
-                GradeCount(Grade.HARD, copy.gradeHard, controller.sessionGradeCounts[Grade.HARD] ?: 0, Modifier.weight(1f))
-                GradeCount(Grade.GOOD, copy.gradeGood, controller.sessionGradeCounts[Grade.GOOD] ?: 0, Modifier.weight(1f))
-                GradeCount(Grade.EASY, copy.gradeEasy, controller.sessionGradeCounts[Grade.EASY] ?: 0, Modifier.weight(1f))
+                GradeCount(Grade.AGAIN, copy.gradeAgain, gradeCounts[Grade.AGAIN] ?: 0,
+                    Modifier.weight(gradeLegendWeight(gradeCounts, gradeTotal, Grade.AGAIN)))
+                GradeCount(Grade.HARD, copy.gradeHard, gradeCounts[Grade.HARD] ?: 0,
+                    Modifier.weight(gradeLegendWeight(gradeCounts, gradeTotal, Grade.HARD)))
+                GradeCount(Grade.GOOD, copy.gradeGood, gradeCounts[Grade.GOOD] ?: 0,
+                    Modifier.weight(gradeLegendWeight(gradeCounts, gradeTotal, Grade.GOOD)))
+                GradeCount(Grade.EASY, copy.gradeEasy, gradeCounts[Grade.EASY] ?: 0,
+                    Modifier.weight(gradeLegendWeight(gradeCounts, gradeTotal, Grade.EASY)))
             }
         }
 
@@ -273,6 +282,17 @@ private fun GradeCount(grade: Grade, label: String, count: Int, modifier: Modifi
             color = WordSpaceTokens.TextSecondary,
         )
     }
+}
+
+/**
+ * 图例列权重：有计数的档与 [SessionGradeBar] 完全同比例（count/total），保证列中心
+ * 与分布段中心重合；会话尚未评级（total=0）时四档等宽；个别 0 档给最小占位权重，
+ * 让「0 + 档名」仍可读（此时分布条本就省略该段，不要求对位）。
+ */
+private fun gradeLegendWeight(counts: Map<Grade, Int>, total: Int, grade: Grade): Float {
+    if (total <= 0) return 1f
+    val count = counts[grade] ?: 0
+    return if (count > 0) count.toFloat() / total else 0.12f
 }
 
 private fun boardGradeColor(grade: Grade): Color = when (grade) {
