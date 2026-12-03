@@ -2,31 +2,55 @@
 # -*- coding: utf-8 -*-
 """WordSpace store-material pipeline (PICO Vibe Lab / Space Program).
 
-Generates the exact-spec marketing bitmaps for the 空间单词卡 WordSpace listing:
+Composes the exact-spec marketing bitmaps for 空间单词卡 / WordSpace from the
+REAL Compose screens rendered on the JVM by the Roborazzi/Robolectric
+screenshot tests (``app/src/test/kotlin/io/github/boulea7/wordspace/screenshot/
+StoreScreenScreenshotTest.kt``). No headset and no adb are involved:
 
-  store/icon-1024.jpg            1024x1024 JPG <= 4 MiB  (form/contest icon)
-  store/poster-2560x1440.jpg     2560x1440 JPG <= 5 MiB  (required wide poster)
-  store/square-poster-1024.jpg   1024x1024 JPG <= 5 MiB  (Space Program square)
-  store/detail-1.jpg .. 6.jpg    2560x1440 JPG <= 5 MiB  (designed feature frames)
+  store/screens/real-today-zh.png            Today home, Chinese (poster hero)
+  store/screens/real-today-en.png            Today home, English locale
+  store/screens/real-decks-zh.png            Decks page, all three bundled decks
+  store/screens/real-decks-top-zh.png        Decks page, import-list CTA at top
+  store/screens/real-study-card-front-zh.png Study card front (word + TTS)
+  store/screens/real-study-card-back-zh.png  Study card back + four grade buttons
+  store/screens/real-stats-board-zh.png      520x720dp live stats board (portrait)
+
+Regenerate the screenshots first:
+
+  JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 \\
+  ANDROID_HOME=$HOME/Library/Android/sdk \\
+  ./gradlew --offline :app:recordStoreScreens
+
+Then build the store JPGs (Pillow required; the repo uses an ephemeral uv env):
+
+  uv run --no-project --with pillow python3 tools/make_store_assets.py
+
+or any Python with Pillow installed (the lamp-letters pilot venv also works):
+
+  /tmp/lamp-assets-venv/bin/python tools/make_store_assets.py
+
+Outputs (all exact pixel sizes, JPEG within the submission byte limits):
+
+  store/icon-1024.jpg            1024x1024 JPG <= 4 MiB  (brand lockup icon)
+  store/poster-2560x1440.jpg     2560x1440 JPG <= 5 MiB  (title left / real Today right)
+  store/square-poster-1024.jpg  1024x1024 JPG <= 5 MiB  (Space Program square)
+  store/detail-1.jpg .. 6.jpg    2560x1440 JPG <= 5 MiB  (real-screen feature frames)
+
+The poster keeps the original left-title / right-interface layout and its exact
+copy; the six detail frames keep their original numbered headlines and feature
+copy, while the old hand-drawn mock UI is replaced by the real JVM renders.
+Copy that described the removed mock graphics (fabricated preview-table numbers,
+drawn charts) was deleted or rewritten to describe what the real frames show.
 
 The visual language follows app/src/main/kotlin/.../tokens/WordSpaceTokens.kt
 (白瓷液态玻璃 v1): warm cream paper (#FFFDF8/#FAF8F3/#F4F1EA), warm ink
-(#23201A/#4C463C/#6B6354), single clay accent (#C05F3C/#A84E2E) and the four
-grade semantic tiles. All Chinese text is rendered with the vendored SIL-OFL
-Noto Sans SC variable font (tools/fonts/, license alongside). No emoji are used;
-icons are drawn as vector primitives. The detail frames are designed feature
-graphics built from real bundled-deck rows (ECDICT MIT), NOT device screenshots;
-real Space Pro captures should replace or supplement them before final judging.
-
-The pipeline structure (CJK wrapping, size-limited JPEG export, exact pixel
-verification) is adapted from the read-only reference tools
-vibelab-starter/tools/make_icon.py and make_poster.py.
-
-Requirements: Pillow. Run with the ephemeral uv environment (no repo venv):
-
-    uv run --no-project --with pillow python3 tools/make_store_assets.py
-
-or any Python with Pillow installed:  python3 tools/make_store_assets.py
+(#23201A/#4C463C/#6B6354), the single clay accent (#C05F3C/#A84E2E) and the
+four grade semantic tiles. Glass frames use white reflective rims and warm
+translucent hairlines only -- never black/dark-gray solid strokes. All Chinese
+text is rendered with the vendored SIL-OFL Noto Sans SC variable font
+(tools/fonts/, license alongside). No emoji are used; feature icons are vector
+primitives. The composition pattern mirrors the read-only pilot reference
+../lamp-letters-xr/tools/make_poster.py.
 """
 
 from __future__ import annotations
@@ -48,6 +72,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = Path(__file__).resolve().parent.parent
 FONT_PATH = ROOT / "tools" / "fonts" / "NotoSansSC-VF.ttf"
+SCREENS_DIR = ROOT / "store" / "screens"
 
 W, H = 2560, 1440
 SQUARE = 1024
@@ -78,16 +103,16 @@ TRACK = (230, 225, 216)
 WARM_SHADOW = (66, 54, 38)
 WHITE = (255, 255, 255)
 
-# Real rows from app/src/main/assets/decks/*.tsv (example columns are empty in
-# the bundled ECDICT-derived decks; phonetics are the deck's own respellings).
-WORD_HERO = ("create", "kri:'eit", "vt", "创造；建造；引起")
-IMPORT_ROWS = [
-    ("create", "kri:'eit", "vt", "创造；建造；引起"),
-    ("state", "steit", "n", "州；状态；情形"),
-    ("business", "'biznis", "n", "生意；事情；业务"),
-    ("issue", "'isju", "n", "发行；问题；后果"),
-    ("recipe", "'resipi", "n", "食谱；处方；秘诀"),
-]
+# Canonical real-screen files produced by :app:recordStoreScreens.
+SCREEN_FILES = {
+    "today_zh": "real-today-zh.png",
+    "today_en": "real-today-en.png",
+    "decks_all": "real-decks-zh.png",
+    "decks_top": "real-decks-top-zh.png",
+    "card_front": "real-study-card-front-zh.png",
+    "card_back": "real-study-card-back-zh.png",
+    "stats_board": "real-stats-board-zh.png",
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -393,81 +418,117 @@ def icon_tile(canvas: Image.Image, box: tuple[int, int, int, int], radius: int,
 
 
 # --------------------------------------------------------------------------- #
-# The WordSpace study card mock (real deck content)
+# Real-screen framing and bullet cards
 # --------------------------------------------------------------------------- #
 
-# 评级四档磁贴必须与 WordSpaceTokens.kt / StudyScreen GradeButton 的映射 1:1：
-# 重来 = ROSE 柔底（TileRoseBg #F7E5E0）+ ROSE_STRONG 深砖红字（DangerInk #96392F）；
-# 困难 = AMBER 柔底（WarnSurface #F7ECD8）+ AMBER_STRONG 深琥珀字（WarnInk #7A4E0D）；
-# 良好 = INK（Ink1 #23201A）暖近黑实底 + INK_ON_DARK（#FBF7EF）奶白字——四档中
-# 唯一深色 prominent 主按钮（SPEC 13.3「良好 / 每屏唯一主 CTA」）；
-# 简单 = GREEN_SOFT_BG（OkSurface #E7EDE1）+ GREEN_STRONG 深绿字（OkInk #336349）。
-GRADE_TILES = [
-    ("重来", ROSE_SOFT_BG, ROSE_STRONG),
-    ("困难", AMBER_SOFT_BG, AMBER_STRONG),
-    ("良好", INK, INK_ON_DARK),
-    ("简单", GREEN_SOFT_BG, GREEN_STRONG),
-]
+def cover_fit(image: Image.Image, box_w: int, box_h: int) -> Image.Image:
+    """Scale image to cover box, center-crop to exact box size."""
+    src_w, src_h = image.size
+    scale = max(box_w / src_w, box_h / src_h)
+    new_w, new_h = max(1, round(src_w * scale)), max(1, round(src_h * scale))
+    resized = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    left = (new_w - box_w) // 2
+    top = (new_h - box_h) // 2
+    return resized.crop((left, top, left + box_w, top + box_h))
 
 
-def draw_study_card(canvas: Image.Image, box: tuple[int, int, int, int], s: float = 1.0) -> None:
-    d = glass_card(canvas, box, int(52 * s), top=(255, 255, 255, 253),
-                   bottom=(252, 249, 243, 247), rim_width=max(3, int(4 * s)))
+def contain_box(area: tuple[int, int, int, int], src_size: tuple[int, int]) -> tuple[int, int, int, int]:
+    """Largest box with the source aspect ratio that fits inside ``area``."""
+    ax0, ay0, ax1, ay1 = area
+    aw, ah = ax1 - ax0, ay1 - ay0
+    ar = src_size[0] / src_size[1]
+    fw, fh = aw, int(aw / ar)
+    if fh > ah:
+        fh, fw = ah, int(ah * ar)
+    fx0 = ax0 + (aw - fw) // 2
+    fy0 = ay0 + (ah - fh) // 2
+    return (fx0, fy0, fx0 + fw, fy0 + fh)
+
+
+def frame_screen(
+    canvas: Image.Image, shot: Image.Image, box: tuple[int, int, int, int],
+    radius: int, shadow: bool = True,
+) -> None:
+    """Paste a real screenshot into ``box`` with a rounded mask, warm shadow and
+    the white reflective rim used by the app's own glass surfaces."""
     x0, y0, x1, y1 = box
-    pad = int(58 * s)
-    ix0, ix1 = x0 + pad, x1 - pad
+    w, h = x1 - x0, y1 - y0
+    if shadow:
+        sh = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        sd.rounded_rectangle((x0, y0 + 24, x1, y1 + 24), radius=radius,
+                             fill=WARM_SHADOW + (96,))
+        sh = sh.filter(ImageFilter.GaussianBlur(32))
+        canvas.alpha_composite(sh)
+    mask = rounded_mask((w, h), radius)
+    fitted = cover_fit(shot.convert("RGBA"), w, h)
+    canvas.paste(fitted, (x0, y0), mask)
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle(box, radius=radius, outline=(255, 255, 255, 235), width=4)
+    d.rounded_rectangle(
+        (x0 + 4, y0 + 4, x1 - 4, y1 - 4), radius=max(4, radius - 4),
+        outline=(94, 82, 64, 40), width=2,
+    )
 
-    # Deck chip + TTS button.
-    chip_f = font(int(29 * s), 600)
-    chip_text = "CET-4 核心词"
-    cw, ch = text_size(d, chip_text, chip_f)
-    chip_h = int(62 * s)
-    pill(d, (ix0, y0 + pad, ix0 + int(cw + 56 * s), y0 + pad + chip_h),
-         fill=CLAY_SOFT_BG, radius=chip_h // 2)
-    draw_left_top(d, ix0 + int(28 * s), y0 + pad + int(13 * s), chip_text, chip_f, CLAY_STRONG)
 
-    sp_cx, sp_cy, sp_r = ix1 - int(46 * s), y0 + pad + chip_h // 2, int(46 * s)
-    d.ellipse((sp_cx - sp_r, sp_cy - sp_r, sp_cx + sp_r, sp_cy + sp_r), fill=CLAY_SOFT_BG)
-    draw_speaker(d, sp_cx, sp_cy, sp_r * 0.62, CLAY_STRONG, width=max(4, int(6 * s)))
+def decorative_rings(canvas: Image.Image, cx: float, cy: float,
+                     rings: tuple[tuple[int, int, int], ...] = ((560, 26, 6), (470, 34, 4), (380, 22, 3))) -> None:
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    rd = ImageDraw.Draw(layer)
+    for r, alpha, width in rings:
+        rd.ellipse((cx - r, cy - r, cx + r, cy + r), outline=CLAY + (alpha,), width=width)
+    canvas.alpha_composite(layer)
 
-    # Word + phonetic.
-    word, phon, pos, meaning = WORD_HERO
-    wf = font(int(132 * s), 700)
-    draw_left_top(d, ix0 - 4, y0 + pad + int(104 * s), word, wf, INK)
-    pf = font(int(46 * s), 500)
-    draw_left_top(d, ix0 + 2, y0 + pad + int(268 * s), phon, pf, INK3)
 
-    # POS pill + meaning.
-    mf = font(int(54 * s), 600)
-    pos_f = font(int(34 * s), 700)
-    pos_w, pos_h = text_size(d, pos, pos_f)
-    pos_box = (ix0, y0 + pad + int(352 * s), ix0 + int(pos_w + 44 * s), y0 + pad + int(424 * s))
-    pill(d, pos_box, fill=CLAY_SOFT_BG, radius=int(20 * s))
-    draw_center(d, (pos_box[0] + pos_box[2]) / 2, (pos_box[1] + pos_box[3]) / 2 + 1, pos, pos_f, CLAY_STRONG)
-    draw_left_top(d, pos_box[2] + int(28 * s), y0 + pad + int(356 * s), meaning, mf, INK2)
+def bullet_card(
+    canvas: Image.Image, bullets: list[str], cx: int, cy: int, max_text_w: int,
+    size: int = 34, weight: int = 500, gap: int = 34, radius: int = 36,
+    marker_color=CLAY, text_fill=INK2,
+) -> tuple[int, int, int, int]:
+    """A centered warm-white glass card with clay-dot wrapped bullet lines.
 
-    # Divider + hint.
-    dy = y0 + pad + int(486 * s)
-    d.line([(ix0, dy), (ix1, dy)], fill=(94, 82, 64, 40), width=max(2, int(2 * s)))
-    hf = font(int(30 * s), 500)
-    hint = "点击卡片翻面 · 系统离线 TTS 发音"
-    draw_left_top(d, ix0, dy + int(26 * s), hint, hf, INK3)
+    The card height is measured from the wrapped lines so the copy never
+    overflows; returns the card box.
+    """
+    d = ImageDraw.Draw(canvas)
+    f = font(size, weight)
+    line_h = f.size + 14
+    wrapped = [wrap_cjk(d, item, f, max_text_w) for item in bullets]
+    block_h = sum(len(lines) * line_h + gap for lines in wrapped) - gap
+    pad_x, pad_y = 42, 44
+    card_w = max_text_w + 34 + pad_x * 2
+    card_h = block_h + pad_y * 2
+    x0 = int(cx - card_w / 2)
+    y0 = int(cy - card_h / 2)
+    box = (x0, y0, x0 + card_w, y0 + card_h)
+    glass_card(canvas, box, radius)
+    d = ImageDraw.Draw(canvas)
+    ty = y0 + pad_y
+    for lines in wrapped:
+        dot_cy = ty + f.size // 2 + 4
+        d.ellipse((x0 + pad_x, dot_cy - 7, x0 + pad_x + 14, dot_cy + 7), fill=marker_color)
+        ly = ty
+        for line in lines:
+            d.text((x0 + pad_x + 34, ly), line, font=f, fill=text_fill)
+            ly += line_h
+        ty = ly + gap
+    return box
 
-    # Grade buttons.
-    gf = font(int(36 * s), 700)
-    gh = int(82 * s)
-    gy1 = y1 - pad
-    gy0 = gy1 - gh
-    gap = int(22 * s)
-    gw = (ix1 - ix0 - gap * 3) // 4
-    for i, (label, bg, ink) in enumerate(GRADE_TILES):
-        gx0 = ix0 + i * (gw + gap)
-        pill(d, (gx0, gy0, gx0 + gw, gy1), fill=bg, radius=int(22 * s))
-        draw_center(d, gx0 + gw / 2, (gy0 + gy1) / 2 + 1, label, gf, ink)
+
+def step_badge(canvas: Image.Image, cx: int, cy: int, label: str,
+               size: int = 92, num_size: int = 46) -> None:
+    """Clay gradient numbered tile."""
+    x0, y0 = int(cx - size / 2), int(cy - size / 2)
+    bg = gradient_image((size, size), (201, 106, 69), (168, 78, 46)).convert("RGBA")
+    canvas.paste(bg, (x0, y0), rounded_mask((size, size), max(18, size // 4)))
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle((x0, y0, x0 + size, y0 + size), radius=max(18, size // 4),
+                        outline=(255, 255, 255, 120), width=3)
+    draw_center(d, cx, cy + 2, label, font(num_size, 700), WHITE)
 
 
 # --------------------------------------------------------------------------- #
-# Icon and posters
+# Icon and square poster (unchanged brand lockup from the store pipeline)
 # --------------------------------------------------------------------------- #
 
 def render_icon() -> Image.Image:
@@ -505,67 +566,6 @@ def render_icon() -> Image.Image:
     return canvas.convert("RGB")
 
 
-def render_wide_poster() -> Image.Image:
-    canvas = new_canvas(W, H)
-    d = ImageDraw.Draw(canvas)
-    lx = 150
-
-    # Contest badge.
-    bf = font(32, 600)
-    badge = "PICO SPACE PROGRAM · 参赛作品"
-    bw, bh = text_size(d, badge, bf)
-    pill(d, (lx, 118, lx + int(bw + 64), 192), fill=CLAY, radius=37)
-    draw_center(d, lx + int(bw + 64) / 2, 156, badge, bf, WHITE)
-
-    # Titles.
-    d.text((lx - 8, 232), "空间单词卡", font=font(172, 700), fill=INK)
-    d.text((lx, 452), "WordSpace", font=font(102, 700), fill=CLAY)
-
-    # Subtitle.
-    sub = ("面向 PICO Space Pro 的开源空间背词应用：2100 张离线 ECDICT 词卡、"
-           "SM-2 间隔重复、系统 TTS 发音与双窗口实时看板。")
-    draw_block(d, sub, (lx, 606), font(40, 400), INK2, max_width=1010, line_gap=16)
-
-    # Feature chips (flow within left column).
-    chips = ["2100 张离线词卡", "SM-2 间隔重复", "系统离线 TTS", "CSV/Anki 导入", "双窗口看板", "零权限零收集"]
-    cf = font(30, 600)
-    cx, cy = lx, 906
-    ch_h = 68
-    for chip in chips:
-        cw, _ = text_size(d, chip, cf)
-        cw += 56
-        if cx + cw > 1210:
-            cx = lx
-            cy += 90
-        pill(d, (cx, cy, cx + cw, cy + ch_h), fill=(255, 255, 255, 236),
-             outline=(214, 205, 188, 255), width=2, radius=ch_h // 2)
-        draw_center(d, cx + cw / 2, cy + ch_h / 2 + 1, chip, cf, INK)
-        cx += cw + 22
-
-    d.text((lx, 1218), "开源免费 · 无广告 · 无账号 · 数据不出设备",
-           font=font(32, 600), fill=INK2)
-    d.text((lx, 1306), "github.com/Boulea7/wordspace-xr  ·  Apache-2.0 开源  ·  简体中文 / English",
-           font=font(28, 400), fill=INK3)
-
-    # Right: decorative rings + study card.
-    ring_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(ring_layer)
-    rcx, rcy = 1830, 668
-    for r, a, wdt in ((560, 26, 6), (470, 34, 4), (380, 22, 3)):
-        rd.ellipse((rcx - r, rcy - r, rcx + r, rcy + r), outline=CLAY + (a,), width=wdt)
-    canvas.alpha_composite(ring_layer)
-
-    card_box = (1258, 246, 2402, 1066)
-    draw_study_card(canvas, card_box, s=1.02)
-
-    cap_f = font(34, 600)
-    cap = "双面玻璃卡 · 翻面评级"
-    cw, _ = text_size(d, cap, cap_f)
-    pill(d, (1258, 1096, 1258 + int(cw + 64), 1168), fill=INK + (238,), radius=36)
-    draw_center(d, 1258 + int(cw + 64) / 2, 1133, cap, cap_f, INK_ON_DARK)
-    return canvas.convert("RGB")
-
-
 def render_square(icon_img: Image.Image) -> Image.Image:
     canvas = new_canvas(SQUARE, SQUARE)
     d = ImageDraw.Draw(canvas)
@@ -591,7 +591,76 @@ def render_square(icon_img: Image.Image) -> Image.Image:
 
 
 # --------------------------------------------------------------------------- #
-# Detail feature frames
+# Wide poster: original left copy + real Today screen on the right
+# --------------------------------------------------------------------------- #
+
+POSTER_BADGE = "PICO SPACE PROGRAM · 参赛作品"
+POSTER_TITLE_ZH = "空间单词卡"
+POSTER_TITLE_EN = "WordSpace"
+POSTER_SUBTITLE = (
+    "面向 PICO Space Pro 的开源空间背词应用：2100 张离线 ECDICT 词卡、"
+    "SM-2 间隔重复、系统 TTS 发音与双窗口实时看板。"
+)
+POSTER_CHIPS = ["2100 张离线词卡", "SM-2 间隔重复", "系统离线 TTS",
+                "CSV/Anki 导入", "双窗口看板", "零权限零收集"]
+POSTER_LINE_FREE = "开源免费 · 无广告 · 无账号 · 数据不出设备"
+POSTER_FOOTER = "github.com/Boulea7/wordspace-xr  ·  Apache-2.0 开源  ·  简体中文 / English"
+POSTER_CAPTION = "今日学习 · 连续 7 天 · 继续学习"
+
+
+def render_wide_poster(today_zh: Image.Image) -> Image.Image:
+    canvas = new_canvas(W, H)
+    d = ImageDraw.Draw(canvas)
+    lx = 150
+
+    # Contest badge (original copy/geometry).
+    bf = font(32, 600)
+    bw, bh = text_size(d, POSTER_BADGE, bf)
+    pill(d, (lx, 118, lx + int(bw + 64), 192), fill=CLAY, radius=37)
+    draw_center(d, lx + int(bw + 64) / 2, 156, POSTER_BADGE, bf, WHITE)
+
+    # Titles.
+    d.text((lx - 8, 232), POSTER_TITLE_ZH, font=font(172, 700), fill=INK)
+    d.text((lx, 452), POSTER_TITLE_EN, font=font(102, 700), fill=CLAY)
+
+    # Subtitle.
+    draw_block(d, POSTER_SUBTITLE, (lx, 606), font(40, 400), INK2, max_width=1010, line_gap=16)
+
+    # Feature chips (flow within the left column).
+    cf = font(30, 600)
+    cx, cy = lx, 906
+    ch_h = 68
+    for chip in POSTER_CHIPS:
+        cw, _ = text_size(d, chip, cf)
+        cw += 56
+        if cx + cw > 1210:
+            cx = lx
+            cy += 90
+        pill(d, (cx, cy, cx + cw, cy + ch_h), fill=(255, 255, 255, 236),
+             outline=(214, 205, 188, 255), width=2, radius=ch_h // 2)
+        draw_center(d, cx + cw / 2, cy + ch_h / 2 + 1, chip, cf, INK)
+        cx += cw + 22
+
+    d.text((lx, 1218), POSTER_LINE_FREE, font=font(32, 600), fill=INK2)
+    d.text((lx, 1306), POSTER_FOOTER, font=font(28, 400), fill=INK3)
+
+    # Right: decorative rings + the real Today screen in an aspect-matched frame.
+    frame_box = (1230, 300, 2416, 1020)  # 1186x720 ~= 2240x1360 (1.647)
+    decorative_rings(canvas, 1823, 660)
+    frame_screen(canvas, today_zh, frame_box, radius=44)
+
+    # Caption pill under the frame (labels the real screen).
+    cap_f = font(34, 600)
+    cw, _ = text_size(d, POSTER_CAPTION, cap_f)
+    cap_w = int(cw + 64)
+    cap_box = (frame_box[0], 1056, frame_box[0] + cap_w, 1128)
+    pill(d, cap_box, fill=INK + (238,), radius=36)
+    draw_center(d, (cap_box[0] + cap_box[2]) / 2, 1093, POSTER_CAPTION, cap_f, INK_ON_DARK)
+    return canvas.convert("RGB")
+
+
+# --------------------------------------------------------------------------- #
+# Detail header / footer (unchanged)
 # --------------------------------------------------------------------------- #
 
 def detail_header(canvas: Image.Image, idx: int, zh: str, en: str) -> None:
@@ -615,12 +684,17 @@ def detail_footer(canvas: Image.Image) -> None:
     d.text((2450 - rw, 1362), right, font=f, fill=INK3)
 
 
-def render_detail_1() -> Image.Image:
+# --------------------------------------------------------------------------- #
+# Detail 1: the two-sided word card (real card front) + original feature rows
+# --------------------------------------------------------------------------- #
+
+def render_detail_1(card_front: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 1, "一张卡，记住一个单词", "Two-sided spatial word card")
-    # Hero study card.
-    draw_study_card(canvas, (220, 350, 1500, 1290), s=1.12)
-    # Right selling-point rows.
+
+    frame_box = contain_box((90, 330, 1500, 1330), card_front.size)
+    frame_screen(canvas, card_front, frame_box, radius=44)
+
     rows = [
         ("speaker", "系统离线 TTS", "单词自动朗读，语速 0.8 / 1.0 / 1.2× 可调", CLAY_SOFT_BG, CLAY_STRONG),
         ("cardflip", "双面玻璃卡", "绕轴翻面，开启减少动效时改为淡入", GREEN_SOFT_BG, GREEN_STRONG),
@@ -628,403 +702,177 @@ def render_detail_1() -> Image.Image:
     ]
     ry = 360
     for glyph, title, sub, bg, ink in rows:
-        box = (1560, ry, 2450, ry + 268)
+        box = (1560, ry, 2450, ry + 250)
         glass_card(canvas, box, 36)
         d = ImageDraw.Draw(canvas)
-        icon_tile(canvas, (1600, ry + 74, 1724, ry + 198), 30, bg, glyph, ink)
-        d.text((1768, ry + 52), title, font=font(46, 700), fill=INK)
-        draw_block(d, sub, (1768, ry + 128), font(29, 400), INK3, max_width=620, line_gap=8)
-        ry += 308
-    pill_text(canvas, 2005, 1300, "首启选词，30 秒内见到第一张卡", font(32, 700),
+        icon_tile(canvas, (1600, ry + 64, 1724, ry + 188), 30, bg, glyph, ink)
+        d.text((1768, ry + 48), title, font=font(46, 700), fill=INK)
+        draw_block(d, sub, (1768, ry + 126), font(29, 400), INK3, max_width=640, line_gap=8)
+        ry += 292
+    pill_text(canvas, 2005, 1290, "首启选词，30 秒内见到第一张卡", font(32, 700),
               pad_x=34, h=76, bg=CLAY, text_fill=WHITE)
     detail_footer(canvas)
     return canvas.convert("RGB")
 
 
-def render_detail_2() -> Image.Image:
+# --------------------------------------------------------------------------- #
+# Detail 2: three steps with three real screens (decks / card front / back)
+# --------------------------------------------------------------------------- #
+
+def render_detail_2(decks_all: Image.Image, card_front: Image.Image, card_back: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 2, "三步开始今天的学习", "Onboarding · Study · Grade")
-    panels = [
-        ("books", "选择词库", "CET-4 核心 1000 · CET-6 核心 800 · 日常高频 300；也可直接导入自己的词表", CLAY),
-        ("cardflip", "学习翻面", "单词、音标、词性、释义与离线发音；卡片不自动消失，按自己的节奏翻面", GREEN_STRONG),
-        ("grades", "四档评级", "SM-2 实时计算下次间隔；一张卡两次「重来」自动进入错词本", AMBER_STRONG),
-    ]
-    xs = [(175, 865), (935, 1625), (1695, 2385)]
-    y0, y1 = 400, 1230
     d = ImageDraw.Draw(canvas)
-    for i, ((x0, x1), (glyph, title, body, accent)) in enumerate(zip(xs, panels)):
-        glass_card(canvas, (x0, y0, x1, y1), 48)
+
+    cols = [(110, 830), (890, 1610), (1670, 2390)]
+    shots = [decks_all, card_front, card_back]
+    panels = [
+        ("选择词库", "CET-4 核心 1000 · CET-6 核心 800 · 日常高频 300；也可直接导入自己的词表"),
+        ("学习翻面", "单词、音标、词性、释义与离线发音；卡片不自动消失，按自己的节奏翻面"),
+        ("四档评级", "SM-2 实时计算下次间隔；一张卡两次「重来」自动进入错词本"),
+    ]
+    frame_y = (372, 809)
+    for i, ((x0, x1), shot, (title, body)) in enumerate(zip(cols, shots, panels), 1):
+        cx = (x0 + x1) / 2
+        # Numbered step chip sits in the band between the header rule and the
+        # frame so it never covers the real screen's own header.
+        step_badge(canvas, cx, 332, f"0{i}", size=64, num_size=34)
+        frame_box = (x0, frame_y[0], x1, frame_y[1])
+        frame_screen(canvas, shot, frame_box, radius=36)
+        glass_card(canvas, (x0, 832, x1, 1130), 40)
         d = ImageDraw.Draw(canvas)
-        draw_center(d, (x0 + x1) / 2, 520, f"0{i + 1}", font(118, 700), accent + (255,))
-        icon_tile(canvas, ((x0 + x1) / 2 - 78, 600, (x0 + x1) / 2 + 78, 756), 34,
-                  (248, 245, 238), glyph, accent)
-        draw_center(d, (x0 + x1) / 2, 872, title, font(52, 700), INK)
-        draw_block(d, body, (x0 + 56, 952), font(31, 400), INK2,
-                   max_width=(x1 - x0 - 112), line_gap=12)
-    for ax in (899, 1659):
-        draw_arrow(d, (ax - 26, 815), (ax + 26, 815), CLAY, width=9, head=24)
-    draw_center(d, W / 2, 1292, "首启引导：欢迎 → 选择词库 → 每日新词量 → 第一张卡",
+        draw_center(d, cx, 898, title, font(50, 700), INK)
+        draw_block(d, body, (x0 + 44, 958), font(30, 400), INK2,
+                   max_width=(x1 - x0 - 88), line_gap=12)
+
+    for ax in (860, 1640):
+        draw_arrow(d, (ax - 22, 590), (ax + 22, 590), CLAY, width=9, head=22)
+    draw_center(d, W / 2, 1250, "首启引导：欢迎 → 选择词库 → 每日新词量 → 第一张卡",
                 font(34, 500), INK3)
     detail_footer(canvas)
     return canvas.convert("RGB")
 
 
-def render_detail_3() -> Image.Image:
+# --------------------------------------------------------------------------- #
+# Detail 3: the main Today window + the real stats board, one shared state
+# --------------------------------------------------------------------------- #
+
+def render_detail_3(today_zh: Image.Image, stats_board: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 3, "主窗口 + 实时统计看板", "Two windows, one shared state")
     d = ImageDraw.Draw(canvas)
 
-    # ---- Main window mock (left) ----
-    mx0, my0, mx1, my1 = 110, 340, 1500, 1290
-    glass_card(canvas, (mx0, my0, mx1, my1), 44)
-    d = ImageDraw.Draw(canvas)
-    tabs = ["今日", "词库", "错词本", "统计", "设置"]
-    tx0, ty = mx0 + 60, my0 + 56
-    tw = (mx1 - mx0 - 120 - 4 * 16) // 5
-    for i, t in enumerate(tabs):
-        bx0 = tx0 + i * (tw + 16)
-        active = i == 0
-        pill(d, (bx0, ty, bx0 + tw, ty + 72),
-             fill=INK if active else (255, 255, 255, 210),
-             outline=None if active else (214, 205, 188, 255), width=2, radius=36)
-        draw_center(d, bx0 + tw / 2, ty + 37, t, font(32, 700),
-                     INK_ON_DARK if active else INK2)
+    # Sync connector behind the frames (the frame pastes cover the line ends).
+    draw_dashed_h(d, 1560, 1760, 792, CLAY + (200,), width=6)
+    d.ellipse((1584, 784, 1600, 800), fill=CLAY)
+    d.ellipse((1720, 784, 1736, 800), fill=CLAY)
 
-    d.text((mx0 + 60, my0 + 168), "今日学习", font=font(54, 700), fill=INK)
-    # KPI mini cards.
-    k1 = (mx0 + 60, my0 + 250, mx0 + 660, my0 + 452)
-    k2 = (mx0 + 690, my0 + 250, mx1 - 60, my0 + 452)
-    for kbox, label, value, vcol in (
-        (k1, "今日已评级", "12", CLAY),
-        (k2, "连续学习", "7 天", INK),
-    ):
-        glass_card(canvas, kbox, 28, top=(250, 247, 240, 255), bottom=(248, 244, 236, 255), shadow=False, rim=False)
-        d = ImageDraw.Draw(canvas)
-        d.text((kbox[0] + 34, kbox[1] + 26), label, font=font(28, 500), fill=INK3)
-        d.text((kbox[0] + 30, kbox[1] + 78), value, font=font(92, 700), fill=vcol)
-    # Progress.
-    py = my0 + 520
-    d.text((mx0 + 60, py), "今日进度 12 / 20", font=font(30, 600), fill=INK2)
-    track = (mx0 + 60, py + 56, mx1 - 60, py + 92)
-    pill(d, track, fill=TRACK, radius=18)
-    pill(d, (track[0], track[1], track[0] + int((track[2] - track[0]) * 0.6), track[3]),
-         fill=CLAY, radius=18)
-    # CTA.
-    cta = (mx0 + 60, my0 + 700, mx0 + 660, my0 + 800)
-    pill(d, cta, fill=INK, radius=50)
-    draw_center(d, (cta[0] + cta[2]) / 2, (cta[1] + cta[3]) / 2 + 1, "开始学习",
-                font(40, 700), INK_ON_DARK)
-    d.text((mx0 + 720, my0 + 724), "下一张：create", font=font(32, 500), fill=INK3)
-    # Tab hint at bottom.
-    d.text((mx0 + 60, my1 - 70), "五个主页面 · 前导 TabBar 单一导航", font=font(28, 400), fill=INK3)
+    today_box = contain_box((110, 330, 1600, 1300), today_zh.size)
+    board_box = contain_box((1680, 330, 2450, 1300), stats_board.size)
+    frame_screen(canvas, today_zh, today_box, radius=44)
+    frame_screen(canvas, stats_board, board_box, radius=40)
 
-    # ---- Stats board window mock (right, tall) ----
-    bx0, by0, bx1, by1 = 1660, 360, 2400, 1290
-    glass_card(canvas, (bx0, by0, bx1, by1), 40, rim_width=5)
-    d = ImageDraw.Draw(canvas)
-    d.rounded_rectangle((bx0 + 3, by0 + 3, bx1 - 3, by1 - 3), radius=37,
-                        outline=CLAY + (150,), width=3)
-    d.text((bx0 + 52, by0 + 44), "实时学习看板", font=font(44, 700), fill=INK)
-    d.text((bx0 + 54, by0 + 108), "LIVE STUDY BOARD", font=font(24, 600), fill=CLAY_STRONG)
-    d.text((bx0 + 48, by0 + 160), "12", font=font(118, 700), fill=CLAY)
-    d.text((bx0 + 54, by0 + 300), "今日评级", font=font(30, 500), fill=INK3)
-    pill(d, (bx0 + 52, by0 + 352, bx0 + 300, by0 + 416), fill=CLAY_SOFT_BG, radius=32)
-    draw_center(d, bx0 + 176, by0 + 385, "连续 7 天", font(28, 700), CLAY_STRONG)
-
-    # Grade distribution bars.
-    # Grade distribution bars — colors match StatsScreen/StatsBoardWindow gradeColor
-    # (DangerInk/WarnInk/AccentSurface=INK/OOkInk), not the soft tile backgrounds.
-    dist = [("重来", 2, ROSE_STRONG), ("困难", 4, AMBER_STRONG),
-            ("良好", 3, INK), ("简单", 3, GREEN_STRONG)]
-    gy = by0 + 452
-    for label, val, col in dist:
-        d.text((bx0 + 52, gy - 4), label, font=font(26, 600), fill=INK2)
-        t0 = bx0 + 150
-        t1 = bx1 - 52
-        pill(d, (t0, gy, t1, gy + 30), fill=TRACK, radius=15)
-        fw = int((t1 - t0) * val / 12)
-        pill(d, (t0, gy, t0 + max(30, fw), gy + 30), fill=col, radius=15)
-        d.text((t1 - 34, gy - 2), str(val), font=font(26, 700), fill=INK2)
-        gy += 58
-
-    # Last-7 bars.
-    base_y = by1 - 78
-    vals = [8, 14, 6, 20, 16, 22, 12]
-    days = ["一", "二", "三", "四", "五", "六", "日"]
-    chart_x0 = bx0 + 70
-    slot = (bx1 - bx0 - 140) / 7
-    maxh = 150
-    for i, v in enumerate(vals):
-        bh = int(maxh * v / 22)
-        cx = chart_x0 + i * slot + slot / 2
-        # StatsBoardWindow 的 MiniBarChart 用默认 ChartFill=INK 统一柱色（无当日高亮）。
-        col = INK
-        pill(d, (cx - 26, base_y - bh, cx + 26, base_y), fill=col, radius=14)
-        draw_center(d, cx, base_y + 34, days[i], font(26, 500), INK3)
-
-    # ---- Sync connector ----
-    pill_text(canvas, 1580, 700, "状态实时同步", font(26, 700), pad_x=26, h=60,
-              bg=(255, 255, 255, 245), outline=CLAY + (180,), width=2, text_fill=CLAY_STRONG)
-    d = ImageDraw.Draw(canvas)
-    draw_dashed_h(d, 1500, 1660, 792, CLAY + (200,), width=6)
-    d.ellipse((1492, 784, 1508, 800), fill=CLAY)
-    d.ellipse((1652, 784, 1668, 800), fill=CLAY)
+    pill_text(canvas, 1657, 700, "状态实时同步", font(26, 700), pad_x=26, h=60,
+              bg=(255, 255, 255, 248), outline=CLAY + (180,), width=2, text_fill=CLAY_STRONG)
     detail_footer(canvas)
     return canvas.convert("RGB")
 
 
-def render_detail_4() -> Image.Image:
+# --------------------------------------------------------------------------- #
+# Detail 4: importing your own word lists (real Decks top frame + accurate copy)
+# --------------------------------------------------------------------------- #
+
+IMPORT_BULLETS = [
+    "支持 CSV、TSV、分号/竖线与 Anki 纯文本",
+    "UTF-8 / GBK 编码与分隔符自动识别",
+    "预览前 10 行，统计总行数、无效与重复",
+    "确认后新建词库，原子写入并立即开始学习",
+]
+
+
+def render_detail_4(decks_top: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 4, "导入你自己的词表", "CSV / TSV / Anki plain-text import")
-    d = ImageDraw.Draw(canvas)
 
-    # ---- Preview table card ----
-    tx0, ty0, tx1, ty1 = 110, 340, 1620, 1290
-    glass_card(canvas, (tx0, ty0, tx1, ty1), 44)
-    d = ImageDraw.Draw(canvas)
-    d.text((tx0 + 60, ty0 + 48), "导入预览", font=font(52, 700), fill=INK)
-    pill_text(canvas, tx1 - 220, ty0 + 80, "wordlist.csv", font(28, 600),
-              pad_x=26, h=58, bg=CLAY_SOFT_BG, text_fill=CLAY_STRONG)
-    chips = ["CSV", "UTF-8", "Tab 分隔", "表头自动映射"]
-    cx = tx0 + 60
-    for c in chips:
-        f = font(26, 600)
-        cw, _ = text_size(d, c, f)
-        box = (cx, ty0 + 140, cx + int(cw + 48), ty0 + 196)
-        pill(d, box, fill=(255, 255, 255, 220), outline=(214, 205, 188, 255), width=2, radius=28)
-        draw_center(d, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2 + 1, c, f, INK2)
-        cx = box[2] + 18
+    frame_box = contain_box((90, 320, 1580, 1400), decks_top.size)
+    frame_screen(canvas, decks_top, frame_box, radius=44)
 
-    # Table columns.
-    cols = [(tx0 + 60, tx0 + 330), (tx0 + 350, tx0 + 660), (tx0 + 680, tx0 + 790),
-            (tx0 + 810, tx1 - 60)]
-    head_y = ty0 + 250
-    heads = ["单词", "音标", "词性", "中文释义"]
-    hf = font(28, 700)
-    for (cx0, cx1), h in zip(cols, heads):
-        d.text((cx0, head_y), h, font=hf, fill=INK3)
-    d.line([(tx0 + 60, head_y + 52), (tx1 - 60, head_y + 52)], fill=(94, 82, 64, 50), width=2)
-    ry = head_y + 86
-    wf = font(38, 700)
-    pf = font(29, 500)
-    mf = font(33, 400)
-    for i, (word, phon, pos, meaning) in enumerate(IMPORT_ROWS):
-        if i % 2 == 0:
-            d.rounded_rectangle((tx0 + 40, ry - 14, tx1 - 40, ry + 78), radius=18,
-                                fill=(250, 247, 240, 160))
-        d.text((cols[0][0], ry), word, font=wf, fill=INK)
-        d.text((cols[1][0], ry + 8), phon, font=pf, fill=INK3)
-        d.text((cols[2][0], ry + 6), pos, font=font(30, 700), fill=CLAY_STRONG)
-        d.text((cols[3][0], ry + 6), meaning, font=mf, fill=INK2)
-        d.line([(tx0 + 60, ry + 92), (tx1 - 60, ry + 92)], fill=(94, 82, 64, 26), width=1)
-        ry += 104
-    d.text((tx0 + 60, ty1 - 64), "含 example 列时，卡片背面自动展示中英例句；内置词库无例句",
-           font=font(27, 400), fill=INK3)
-
-    # ---- Detection panel ----
-    dx0, dy0, dx1, dy1 = 1680, 340, 2450, 1290
-    glass_card(canvas, (dx0, dy0, dx1, dy1), 44)
-    d = ImageDraw.Draw(canvas)
-    d.text((dx0 + 60, dy0 + 48), "解析检测", font=font(44, 700), fill=INK)
-    stats = [("总行数", "2000", INK), ("可导入", "1986", GREEN_STRONG),
-             ("无效行", "4", AMBER_STRONG), ("文件内重复", "10", CLAY_STRONG)]
-    sy = dy0 + 150
-    for label, value, vcol in stats:
-        d.text((dx0 + 60, sy), label, font=font(30, 500), fill=INK3)
-        vf = font(56, 700)
-        vw, _ = text_size(d, value, vf)
-        d.text((dx1 - 60 - vw, sy - 14), value, font=vf, fill=vcol)
-        d.line([(dx0 + 60, sy + 78), (dx1 - 60, sy + 78)], fill=(94, 82, 64, 30), width=2)
-        sy += 132
-    for i, c in enumerate(["GBK 编码自动识别", "Anki Notes 纯文本"]):
-        box = (dx0 + 60, dy0 + 688 + i * 78, dx1 - 60, dy0 + 744 + i * 78)
-        pill(d, box, fill=GREEN_SOFT_BG if i == 0 else CLAY_SOFT_BG, radius=30)
-        draw_center(d, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2 + 1, c,
-                    font(30, 700), GREEN_STRONG if i == 0 else CLAY_STRONG)
-    cta = (dx0 + 60, dy1 - 104, dx1 - 60, dy1 - 36)
-    pill(d, cta, fill=CLAY, radius=38)
-    draw_center(d, (cta[0] + cta[2]) / 2, (cta[1] + cta[3]) / 2 + 1, "确认导入为新词库",
-                font(34, 700), WHITE)
+    frame_cy = (frame_box[1] + frame_box[3]) / 2
+    bullet_card(canvas, IMPORT_BULLETS, cx=2020, cy=int(frame_cy), max_text_w=720,
+                size=36, gap=36)
     detail_footer(canvas)
     return canvas.convert("RGB")
 
 
-def _draw_mini_bars(
-    d: ImageDraw.ImageDraw,
-    x0: int, x1: int, base_y: int, max_h: int,
-    values: list[int], days: list[str],
-    color, bar_w: int, radius: int,
-) -> None:
-    """MiniBarChart 同构 mock：柱按最大值归一化、圆角柱 + 下方星期标签（无柱顶数值）。"""
-    slot = (x1 - x0) / len(values)
-    max_v = max(values) or 1
-    for i, v in enumerate(values):
-        bh = max(8, int(max_h * v / max_v))
-        cx = x0 + i * slot + slot / 2
-        pill(d, (int(cx - bar_w / 2), base_y - bh, int(cx + bar_w / 2), base_y),
-             fill=color, radius=radius)
-        draw_center(d, cx, base_y + 34, days[i], font(26, 500), INK3)
-    d.line([(x0 - 30, base_y), (x1 + 30, base_y)], fill=(94, 82, 64, 50), width=2)
+# --------------------------------------------------------------------------- #
+# Detail 5: statistics story anchored by the real stats board window
+# --------------------------------------------------------------------------- #
+
+STATS_BULLETS = [
+    "四个统计磁贴：连续天数、累计学习卡片、累计评级、近 30 天保持率",
+    "评级分布堆叠条加四档图例，颜色与学习页评级按钮同源",
+    "近 7 天评级柱、未来 7 天到期预测与三个词库的学习进度",
+    "独立看板窗口与主窗口共享状态，评级后数字与图表即时同步",
+]
 
 
-def render_detail_5() -> Image.Image:
-    # 与 app 内 StatsScreen.kt 的真实统计集一一对应（第二轮评审 ship#4）：
-    # 打开看板主按钮 → 四个 StatTile（连续天数/累计学习卡片/累计评级/近 30 天保持率）
-    # → 评级分布堆叠条 + 四档图例 → 近 7 天柱状 → 未来 7 天到期预测 → 词库进度。
-    # 不绘制代码中尚不存在的 18 周日历 / 30 天柱状（那是 SPEC 目标，不是本构建功能）。
+def render_detail_5(stats_board: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 5, "统计页：复习数据一眼看清",
                   "Statistics · retention · 7-day forecast · deck progress")
-    d = ImageDraw.Draw(canvas)
 
-    # ---- 主 CTA：在独立窗口打开看板（StatsScreen 顶部 PRIMARY INK 全宽按钮）----
-    cta = (110, 322, 2450, 404)
-    pill(d, cta, fill=INK, radius=41)
-    cta_text = "在独立窗口打开实时看板"
-    cf = font(38, 700)
-    ctw, _ = text_size(d, cta_text, cf)
-    icon_cx = 1280 - ctw / 2 - 44
-    icon_cy = 363
-    d.rounded_rectangle((icon_cx - 24, icon_cy - 17, icon_cx + 24, icon_cy + 13),
-                        radius=6, outline=INK_ON_DARK, width=5)
-    d.line([(icon_cx, icon_cy + 13), (icon_cx, icon_cy + 23)], fill=INK_ON_DARK, width=5)
-    d.line([(icon_cx - 12, icon_cy + 25), (icon_cx + 12, icon_cy + 25)],
-           fill=INK_ON_DARK, width=5)
-    draw_center(d, 1280 + 22, 364, cta_text, cf, INK_ON_DARK)
+    frame_box = contain_box((1700, 320, 2470, 1330), stats_board.size)
+    frame_screen(canvas, stats_board, frame_box, radius=40)
 
-    # ---- 四个 KPI StatTile（数值色与 StatTile 一致：TextPrimary=INK）----
-    kpis = [
-        ("连续学习（天）", "7"),
-        ("累计学习卡片", "486"),
-        ("累计评级", "3,860"),
-        ("近 30 天保持率", "86%"),
-    ]
-    tile_w, gap = 567, 24
-    kx0 = 110
-    ky0, ky1 = 430, 632
-    for i, (label, value) in enumerate(kpis):
-        x = kx0 + i * (tile_w + gap)
-        glass_card(canvas, (x, ky0, x + tile_w, ky1), 36)
-        d = ImageDraw.Draw(canvas)
-        d.text((x + 40, ky0 + 30), label, font=font(28, 500), fill=INK3)
-        d.text((x + 36, ky0 + 78), value, font=font(82, 700), fill=INK)
-    d.text((110, 650), "近 30 天复习中未评「重来」的比例 · 样本 1,240 次评级",
-           font=font(27, 400), fill=INK3)
-
-    # ---- 左列上：评级分布（堆叠条 + 四档图例，颜色与 gradeColor 同源）----
-    gd = (110, 712, 1500, 982)
-    glass_card(canvas, gd, 40)
-    d = ImageDraw.Draw(canvas)
-    d.text((170, 752), "评级分布", font=font(40, 700), fill=INK)
-    dist = [("重来", 482, ROSE_STRONG), ("困难", 1004, AMBER_STRONG),
-            ("良好", 1621, INK), ("简单", 753, GREEN_STRONG)]
-    total = sum(v for _, v, _ in dist)
-    bar_x0, bar_x1, bar_y, bar_h = 170, 1440, 842, 34
-    seg_gap = 5
-    avail = (bar_x1 - bar_x0) - seg_gap * (len(dist) - 1)
-    cx = bar_x0
-    for label, count, col in dist:
-        sw = int(avail * count / total)
-        pill(d, (cx, bar_y, cx + sw, bar_y + bar_h), fill=col, radius=17)
-        cx += sw + seg_gap
-    ly = 912
-    for i, (label, count, col) in enumerate(dist):
-        lx = 170 + i * 330
-        d.ellipse((lx, ly, lx + 20, ly + 20), fill=col)
-        d.text((lx + 32, ly - 3), f"{label} {count}", font=font(26, 600), fill=INK2)
-
-    # ---- 左列下：近 7 天评级（MiniBarChart 默认 ChartFill=INK）----
-    l7 = (110, 1002, 1500, 1300)
-    glass_card(canvas, l7, 40)
-    d = ImageDraw.Draw(canvas)
-    d.text((170, 1042), "近 7 天评级", font=font(40, 700), fill=INK)
-    _draw_mini_bars(
-        d, 200, 1410, 1228, 130,
-        [8, 14, 6, 20, 16, 22, 12],
-        ["一", "二", "三", "四", "五", "六", "日"],
-        INK, bar_w=56, radius=16,
-    )
-
-    # ---- 右列上：未来 7 天到期预测（MiniBarChart barColor=AccentSurface=INK）----
-    fc = (1540, 712, 2450, 1002)
-    glass_card(canvas, fc, 40)
-    d = ImageDraw.Draw(canvas)
-    d.text((1600, 752), "未来 7 天到期预测", font=font(36, 700), fill=INK)
-    _draw_mini_bars(
-        d, 1610, 2380, 932, 118,
-        [18, 24, 12, 30, 22, 16, 9],
-        ["一", "二", "三", "四", "五", "六", "日"],
-        INK, bar_w=44, radius=14,
-    )
-
-    # ---- 右列下：词库进度（名称 + 已学/到期行 + ChartTrack/ChartFill 进度条）----
-    dp = (1540, 1022, 2450, 1300)
-    glass_card(canvas, dp, 40)
-    d = ImageDraw.Draw(canvas)
-    d.text((1600, 1058), "词库进度", font=font(38, 700), fill=INK)
-    decks = [
-        ("CET-4 核心词", "已学 820/1000 · 到期 36", 0.82),
-        ("CET-6 核心词", "已学 540/800 · 到期 28", 0.675),
-        ("日常高频 300", "已学 210/300 · 到期 12", 0.70),
-    ]
-    ry = 1112
-    for name, line, frac in decks:
-        d.text((1600, ry), name, font=font(27, 700), fill=INK)
-        lf = font(22, 400)
-        lw, _ = text_size(d, line, lf)
-        d.text((2390 - lw, ry + 3), line, font=lf, fill=INK3)
-        track = (1600, ry + 36, 2390, ry + 48)
-        pill(d, track, fill=TRACK, radius=6)
-        pill(d, (track[0], track[1], track[0] + int((track[2] - track[0]) * frac), track[3]),
-             fill=INK, radius=6)
-        ry += 62
-
+    frame_cy = (frame_box[1] + frame_box[3]) / 2
+    bullet_card(canvas, STATS_BULLETS, cx=855, cy=int(frame_cy), max_text_w=1360,
+                size=36, gap=40)
     detail_footer(canvas)
     return canvas.convert("RGB")
 
 
-def render_detail_6() -> Image.Image:
+# --------------------------------------------------------------------------- #
+# Detail 6: offline / zero-permission / accessible (real English Today frame
+# anchors the bilingual claim; the four original trust tiles stay)
+# --------------------------------------------------------------------------- #
+
+TRUST_TILES = [
+    ("shield", GREEN_SOFT_BG, GREEN_STRONG, "零权限声明",
+     "Manifest 无任何 uses-permission，合并 APK 无 INTERNET"),
+    ("cloudoff", CLAY_SOFT_BG, CLAY_STRONG, "完全离线",
+     "无网络请求、无统计 SDK、无登录账号，TTS 由系统引擎提供"),
+    ("lock", GREEN_SOFT_BG, GREEN_STRONG, "数据只在本机",
+     "私有目录原子写入加 .bak 备份，设置内可一键清空全部数据"),
+    ("eye", AMBER_SOFT_BG, AMBER_STRONG, "双语与无障碍",
+     "中英即时切换、三档字号、减少透明度与动效、60dp 热区"),
+]
+
+
+def render_detail_6(today_en: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 6, "离线、零权限、为空间而生", "Offline · zero permissions · accessible")
-    tiles = [
-        ("shield", GREEN_SOFT_BG, GREEN_STRONG, "零权限声明",
-         "Manifest 无任何 uses-permission，合并 APK 无 INTERNET"),
-        ("cloudoff", CLAY_SOFT_BG, CLAY_STRONG, "完全离线",
-         "无网络请求、无统计 SDK、无登录账号，TTS 由系统引擎提供"),
-        ("lock", GREEN_SOFT_BG, GREEN_STRONG, "数据只在本机",
-         "私有目录原子写入加 .bak 备份，设置内可一键清空全部数据"),
-        ("eye", AMBER_SOFT_BG, AMBER_STRONG, "双语与无障碍",
-         "中英即时切换、三档字号、减少透明度与动效、60dp 热区"),
-    ]
-    xs = [110, 702, 1294, 1886]
-    for x, (glyph, bg, ink, title, body) in zip(xs, tiles):
-        box = (x, 380, x + 564, 1040)
+
+    frame_box = contain_box((90, 320, 1470, 1360), today_en.size)
+    frame_screen(canvas, today_en, frame_box, radius=44)
+
+    ry = 330
+    for glyph, bg, ink, title, body in TRUST_TILES:
+        box = (1530, ry, 2450, ry + 208)
         glass_card(canvas, box, 40)
         d = ImageDraw.Draw(canvas)
-        icon_tile(canvas, (x + 207, 470, x + 357, 620), 36, bg, glyph, ink)
-        draw_center(d, x + 282, 742, title, font(42, 700), INK)
-        draw_block(d, body, (x + 52, 812), font(29, 400), INK2, max_width=460, line_gap=12)
+        icon_tile(canvas, (1566, ry + 44, 1686, ry + 164), 36, bg, glyph, ink)
+        d.text((1728, ry + 38), title, font=font(40, 700), fill=INK)
+        draw_block(d, body, (1728, ry + 104), font(27, 400), INK2, max_width=680, line_gap=8)
+        ry += 226
 
-    # Attribution band.
-    band = (110, 1080, 2450, 1290)
-    glass_card(canvas, band, 44)
+    # License / provenance strip (carried over from the original attribution band).
+    lic_box = (1530, 1240, 2450, 1330)
+    glass_card(canvas, lic_box, 28, shadow=False)
     d = ImageDraw.Draw(canvas)
-    swatches = [PAPER_DEEP, INK, CLAY, GREEN, AMBER]
-    for i, col in enumerate(swatches):
-        x = 170 + i * 84
-        d.rounded_rectangle((x, 1153, x + 64, 1217), radius=16, fill=col,
-                            outline=(94, 82, 64, 60), width=2)
-    d.text((620, 1116), "白瓷液态玻璃 v1 设计语言 · 与应用内令牌同源", font=font(38, 700), fill=INK)
-    d.text((620, 1196), "应用代码 Apache-2.0  ·  内置词库 ECDICT (MIT) © skywind3000 / Linwei",
-           font=font(30, 500), fill=INK2)
-    pill(d, (2020, 1146, 2390, 1226), fill=INK, radius=40)
-    draw_center(d, 2205, 1187, "开源 · 可二次开发", font(34, 700), INK_ON_DARK)
+    draw_center(d, 1990, 1286, "代码 Apache-2.0 · 内置词库 ECDICT (MIT) © skywind3000 / Linwei",
+                font(24, 500), INK2)
     detail_footer(canvas)
     return canvas.convert("RGB")
-
-
-DETAIL_BUILDERS = [render_detail_1, render_detail_2, render_detail_3,
-                   render_detail_4, render_detail_5, render_detail_6]
 
 
 # --------------------------------------------------------------------------- #
@@ -1046,26 +894,53 @@ def save_jpg_limited(image: Image.Image, path: Path, max_bytes: int) -> int:
     raise RuntimeError(f"could not compress {path.name} under {max_bytes} bytes")
 
 
+def load_shot(path: Path, role: str) -> Image.Image:
+    if not path.exists():
+        sys.stderr.write(
+            f"ERROR: {role} screenshot not found: {path}\n"
+            "       Generate the real Compose screens first:\n"
+            "       JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 "
+            "ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew --offline :app:recordStoreScreens\n"
+        )
+        raise SystemExit(2)
+    img = Image.open(path)
+    print(f"[..] {role:12s} {path.name} ({img.size[0]}x{img.size[1]})")
+    return img
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate WordSpace store JPG materials.")
+    parser = argparse.ArgumentParser(description="Generate WordSpace store JPG materials from real Compose screenshots.")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--screens-dir", type=Path, default=None,
+                        help="Screenshot directory (default: <root>/store/screens)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     out_dir = (args.out_dir or (root / "store")).resolve()
+    screens_dir = (args.screens_dir or (root / "store" / "screens")).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if not FONT_PATH.is_file():
         print(f"ERROR: bundled font missing: {FONT_PATH}", file=sys.stderr)
         return 2
 
-    jobs: list[tuple[str, Image.Image, tuple[int, int], int]] = []
+    shots = {
+        key: load_shot(screens_dir / filename, key)
+        for key, filename in SCREEN_FILES.items()
+    }
+
     icon = render_icon()
-    jobs.append(("icon-1024.jpg", icon, (SQUARE, SQUARE), ICON_MAX))
-    jobs.append(("poster-2560x1440.jpg", render_wide_poster(), (W, H), POSTER_MAX))
-    jobs.append(("square-poster-1024.jpg", render_square(icon), (SQUARE, SQUARE), POSTER_MAX))
-    for i, builder in enumerate(DETAIL_BUILDERS, 1):
-        jobs.append((f"detail-{i}.jpg", builder(), (W, H), POSTER_MAX))
+    jobs: list[tuple[str, Image.Image, tuple[int, int], int]] = [
+        ("icon-1024.jpg", icon, (SQUARE, SQUARE), ICON_MAX),
+        ("poster-2560x1440.jpg", render_wide_poster(shots["today_zh"]), (W, H), POSTER_MAX),
+        ("square-poster-1024.jpg", render_square(icon), (SQUARE, SQUARE), POSTER_MAX),
+        ("detail-1.jpg", render_detail_1(shots["card_front"]), (W, H), POSTER_MAX),
+        ("detail-2.jpg", render_detail_2(shots["decks_all"], shots["card_front"], shots["card_back"]), (W, H), POSTER_MAX),
+        ("detail-3.jpg", render_detail_3(shots["today_zh"], shots["stats_board"]), (W, H), POSTER_MAX),
+        ("detail-4.jpg", render_detail_4(shots["decks_top"]), (W, H), POSTER_MAX),
+        ("detail-5.jpg", render_detail_5(shots["stats_board"]), (W, H), POSTER_MAX),
+        ("detail-6.jpg", render_detail_6(shots["today_en"]), (W, H), POSTER_MAX),
+    ]
 
     ok = True
     for name, image, (ew, eh), max_b in jobs:
@@ -1079,7 +954,8 @@ def main(argv: list[str] | None = None) -> int:
         ok = ok and good
         print(f"[{'ok' if good else 'FAIL'}] store/{name} {ew}x{eh} JPEG "
               f"{nbytes // 1024} KiB (limit {max_b // (1024 * 1024)} MiB)")
-    print("Store asset pipeline complete." if ok else "ERROR: one or more assets failed verification.")
+    print("Store asset pipeline complete: poster/detail frames use the real Compose JVM renders."
+          if ok else "ERROR: one or more assets failed verification.")
     return 0 if ok else 1
 
 

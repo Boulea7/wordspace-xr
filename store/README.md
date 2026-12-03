@@ -8,12 +8,28 @@ white liquid-glass v1 style).
   `detail-1.jpg` … `detail-6.jpg` are the exact-spec marketing bitmaps produced
   by [`../tools/make_store_assets.py`](../tools/make_store_assets.py)
   (Pillow + the vendored SIL-OFL Noto Sans SC variable font in
-  `../tools/fonts/`). Their feature frames are designed compositions built from
-  the real bundled ECDICT deck rows, not device screenshots.
+  `../tools/fonts/`). Since the real-screen pipeline landed, the wide poster and
+  all six detail frames composite the `screens/real-*.png` Compose renders into
+  the white liquid-glass title/frame layouts (the poster keeps the original
+  left-title / right-interface copy and geometry); `square-poster-1024.jpg`
+  carries the vector brand lockup and `icon-1024.jpg` is the same lockup as the
+  1024² upload icon. The script still draws the small vector feature icons and
+  glass chrome; it no longer draws mock UI.
 - `screens/real-*.png` are **real Compose screens rendered on the JVM** by the
   Roborazzi + Robolectric screenshot tests added with this pipeline. They need
-  no headset and no `adb`; they are the reproducible, committed real-UI assets
-  for store images and for future compositing into the poster/detail frames.
+  no headset and no `adb`; they are the reproducible, committed real-UI source
+  for every poster/detail frame. The composition mapping is:
+
+  | Output | Real screen(s) used |
+  | --- | --- |
+  | `poster-2560x1440.jpg` | `real-today-zh.png` (flagship Today home) |
+  | `square-poster-1024.jpg` | vector brand lockup (`render_icon`) |
+  | `detail-1.jpg` | `real-study-card-front-zh.png` + original TTS/flip/grade rows |
+  | `detail-2.jpg` | `real-decks-zh.png` + `real-study-card-front-zh.png` + `real-study-card-back-zh.png` (three steps) |
+  | `detail-3.jpg` | `real-today-zh.png` + `real-stats-board-zh.png` (two windows) |
+  | `detail-4.jpg` | `real-decks-top-zh.png` (import CTA) + accurate import bullets |
+  | `detail-5.jpg` | `real-stats-board-zh.png` + stats feature bullets |
+  | `detail-6.jpg` | `real-today-en.png` (complete English UI) + four trust tiles |
 
 ## Regenerate the real Compose screens
 
@@ -142,17 +158,32 @@ each store frame present a complete, rich scenario deterministically.
   impossible (Android ART/D8 is unaffected). The refactor preserves every key
   and string and lets the JVM screenshots render the real Chinese/English copy.
 
-## Regenerate the marketing JPGs (optional)
+## Regenerate the marketing JPGs
 
-The existing poster/detail JPGs are rebuilt with Pillow (the repository uses an
-ephemeral uv environment):
+The poster/detail JPGs are rebuilt with Pillow (the repository uses an
+ephemeral uv environment). Run the screenshot task first if the
+`store/screens/real-*.png` renders are not current, then run the composition
+pipeline:
 
 ```sh
+# 1) Real Compose screens (offline once dependencies are cached):
+JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 \
+ANDROID_HOME=$HOME/Library/Android/sdk \
+  ./gradlew --offline :app:recordStoreScreens
+
+# 2) Composite the store JPGs:
 uv run --no-project --with pillow python3 tools/make_store_assets.py
 # or: python3 -m venv .venv && .venv/bin/pip install pillow && .venv/bin/python tools/make_store_assets.py
+# or any Python with Pillow, e.g. the lamp-letters pilot venv:
+#   /tmp/lamp-assets-venv/bin/python -I tools/make_store_assets.py
 ```
 
-The `store/screens/real-*.png` renders are the source of truth for the real UI;
-they can be composited into `poster-2560x1440.jpg` / `detail-*.jpg` layouts
-(the sibling `lamp-letters-xr` `tools/make_poster.py` shows the
-title-left / real-screen-right composition pattern).
+`tools/make_store_assets.py` reads the seven `store/screens/real-*.png` files
+directly (override the directory with `--screens-dir`) and verifies every
+output's exact pixel size, JPEG format and byte limit. The composition pattern
+mirrors the sibling pilot `../lamp-letters-xr/tools/make_poster.py`
+(title-left / real-screen-right glass frame). If a future PICO Space Pro
+headset capture replaces one of the JVM renders, drop it into
+`store/screens/` under the same role name (or point `--screens-dir` at a
+capture folder) and rerun the script; no layout code change is needed as long
+as the landscape frames stay 2240×1360 and the board stays 1040×1440.

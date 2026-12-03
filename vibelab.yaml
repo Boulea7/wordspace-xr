@@ -6,8 +6,10 @@
 # tools/vibelab_rules.json（证据基准 2026-12-04）。提交前自检（在本仓根运行，
 # 路径替换为你本机的 vibelab-starter 检出位置）：
 #   python3 -I <vibelab-starter>/tools/vibelab_check.py <wordspace-xr>
-# 当前自检结果：PASS（25 PASS · 1 WARN · 0 FAIL）；唯一 WARN 为根目录
-# local.properties 仅本机存在且已被 .gitignore 忽略，属预期。
+# 当前自检结果（2026-12-04，海报/详情已改用 store/screens/real-*.png 真实 Compose
+# 渲染、并以 ./gradlew --offline assembleRelease 重建 release APK 后）：0 FAIL；
+# 唯一 WARN 为根目录 local.properties 仅本机存在且已被 .gitignore 忽略，属预期；
+# APK 构建时效项为 PASS。
 # 注意：本仓为公开仓 https://github.com/Boulea7/wordspace-xr ；清单撰写时
 # 本地尚未配置 remote / 尚未 push（按任务约束不执行 push）。正式提交前：
 #   1. 在 GitHub 创建公开仓 Boulea7/wordspace-xr 并 git remote add origin ...
@@ -42,10 +44,12 @@ app:
     - vibelab_server_vibe_app_tag_education
   category: application          # application | game（小写；网页表单选「应用」）
   icon: store/icon-1024.jpg       # 1024x1024 JPG <=4 MiB（tools/make_store_assets.py 生成）
-  landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填）
-  # 下列 detail-1..6 为同管线生成的 2560x1440 品牌功能图（设计渲染，非真机截图）。
-  # 正式提交/赛事评审前，应按 shotlist 用 PICO Space Pro 真机录屏/截图替换或增补
-  # 为真实详情图（钩子帧→核心三步→双窗口同步→导入预览→统计/设置→美术）。
+  landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填；右侧合成 real-today-zh.png）
+  # 下列 detail-1..6 由 tools/make_store_assets.py 把 store/screens/real-*.png 的真实
+  # Compose JVM 渲染（StoreScreenScreenshotTest.kt 产出，无需头显/adb）合成进白瓷玻璃
+  # 版式；映射见 store/README.md。正式提交/赛事评审前，仍可按 shotlist 用 PICO Space Pro
+  # 真机录屏/截图以同名角色放入 store/screens/ 后重跑脚本替换或增补
+  # （钩子帧→核心三步→双窗口同步→导入预览→统计/设置→美术）。
   detail_images:
     - store/detail-1.jpg
     - store/detail-2.jpg
