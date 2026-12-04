@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.boulea7.wordspace.WordSpaceTextDensity
 import io.github.boulea7.wordspace.core.AppLanguage
+import io.github.boulea7.wordspace.core.Grade
 import io.github.boulea7.wordspace.ui.DecksScreen
 import io.github.boulea7.wordspace.ui.ImportWizardScreen
 import io.github.boulea7.wordspace.ui.LegalDocs
@@ -677,6 +678,7 @@ class StoreScreenScreenshotTest {
 
     private object NoopCues : WsCuePort {
         override fun playCommitCue() = Unit
+        override fun playGradeCue(grade: Grade) = Unit
         override fun playSelectionCue() = Unit
         override fun playClickCue() = Unit
         override fun playCloseCue() = Unit

@@ -773,7 +773,7 @@ private fun GradeButton(
     Button(
         onClick = {
             if (grade == Grade.AGAIN) actions.haptic.destructiveConfirm() else actions.haptic.confirmSelection()
-            actions.cue.playCommitCue()
+            actions.cue.playGradeCue(grade)
             controller.grade(grade)
         },
         enabled = enabled,
@@ -1079,7 +1079,7 @@ private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordS
 private fun gradeKey(controller: StudyController, actions: WordSpaceActions, grade: Grade): Boolean {
     if (!controller.flipped || controller.summary != null || controller.confirm != null) return false
     if (grade == Grade.AGAIN) actions.haptic.destructiveConfirm() else actions.haptic.confirmSelection()
-    actions.cue.playCommitCue()
+    actions.cue.playGradeCue(grade)
     controller.grade(grade)
     return true
 }

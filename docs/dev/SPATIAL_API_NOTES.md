@@ -1046,6 +1046,8 @@ class SpatialAudioCuePlayer(private val uiAudioPlayer: SpatialAudioEffectPlayer)
 }
 ```
 
+> 注记（r3 交互分诊 Q3/Q4）：WordSpace 已移除从未播放的 `spatial_commit_cue.wav` 预加载死代码（`AudioResource` 路径与资产一并删除）；评级音效按四档分级映射系统提示音（AGAIN→StateFailure、HARD→StateSelected、GOOD→StateSuccess、EASY→StateOn，见 `spatial/SpatialAudioCuePlayer.kt#gradeCueEffect`）。上文 WAV/AudioResource 片段仅作模板 API 参考；ObjectAudio 方位音接线列入 skipped，待真机轮按 C1 方案实施。
+
 `SpatialSoundEffect` values (javap): `OpClick, OpClose, OpDragBegin, OpDragEnd, OpLongPress, OpDragScale, StateSelected, StateUnselected, StateOn, StateOff, StateSuccess, StateFailure`. The template also demonstrates loading a bundled spatial WAV through the Core ECS API (`com.pico.spatial.core.ecs.resource.AudioResource.load(name, "audio/spatial_commit_cue.wav", LoadType.FROM_ASSETS, AudioResourceConfig(mixerGroupID = "ui_cues", ambisonicsType = AmbisonicsType.NONE, randomStart = false, loopEnable = false))`, asset is 16-bit mono 48 kHz PCM) and closing it in `onDispose`; this is optional for WordSpace.
 
 **WordSpace pronunciation uses Android system TTS** (`android.speech.tts.TextToSpeech`, offline voices, `Locale.US` for English words / Chinese for meanings) — standard Android API, no PICO dependency and no audio asset needed; keep the `SpatialAudioCuePlayer` system cues for UI feedback only. Initialize `TextToSpeech` with the application context and shut it down in a lifecycle/dispose path; do not call it from composition.
