@@ -181,14 +181,14 @@ private fun heatCellColor(cell: HeatCell): Color {
     if (cell.dayKey == null) return Color.Transparent
     val bucket = Stats.heatBucket(cell.count)
     return when (bucket) {
-        0 -> WordSpaceTokens.ChartTrack
+        0 -> WordSpaceTokens.HeatEmpty
         else -> WordSpaceTokens.Clay.copy(alpha = HEAT_BUCKET_ALPHAS[bucket - 1])
     }
 }
 
 /** 图例五色：与 [heatCellColor] 的 0..4 档一一对应。 */
 private fun legendColors(): List<Color> =
-    listOf(WordSpaceTokens.ChartTrack) + HEAT_BUCKET_ALPHAS.map { WordSpaceTokens.Clay.copy(alpha = it) }
+    listOf(WordSpaceTokens.HeatEmpty) + HEAT_BUCKET_ALPHAS.map { WordSpaceTokens.Clay.copy(alpha = it) }
 
 private const val DAYS_PER_WEEK = 7
 private const val WEEKDAY_COLUMN_DP = 18

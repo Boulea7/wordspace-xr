@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -180,6 +181,8 @@ internal fun StatsBoardContent(
                 fontSize = 34.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = WordSpaceTokens.AccentSurface,
+                // glass P2-10：连续天数大数字等宽，7 与两位数切换不位移。
+                style = TextStyle(fontFeatureSettings = "tnum"),
             )
         }
 
@@ -203,6 +206,8 @@ internal fun StatsBoardContent(
                 },
                 contentDescription = copy.a11yChart7(snapshot.last7Days.maxOfOrNull { it.count } ?: 0),
                 chartHeight = 96.dp,
+                // 末柱=今天（周五），陶土高亮 + 基线锚点（glass P2-11）。
+                highlightIndex = snapshot.last7Days.lastIndex,
             )
             val retention = snapshot.retention30.percent
             MetaText(
@@ -252,6 +257,8 @@ private fun BoardNumber(label: String, value: String, modifier: Modifier = Modif
             fontSize = 30.sp,
             fontWeight = FontWeight.SemiBold,
             color = WordSpaceTokens.TextPrimary,
+            // glass P2-10：今日已评 15 / 今日新词 20 / 剩余可学 7 等宽数字。
+            style = TextStyle(fontFeatureSettings = "tnum"),
         )
         Text(
             text = label,

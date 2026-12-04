@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -121,6 +122,8 @@ fun StatsScreen(
                     copy.weekdayShort[dow - 1]
                 },
                 contentDescription = copy.a11yChart7(snapshot.last7Days.maxOfOrNull { it.count } ?: 0),
+                // last7Days 按旧→今排序，末柱即今天（夹具 2026-12-04 周五）。
+                highlightIndex = snapshot.last7Days.lastIndex,
             )
         }
 
@@ -194,7 +197,14 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
             .padding(WordSpaceTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),
     ) {
-        Text(text = value, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = WordSpaceTokens.TextPrimary)
+        Text(
+            text = value,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = WordSpaceTokens.TextPrimary,
+            // glass P2-10：统计大数字启用等宽数字，15/20/7 与连续天数切换时不位移。
+            style = TextStyle(fontFeatureSettings = "tnum"),
+        )
         Text(text = label, fontSize = WordSpaceTokens.MetaSize, fontWeight = WordSpaceTokens.BodyWeight, color = WordSpaceTokens.TextSecondary)
         if (hint != null) {
             Text(text = hint, fontSize = WordSpaceTokens.MetaSize, fontWeight = WordSpaceTokens.BodyWeight, color = WordSpaceTokens.TextMuted)

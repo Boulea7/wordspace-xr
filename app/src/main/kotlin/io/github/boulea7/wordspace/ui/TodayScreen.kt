@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -316,6 +317,8 @@ private fun CountTile(value: Int, label: String, modifier: Modifier = Modifier, 
             fontSize = 34.sp,
             fontWeight = WordSpaceTokens.StrongWeight,
             color = WordSpaceTokens.TextPrimary,
+            // glass P2-10：49/8/3 计数大数字启用等宽数字，数值变化时不位移。
+            style = TextStyle(fontFeatureSettings = "tnum"),
         )
         Text(
             text = label,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -323,7 +325,13 @@ fun WsProgressBar(
     }
 }
 
-/** 简单固定桶柱状图（近 7 天评级 / 未来 7 天预测），柱高按最大值归一化。 */
+/**
+ * 简单固定桶柱状图（近 7 天评级 / 未来 7 天预测），柱高按最大值归一化。
+ *
+ * @param highlightIndex 需要陶土高亮的柱下标（近 7 天按旧→今排序时传
+ *   `values.lastIndex` 即「今天」，glass P2-11）；null 表示不高亮（预测柱）。
+ *   柱区底部另画 1dp [WordSpaceTokens.Hairline] 基线作为锚点。
+ */
 @Composable
 fun MiniBarChart(
     values: List<Int>,
@@ -332,6 +340,7 @@ fun MiniBarChart(
     modifier: Modifier = Modifier,
     chartHeight: Dp = 110.dp,
     barColor: Color = WordSpaceTokens.ChartFill,
+    highlightIndex: Int? = null,
 ) {
     val max = values.maxOrNull()?.coerceAtLeast(1) ?: 1
     Column(
@@ -343,19 +352,33 @@ fun MiniBarChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(chartHeight),
+                .height(chartHeight)
+                // glass P2-11：1dp 暖发丝基线，给七根柱一个共同锚点。
+                .drawBehind {
+                    drawLine(
+                        color = WordSpaceTokens.Hairline,
+                        start = Offset(0f, size.height),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
             horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space8),
             verticalAlignment = Alignment.Bottom,
         ) {
-            values.forEach { value ->
+            values.forEachIndexed { index, value ->
                 val ratio = if (value <= 0) 0f else (value.toFloat() / max.toFloat())
                 val barHeight = if (value <= 0) 3.dp else (ratio * (chartHeight.value - 12f)).dp.coerceAtLeast(8.dp)
+                val resolvedColor = when {
+                    value <= 0 -> WordSpaceTokens.ChartTrack
+                    highlightIndex != null && index == highlightIndex -> WordSpaceTokens.ClayStrong
+                    else -> barColor
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(barHeight)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (value > 0) barColor else WordSpaceTokens.ChartTrack),
+                        .background(resolvedColor),
                 )
             }
         }

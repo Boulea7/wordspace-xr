@@ -200,6 +200,8 @@ object WordSpaceTokens {
     // 图表 / 进度中性色：轨道用 v1 track 复合到暖纸面上的不透明暖灰（保证 Switch/
     // 进度槽/空柱在任何叠层上都可见），填充用暖墨（v1 进度条深色填充）。
     val ChartTrack: Color = Color(0xFFE6E1D8)
+    /** 热力图 0 档空格 / 图例首块：比 [ChartTrack] 略深的暖灰，保证 0 格在暖纸面上可辨（glass P2-12）。 */
+    val HeatEmpty: Color = Color(0xFFE2DCD0)
     val ChartFill: Color = Ink1
     val ChartFillSoft: Color = Color(0x6623201A)
 
