@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
@@ -31,7 +32,15 @@ import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 
 @Composable
-fun MistakesScreen(controller: StudyController, actions: WordSpaceActions) {
+fun MistakesScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    /**
+     * 仅 JVM 截图测试使用的初始滚动偏移（dp）；生产调用一律取默认 0，
+     * 与 [TabScreenScaffold] / TodayScreen 等页面的截图 seam 同一约定。
+     */
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val mistakes = remember(controller.data) { controller.mistakeCards() }
     val dueCount = remember(controller.data) { controller.mistakeDueCount() }
@@ -42,6 +51,7 @@ fun MistakesScreen(controller: StudyController, actions: WordSpaceActions) {
         statsOpen = controller.statsBoardOpen,
         onStatsToggle = { actions.toggleStats(controller) },
         onLanguageToggle = { actions.toggleLanguage(controller) },
+        initialScrollDp = initialScrollDp,
     ) {
         WsPanel {
             Text(

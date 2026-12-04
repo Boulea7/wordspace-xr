@@ -108,6 +108,15 @@
 - **完全无设备的降级**：使用仓库内已提交的真实 Compose JVM 渲染帧（`store/screens/real-*.png`，
   由 Roborazzi + Robolectric 渲染生产界面树与真实词库）与合成的 `store/detail-1..6.jpg`、
   `store/poster-2560x1440.jpg` 讲解；这些不是真机截图，问答中应如实说明（见 Q1/Q6）。
+  学习闭环四个界面各有专用兜底帧：导入向导 PREVIEW 用 `real-import-preview-zh.png`
+  （即 `store/detail-4.jpg` 主帧：真实 CSV 解析出的共 14 行 / 可导入 12 条 / 无效 1 /
+  文件内重复 1 / 已有词库重复 1 与词库名）；错词本节拍用 `real-mistakes-zh.png`
+  （规则文案、`3 张错词` 计数、`练习到期错词（3）` 主钮与 `练习全部错词（3）` 次钮、
+  ask/need 错词行）；首启引导节拍用 `real-onboarding-zh.png`（应用名、tagline、
+  `第一步 · 选择词库` 与 CET-4 1000 / CET-6 800 / 日常高频 300 三个内置词库行）；
+  会话总结节拍用 `real-study-summary-zh.png`（6 张 EASY 后的 `6 / 6`、六指标砖
+  （已评 6 / 新词 6 / 复习 0、重来 0 / 通过率 100% / 0:01）、连续 1 天 · 4 天后到期、
+  返回今日 / 查看统计两钮）。
 
 ---
 
@@ -201,6 +210,9 @@ spatial-lint strict 对 66 个文件 0 error/0 warning；CI 跑测试、release 
 - 真实界面帧：`store/screens/real-today-zh.png`、`real-today-en.png`、`real-decks-zh.png`、
   `real-decks-top-zh.png`、`real-study-card-front-zh.png`、`real-study-card-back-zh.png`、
   `real-study-card-flip-zh.png`、`real-stats-board-zh.png`、`real-stats-calendar-zh.png`、
-  `real-legal-index-zh.png`、`real-legal-apache-zh.png`、`real-settings-export-zh.png`
+  `real-legal-index-zh.png`、`real-legal-apache-zh.png`、`real-settings-export-zh.png`、
+  `real-import-preview-zh.png`（导入向导 PREVIEW，detail-4 主帧）、`real-mistakes-zh.png`
+  （错词本 + 3 张到期错词种子）、`real-onboarding-zh.png`（首启选词第 0 步 + 三个内置词库）、
+  `real-study-summary-zh.png`（6 张 EASY 后的六指标总结）
 - 营销位图：`store/poster-2560x1440.jpg`、`store/detail-1.jpg` … `detail-6.jpg`、
   `store/square-poster-1024.jpg`、`store/icon-1024.jpg`（再生方法见 `store/README.md`）

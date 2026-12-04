@@ -10,10 +10,14 @@ StoreScreenScreenshotTest.kt``). No headset and no adb are involved:
   store/screens/real-today-zh.png            Today home, Chinese (detail-3)
   store/screens/real-today-en.png            Today home, English locale (detail-6)
   store/screens/real-decks-zh.png            Decks page, all three bundled decks (detail-2)
-  store/screens/real-decks-top-zh.png        Decks page, import-list CTA at top (detail-4)
+  store/screens/real-decks-top-zh.png        Decks page, import-list CTA at top (evidence frame)
   store/screens/real-study-card-front-zh.png Study card front (poster hero + detail-1/2)
   store/screens/real-study-card-back-zh.png  Study card back + four grade buttons (detail-2)
   store/screens/real-stats-board-zh.png      520x720dp live stats board (detail-3/5)
+  store/screens/real-import-preview-zh.png   Import wizard PREVIEW counts/name (detail-4)
+  store/screens/real-mistakes-zh.png         Mistake book with 3 due cards (evidence)
+  store/screens/real-onboarding-zh.png       First-run deck-pick step 0 (evidence)
+  store/screens/real-study-summary-zh.png    Session summary six metric tiles (evidence)
 
 Regenerate the screenshots first:
 
@@ -118,6 +122,12 @@ SCREEN_FILES = {
     "card_front": "real-study-card-front-zh.png",
     "card_back": "real-study-card-back-zh.png",
     "stats_board": "real-stats-board-zh.png",
+    # Closed-loop evidence frames (ITEM 1): import wizard PREVIEW is the
+    # detail-4 main frame; the other three are committed evidence frames.
+    "import_preview": "real-import-preview-zh.png",
+    "mistakes": "real-mistakes-zh.png",
+    "onboarding": "real-onboarding-zh.png",
+    "summary": "real-study-summary-zh.png",
 }
 
 
@@ -995,7 +1005,9 @@ def render_detail_3(today_zh: Image.Image, stats_board: Image.Image) -> Image.Im
 
 
 # --------------------------------------------------------------------------- #
-# Detail 4: importing your own word lists (real Decks top frame + accurate copy)
+# Detail 4: importing your own word lists (real Import Wizard PREVIEW frame +
+# accurate copy; the earlier Decks-top import-entry frame is now the
+# real-decks-top-zh.png evidence frame)
 # --------------------------------------------------------------------------- #
 
 IMPORT_BULLETS = [
@@ -1006,12 +1018,15 @@ IMPORT_BULLETS = [
 ]
 
 
-def render_detail_4(decks_top: Image.Image) -> Image.Image:
+def render_detail_4(import_preview: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 4, "导入你自己的词表", "CSV / TSV / Anki plain-text import")
 
-    frame_box = contain_box((90, 320, 1580, 1400), decks_top.size)
-    frame_screen(canvas, decks_top, frame_box, radius=44)
+    # The 2240x1360 PREVIEW frame (count panel + deck-name panel at the
+    # 460dp seam) matches the (90,320,1580,1400) frame area aspect; contain_box
+    # scales the whole real frame in without cropping the evidence.
+    frame_box = contain_box((90, 320, 1580, 1400), import_preview.size)
+    frame_screen(canvas, import_preview, frame_box, radius=44)
 
     frame_cy = (frame_box[1] + frame_box[3]) / 2
     bullet_card(canvas, IMPORT_BULLETS, cx=2020, cy=int(frame_cy), max_text_w=720,
@@ -1153,7 +1168,7 @@ def main(argv: list[str] | None = None) -> int:
         ("detail-1.jpg", render_detail_1(shots["card_front"]), (W, H), POSTER_MAX),
         ("detail-2.jpg", render_detail_2(shots["decks_all"], shots["card_front"], shots["card_back"]), (W, H), POSTER_MAX),
         ("detail-3.jpg", render_detail_3(shots["today_zh"], shots["stats_board"]), (W, H), POSTER_MAX),
-        ("detail-4.jpg", render_detail_4(shots["decks_top"]), (W, H), POSTER_MAX),
+        ("detail-4.jpg", render_detail_4(shots["import_preview"]), (W, H), POSTER_MAX),
         ("detail-5.jpg", render_detail_5(shots["stats_board"]), (W, H), POSTER_MAX),
         ("detail-6.jpg", render_detail_6(shots["today_en"]), (W, H), POSTER_MAX),
     ]

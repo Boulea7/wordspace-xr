@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.icons.PicoIcons
@@ -52,7 +54,15 @@ import io.github.boulea7.wordspace.tokens.WordSpaceTokens
  * 所有文案来自 [WordSpaceCopy] 中英键表；控件统一使用 [WsButton]（自带 ≥60dp 热区）。
  */
 @Composable
-fun ImportWizardScreen(controller: StudyController, actions: WordSpaceActions) {
+fun ImportWizardScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    /**
+     * 仅 JVM 截图测试使用的初始滚动偏移（dp）；生产调用一律取默认 0，
+     * 与 [SubRouteScaffold] 的截图 seam 同一约定，不改变任何生产布局。
+     */
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val context = LocalContext.current
 
@@ -78,6 +88,7 @@ fun ImportWizardScreen(controller: StudyController, actions: WordSpaceActions) {
             actions.cue.playCloseCue()
             controller.cancelImport()
         },
+        initialScrollDp = initialScrollDp,
     ) {
         when (controller.importPhase) {
             ImportPhase.IDLE -> ImportIdlePanel(copy) {

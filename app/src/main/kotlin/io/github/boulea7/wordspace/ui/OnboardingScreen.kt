@@ -19,9 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Icon
@@ -38,15 +40,24 @@ import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import kotlin.math.roundToInt
 
 @Composable
-fun OnboardingScreen(controller: StudyController, actions: WordSpaceActions) {
+fun OnboardingScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    /**
+     * 仅 JVM 截图测试使用的初始滚动偏移（dp）；生产调用一律取默认 0，
+     * 与各页面的截图 seam 同一约定，不改变任何生产布局。
+     */
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val step = controller.onboardingStep
     val decks = controller.data.decks
+    val initialScrollPx = with(LocalDensity.current) { initialScrollDp.toPx().toInt() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(initial = initialScrollPx))
             .padding(horizontal = WordSpaceTokens.Space40, vertical = WordSpaceTokens.WindowPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
         horizontalAlignment = Alignment.CenterHorizontally,

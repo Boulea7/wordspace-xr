@@ -317,6 +317,18 @@ class StudyController(
         loaded = true
     }
 
+    /**
+     * 仅供 JVM 截图/单测注入导入预览态（生产路径只经 SAF → ImportService →
+     * 私有 `applyImportPreview`）。与 [seedDataForTest] 同一测试缝约定：直接落入
+     * `ImportPhase.PREVIEW`，词库名取预览建议名，不触发任何 IO / 后台线程。
+     */
+    internal fun seedImportPreviewForTest(preview: ImportPlanner.Preview) {
+        importPreview = preview
+        importDeckName = preview.suggestedName.ifBlank { copy.importDefaultDeckName }
+        importAdjustError = if (preview.stats.importableCount <= 0) copy.importErrorEmpty else null
+        importPhase = ImportPhase.PREVIEW
+    }
+
     val language: AppLanguage get() = AppLanguage.fromCode(data.settings.language)
     val copy: WordSpaceCopy get() = WordSpaceStrings.forLanguage(language)
     val opaqueSurfaces: Boolean get() = data.settings.reduceTransparency

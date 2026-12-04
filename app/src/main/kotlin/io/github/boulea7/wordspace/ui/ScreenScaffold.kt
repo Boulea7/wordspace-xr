@@ -118,8 +118,14 @@ fun SubRouteScaffold(
     title: String,
     backLabel: String,
     onBack: () -> Unit,
+    /**
+     * 仅用于 JVM 截图测试把长子路由停在能展示关键卡片的位置
+     * （与生产 `rememberScrollState` 的初始滚动等价；生产调用一律取默认 0）。
+     */
+    initialScrollDp: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val initialScrollPx = with(LocalDensity.current) { initialScrollDp.toPx().toInt() }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
@@ -129,7 +135,7 @@ fun SubRouteScaffold(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(initial = initialScrollPx)),
             verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
             content = content,
         )

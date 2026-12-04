@@ -5,7 +5,9 @@ import io.github.boulea7.wordspace.core.Card
 import io.github.boulea7.wordspace.core.CardState
 import io.github.boulea7.wordspace.core.Clock
 import io.github.boulea7.wordspace.core.DailyCount
+import io.github.boulea7.wordspace.core.DeckParser
 import io.github.boulea7.wordspace.core.Grade
+import io.github.boulea7.wordspace.core.ImportPlanner
 import io.github.boulea7.wordspace.core.SessionMode
 import io.github.boulea7.wordspace.core.StudyCalendar
 import io.github.boulea7.wordspace.core.StudyEngine
@@ -425,6 +427,145 @@ object StoreScreenFixtures {
             controller.seedDataForTest(data)
             controller.showStatus(controller.copy.statusReady)
         }
+    }
+
+    /**
+     * 导入向导 PREVIEW 帧控制器（闭环四帧之一）：用一段确定性 UTF-8 CSV 走生产
+     * [DeckParser.parseText] + [ImportPlanner.analyze] 产出真实预览状态，再经
+     * [StudyController.seedImportPreviewForTest] 把控制器置为 ImportPhase.PREVIEW
+     * 并填入预览与默认词库名。
+     *
+     * CSV 设计（计数经生产解析器真实得出）：表头严格为
+     * `word,phonetic,pos,meaning,example`；12 个唯一有效词中只有 `state` 与随仓
+     * 内置词库同归一化键（其余 11 个经核对不在 2100 张内置卡中），故
+     * existingDuplicates=1；`lantern` 额外出现一次 → withinFileDuplicates=1；
+     * `zzqtest,zzest,n,,` 缺释义 → invalidRows=1；一个空行与一行 `# fixture comment`
+     * → skippedRecords=2。含逗号的例句用双引号包裹（RFC4180 子集）。
+     * 前 10 条样例恰好是前 10 个有效词，预览面板展示真实单词/音标/释义。
+     */
+    fun importPreviewController(): StudyController {
+        val csv = """
+            word,phonetic,pos,meaning,example
+            state,steit,n.,状态；情形,"The state is ready, so press confirm to import."
+            lantern,lantn,n.,灯笼；提灯,"A red paper lantern glowed above the door."
+            compass,kompas,n.,罗盘；指南针,"The compass needle always points north."
+            velvet,velvit,n.,天鹅绒；丝绒,"Her evening dress was made of deep blue velvet."
+            glacier,gleisher,n.,冰川；冰河,"The glacier moves only a few centimeters a day."
+            beacon,bikon,n.,灯塔；信标,"The beacon guided the ships through the fog."
+            prism,prizm,n.,棱镜；棱柱,"A glass prism splits white light into colors."
+            canyon,kanjon,n.,峡谷,"The canyon was deep, quiet, and full of shadows."
+            meadow,medou,n.,草地；牧场,"Cows grazed slowly in the green meadow."
+            orbit,orbit,n.,轨道；绕轨道运行,"The satellite completes one orbit every 90 minutes."
+            ribbon,ribon,n.,丝带；绶带,"She tied a silk ribbon around the birthday gift."
+            horizon,horaizn,n.,地平线；视野,"On the horizon, the first light of dawn appeared."
+
+            # fixture comment
+            zzqtest,zzest,n,,
+            lantern,lantn,n.,灯笼；提灯,"Duplicate row kept only as the in-file repeat."
+        """.trimIndent()
+        val parse = DeckParser.parseText(csv)
+        val existing = bundledSeeds()
+            .flatMap { it.cards }
+            .map { DeckParser.normalizedWord(it.word) }
+            .toSet()
+        val preview = ImportPlanner.analyze("wordspace-import-demo.csv", parse, existing)
+        check(preview.stats.importableCount >= 10) {
+            "expected >=10 importable rows, got ${preview.stats.importableCount} (stats=${preview.stats})"
+        }
+        check(preview.stats.existingDuplicates == 1) {
+            "expected exactly 1 existing duplicate (state), got ${preview.stats.existingDuplicates}"
+        }
+        check(preview.stats.withinFileDuplicates == 1) {
+            "expected exactly 1 within-file duplicate, got ${preview.stats.withinFileDuplicates}"
+        }
+        check(preview.stats.invalidRows == 1) {
+            "expected exactly 1 invalid row, got ${preview.stats.invalidRows}"
+        }
+        val controller = todayController(AppLanguage.ZH)
+        // importPhase/importPreview 的 setter 为 private（生产只经 SAF 解析回调
+        // applyImportPreview）；测试经与 seedDataForTest 同约定的 internal 缝注入。
+        controller.seedImportPreviewForTest(preview)
+        return controller
+    }
+
+    /**
+     * 错词本帧控制器（闭环四帧之一）：直接复用 [todayController] 的丰富种子——
+     * daily-300 第 121–123 张卡（ask / need / too）被显式置为
+     * `inMistakeBook=true`、`againCount=2`、到期时刻为固定采样时刻前 30 分钟，
+     * 因此 [StudyController.mistakeCards] 恰为 3 张、[StudyController.mistakeDueCount]
+     * 恰为 3。帧内容：规则文案 +「3 张错词」计数 +「练习到期错词（3）」主按钮 +
+     * 「练习全部错词（3）」次按钮 + 3 行 MistakeRow（ask / need / too）。
+     */
+    fun mistakesController(): StudyController = todayController(AppLanguage.ZH)
+
+    /**
+     * 首启引导第 0 步（选词页）帧控制器（闭环四帧之一）：复用 [todayController]
+     * 的三个随仓内置词库（CET-4 核心词 1000 / CET-6 核心词 800 / 日常高频 300 词）；
+     * [StudyController.onboardingStep] 默认 0，渲染步骤点「第一步 · 选择词库」高亮、
+     * 应用名「空间单词卡」、tagline「在空间里，把单词真正记住」与三个内置词库行。
+     */
+    fun onboardingController(): StudyController = todayController(AppLanguage.ZH)
+
+    /**
+     * 会话总结帧控制器（闭环四帧之一）：构造 6 张全新 Card（sum-1..sum-6，
+     * focus/memory/review/habit/learn/recall），经生产
+     * [StudyController.startNewWordsSession] → 六次 `flipCard()` + 注入时钟推进
+     * 200ms + `grade(Grade.EASY)`，队列耗尽自然进入总结。
+     *
+     * 确定性结果：已评 6 / 新词 6 / 复习 0；重来 0、通过率 100%；时长约 1.2s →
+     * 文案 `0:01`；6 张均为 NEW + EASY 毕业、无 AGAIN，故 `summary.mistakeCount=0`，
+     * 总结卡只渲染「返回今日 / 查看统计」两个按钮（无第三个错词练习按钮）。
+     */
+    fun summaryController(): StudyController {
+        val words = listOf(
+            "focus" to "专注；集中",
+            "memory" to "记忆；回忆",
+            "review" to "复习；回顾",
+            "habit" to "习惯；习性",
+            "learn" to "学习；得知",
+            "recall" to "回忆；召回",
+        )
+        val cards = words.mapIndexed { index, (word, meaningZh) ->
+            Card(
+                id = "sum-${index + 1}",
+                deckId = "summary-demo",
+                word = word,
+                meaningZh = meaningZh,
+                state = CardState.NEW,
+                dueEpochMs = 0L,
+                createdAtEpochMs = nowMs,
+            )
+        }
+        val clock = MutableClock(nowMs)
+        val controller = StudyController(injectedClock = clock)
+        controller.seedDataForTest(
+            WordSpaceData(
+                settings = Settings(
+                    language = AppLanguage.ZH.code,
+                    dailyNew = 20,
+                    dailyReview = 200,
+                    autoSpeak = false,
+                    onboardingCompleted = true,
+                    reduceMotion = true,
+                ),
+                cards = cards,
+                updatedAtEpochMs = nowMs,
+            ),
+        )
+        controller.startNewWordsSession()
+        check(controller.currentCard?.id == "sum-1") {
+            "expected first summary fixture card sum-1, got ${controller.currentCard?.id}"
+        }
+        repeat(6) {
+            controller.flipCard()
+            clock.now += 200L
+            controller.grade(Grade.EASY)
+        }
+        check(controller.summary != null) { "session should finish into a summary after 6 Easy grades" }
+        check(controller.gradedCount == 6) {
+            "expected 6 graded cards, got ${controller.gradedCount}"
+        }
+        return controller
     }
 
     private class MutableClock(var now: Long) : Clock {

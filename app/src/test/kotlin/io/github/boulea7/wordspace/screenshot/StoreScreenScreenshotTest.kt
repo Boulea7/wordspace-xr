@@ -15,9 +15,12 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.boulea7.wordspace.WordSpaceTextDensity
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.ui.DecksScreen
+import io.github.boulea7.wordspace.ui.ImportWizardScreen
 import io.github.boulea7.wordspace.ui.LegalDocs
 import io.github.boulea7.wordspace.ui.LegalScreen
 import io.github.boulea7.wordspace.ui.LegalTextLoader
+import io.github.boulea7.wordspace.ui.MistakesScreen
+import io.github.boulea7.wordspace.ui.OnboardingScreen
 import io.github.boulea7.wordspace.ui.StatsBoardContent
 import io.github.boulea7.wordspace.ui.StatsScreen
 import io.github.boulea7.wordspace.ui.SettingsScreen
@@ -62,6 +65,19 @@ import java.io.FileInputStream
  *                                   four grade buttons and interval previews
  *   real-stats-board-zh.png         Second 520x720dp stats board window with
  *                                   live session grade distribution + 7-day chart
+ *   real-import-preview-zh.png      Import wizard PREVIEW (real parsed CSV:
+ *                                   file/format/encoding/delimiter rows, encoding
+ *                                   + delimiter override chips, counts, deck name,
+ *                                   first 10 sample rows) — store detail-4 main frame
+ *   real-mistakes-zh.png            Mistake book with the 3 seeded due cards
+ *                                   (rule copy, 3 张错词 count, practice-due/all
+ *                                   buttons, three MistakeRow entries)
+ *   real-onboarding-zh.png          First-run onboarding step 0 (deck pick):
+ *                                   step dots with 01 highlighted, app name,
+ *                                   tagline and the three bundled deck rows
+ *   real-study-summary-zh.png       Session summary after 6 scripted Easy grades
+ *                                   (six metric tiles, streak/next-due line,
+ *                                   back-to-today / view-stats buttons)
  *
  * The Spatial SDK panel/scene hosts (`DefaultWindowContainer`, `WindowContainer`,
  * native `TabBar`, `Augment`, `Subwindow`, navigator/haptic/audio CompositionLocals)
@@ -299,6 +315,78 @@ class StoreScreenScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realImportPreviewChinese() {
+        val controller = StoreScreenFixtures.importPreviewController()
+        captureStorePng(
+            fileName = "real-import-preview-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // Seam 初值见 IMPORT_PREVIEW_SEAM_DP：0dp 时顶部信息面板完整，但
+                // 编码/分隔符覆盖面板的分隔符 chips 底边被 428dp 滚动视口裁切、计数
+                // 面板完全在折叠下方；下滚到计数面板与词库名面板完整落框、底边停在
+                // 词库名卡下沿的干净边界（固定 SubRoute 标题始终可见）。
+                ImportWizardScreen(controller, testActions(), initialScrollDp = IMPORT_PREVIEW_SEAM_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realMistakesChinese() {
+        val controller = StoreScreenFixtures.mistakesController()
+        captureStorePng(
+            fileName = "real-mistakes-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = true) {
+                // Seam 见 MISTAKES_SEAM_DP：0dp 时顶部规则/计数/双按钮面板完整，
+                // 但第二行 MistakeRow（need）的底部圆角被 428dp 滚动视口裁切、
+                // 第三行（too）在折叠下方；小幅下滚把底边停在 need 卡与 too 卡
+                // 之间的空白间隙，保证可见卡片圆角完整（顶部面板仅滚入其卡内边距）。
+                MistakesScreen(controller, testActions(), initialScrollDp = MISTAKES_SEAM_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realOnboardingChinese() {
+        val controller = StoreScreenFixtures.onboardingController()
+        captureStorePng(
+            fileName = "real-onboarding-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // Seam 见 ONBOARDING_SEAM_DP：0dp 时步骤点/应用名/tagline/步骤标题/
+                // 说明与前两个词库行完整，但第三个词库行（日常高频 300 词）的词名
+                // 被 584dp 滚动视口底边裁切；下滚到三个词库行全部完整、底边落在
+                // 第三行卡之后的间隙（应用名/tagline/步骤标题/说明仍在框内）。
+                OnboardingScreen(controller, testActions(), initialScrollDp = ONBOARDING_SEAM_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realStudySummaryChinese() {
+        val controller = StoreScreenFixtures.summaryController()
+        captureStorePng(
+            fileName = "real-study-summary-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                StudyScreen(controller, testActions())
+            }
+        }
+    }
+
     private fun captureStorePng(
         fileName: String,
         expectedWidthPx: Int,
@@ -475,6 +563,29 @@ class StoreScreenScreenshotTest {
         // 底部圆角（JSON 钮之后的 20dp 卡内边距）完整可见；下一张「数据管理」
         // 卡（重看引导 / 清空）整体位于视口下沿之外。1105dp 由渲染 PNG 几何标定。
         private val SETTINGS_EXPORT_SEAM_DP = 1105.dp
+        // Import preview seam: at scroll 0 the detected-info panel plus the
+        // encoding/delimiter override panel fill the 428dp viewport and the
+        // delimiter chip row's bottom corners are clipped at the fold while the
+        // count panel sits below it. 460dp lands the 428dp window inside the gaps
+        // around the count panel (共 N 行 / 可导入 / 跳过 / 无效 + duplicate notes)
+        // and the deck-name panel, so both cards keep complete rounded corners
+        // and the fold falls on empty glass gaps; the SubRoute title/back stay
+        // pinned above the scroll column. Tuned from the rendered PNG geometry.
+        private val IMPORT_PREVIEW_SEAM_DP = 460.dp
+        // Mistakes seam: a small offset that moves the bottom fold from inside the
+        // second MistakeRow (need) to the gap between the need and too rows, so
+        // every visible card keeps its rounded corners; the pinned 错词本 top bar
+        // stays fixed and the rule/count/action panel's text and buttons remain
+        // fully inside the viewport. Tuned from the rendered PNG geometry.
+        private val MISTAKES_SEAM_DP = 12.dp
+        // Onboarding seam: the step-0 column is taller than the 584dp scroll
+        // viewport (step-dots row + app name + tagline + step title + body +
+        // three deck rows). 84dp lands the top fold in the 24dp gap between the
+        // step-dots/language row and the app name, and the bottom fold in the
+        // gap after the third deck row, so the app name, tagline, step title,
+        // body and all three bundled deck cards keep complete rounded corners
+        // with no half-cut label at either fold. Tuned from rendered PNG geometry.
+        private val ONBOARDING_SEAM_DP = 84.dp
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
