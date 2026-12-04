@@ -492,7 +492,10 @@ object DeckParser {
 
         val word = cell(mapping.word).trim()
         val meaning = cell(mapping.meaningZh).trim()
-        val ipa = cell(mapping.ipa).trim()
+        // IPA 码点规范化：把西里尔/遗留形似字母（ә U+04D9→ə U+0259、
+        // є U+0454→ɛ U+025B 等）替换为正确 IPA。此处是所有解析路径
+        // （内置 TSV / CSV / Anki / SAF 导入）的唯一行映射收口，源文件保持不变。
+        val ipa = IpaNormalizer.normalize(cell(mapping.ipa).trim())
         val pos = cell(mapping.pos).trim()
         val exampleEn = cell(mapping.exampleEn).trim()
         val exampleZh = cell(mapping.exampleZh).trim()
