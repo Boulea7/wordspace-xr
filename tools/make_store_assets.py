@@ -18,6 +18,8 @@ StoreScreenScreenshotTest.kt``). No headset and no adb are involved:
   store/screens/real-mistakes-zh.png         Mistake book with 3 due cards (evidence)
   store/screens/real-onboarding-zh.png       First-run deck-pick step 0 (evidence)
   store/screens/real-study-summary-zh.png    Session summary six metric tiles (evidence)
+  store/screens/real-study-card-flip-hero-zh.png Gentle 0.26/46.8° spatial flip hero (detail-7)
+  store/screens/real-stats-calendar-zh.png   18-week 126-cell heatmap (detail-8)
 
 Regenerate the screenshots first:
 
@@ -38,11 +40,14 @@ Outputs (all exact pixel sizes, JPEG within the submission byte limits):
   store/icon-1024.jpg            1024x1024 JPG <= 4 MiB  (brand lockup icon)
   store/poster-2560x1440.jpg     2560x1440 JPG <= 5 MiB  (title left / real Today right)
   store/square-poster-1024.jpg  1024x1024 JPG <= 5 MiB  (Space Program square)
-  store/detail-1.jpg .. 6.jpg    2560x1440 JPG <= 5 MiB  (real-screen feature frames)
+  store/detail-1.jpg .. 8.jpg    2560x1440 JPG <= 5 MiB  (real-screen feature frames;
+                                 detail-7 spatial flip hero, detail-8 calendar —
+                                 detail-8 is README/roadshow only and is NOT one of
+                                 vibelab.yaml's max-7 detail_images slots)
 
 The poster keeps the original left-title / right-interface layout and its exact
-copy; the six detail frames keep their original numbered headlines and feature
-copy, while the old hand-drawn mock UI is replaced by the real JVM renders.
+copy; the eight detail frames keep their numbered headlines and feature copy,
+while the old hand-drawn mock UI is replaced by the real JVM renders.
 Copy that described the removed mock graphics (fabricated preview-table numbers,
 drawn charts) was deleted or rewritten to describe what the real frames show.
 
@@ -128,6 +133,10 @@ SCREEN_FILES = {
     "mistakes": "real-mistakes-zh.png",
     "onboarding": "real-onboarding-zh.png",
     "summary": "real-study-summary-zh.png",
+    # ITEM 2: gentle-angle spatial flip hero (detail-7) and the 126-cell
+    # calendar heatmap (detail-8, README/roadshow only — not a vibelab slot).
+    "card_flip_hero": "real-study-card-flip-hero-zh.png",
+    "stats_calendar": "real-stats-calendar-zh.png",
 }
 
 
@@ -595,6 +604,18 @@ def icon_tile(canvas: Image.Image, box: tuple[int, int, int, int], radius: int,
                             radius=18, outline=glyph_color, width=9)
         d.line([(cx - w * 0.16, cy - h * 0.10), (cx + w * 0.16, cy - h * 0.10)], fill=glyph_color, width=8)
         d.line([(cx - w * 0.16, cy + h * 0.10), (cx + w * 0.06, cy + h * 0.10)], fill=glyph_color, width=8)
+    elif glyph == "stack":
+        # Queue card stack: two offset rounded outlines (back card shifted
+        # right/up, front card shifted left/down) plus two text rules on the
+        # front card — matches StudyCardStack's two background queue cards.
+        d.rounded_rectangle((cx - w * 0.22, cy - h * 0.30, cx + w * 0.34, cy + h * 0.30),
+                            radius=16, outline=glyph_color, width=8)
+        d.rounded_rectangle((cx - w * 0.34, cy - h * 0.34, cx + w * 0.22, cy + h * 0.34),
+                            radius=18, outline=glyph_color, width=9)
+        d.line([(cx - w * 0.22, cy - h * 0.08), (cx + w * 0.08, cy - h * 0.08)],
+               fill=glyph_color, width=7)
+        d.line([(cx - w * 0.22, cy + h * 0.10), (cx + w * 0.02, cy + h * 0.10)],
+               fill=glyph_color, width=7)
     elif glyph == "grades":
         # 四档柱色与应用评级分布条/图例同源（StatsScreen.gradeColor）：
         # 重来 ROSE_STRONG / 困难 AMBER_STRONG / 良好 INK / 简单 GREEN_STRONG。
@@ -1107,6 +1128,78 @@ def render_detail_6(today_en: Image.Image) -> Image.Image:
 
 
 # --------------------------------------------------------------------------- #
+# Detail 7: spatial flip hero (gentle 0.26/46.8° real Compose frame) + three
+# selling rows reusing the detail-1 left-frame / right-card layout
+# --------------------------------------------------------------------------- #
+
+def render_detail_7_spatial(flip_hero: Image.Image) -> Image.Image:
+    canvas = new_canvas(W, H)
+    detail_header(canvas, 7, "在空间里翻面记住单词", "Real Y-axis 3D card flip")
+
+    frame_box = contain_box((90, 330, 1500, 1330), flip_hero.size)
+    frame_screen(canvas, flip_hero, frame_box, radius=44)
+
+    rows = [
+        ("cardflip", "绕 Y 轴真实透视翻面",
+         "1200dp 相机距离，缓角英雄帧上单词仍清晰可读", CLAY_SOFT_BG, CLAY_STRONG),
+        ("stack", "前后卡栈纵深",
+         "主卡后叠放两张队列背景卡，空间层次同框", GREEN_SOFT_BG, GREEN_STRONG),
+        ("grades", "中段脉冲与四档评级",
+         "翻面 0.982 脉冲反馈；SM-2 评级即时排程间隔", AMBER_SOFT_BG, AMBER_STRONG),
+    ]
+    ry = 360
+    title_f = font(46, 700)
+    sub_f = font(29, 400)
+    for glyph, title, sub, bg, ink in rows:
+        box = (1560, ry, 2450, ry + 250)
+        glass_card(canvas, box, 36)
+        d = ImageDraw.Draw(canvas)
+        icon_tile(canvas, (1600, ry + 63, 1724, ry + 187), 30, bg, glyph, ink)
+        # Same centered title+wrapped-sub block math as render_detail_1.
+        sub_lines = wrap_cjk(d, sub, sub_f, 640)
+        sub_h = len(sub_lines) * (sub_f.size + 8) - 8
+        block_h = title_f.size + 26 + sub_h
+        block_y = ry + (250 - block_h) // 2
+        d.text((1768, block_y), title, font=title_f, fill=INK)
+        sy = block_y + title_f.size + 26
+        for line in sub_lines:
+            d.text((1768, sy), line, font=sub_f, fill=INK3)
+            sy += sub_f.size + 8
+        ry += 292
+    pill_text(canvas, 2005, 1290, "真实 Compose 界面 JVM 渲染 · 非 mock", font(30, 700),
+              pad_x=34, h=76, bg=CLAY_DEEP, text_fill=WHITE)
+    detail_footer(canvas)
+    return canvas.convert("RGB")
+
+
+# --------------------------------------------------------------------------- #
+# Detail 8: the 126-cell / 18-week calendar heatmap (README/roadshow frame;
+# intentionally NOT registered in vibelab.yaml's seven detail-image slots)
+# --------------------------------------------------------------------------- #
+
+CALENDAR_BULLETS = [
+    "18 周 × 7 天共 126 格学习热力图",
+    "04:00 学习日切分，五档色阶与图例",
+    "连续学习与每日强度一眼可见",
+    "主窗口统计页与独立看板共享同一数据",
+]
+
+
+def render_detail_8_calendar(calendar: Image.Image) -> Image.Image:
+    canvas = new_canvas(W, H)
+    detail_header(canvas, 8, "126 格日历，坚持看得见", "18-week study heatmap")
+
+    frame_box = contain_box((90, 320, 1580, 1400), calendar.size)
+    frame_screen(canvas, calendar, frame_box, radius=44)
+
+    frame_cy = (frame_box[1] + frame_box[3]) / 2
+    bullet_card(canvas, CALENDAR_BULLETS, cx=2020, cy=int(frame_cy), max_text_w=720,
+                size=36, gap=36)
+    detail_footer(canvas)
+    return canvas.convert("RGB")
+
+
+# --------------------------------------------------------------------------- #
 # Export + verification
 # --------------------------------------------------------------------------- #
 
@@ -1171,6 +1264,8 @@ def main(argv: list[str] | None = None) -> int:
         ("detail-4.jpg", render_detail_4(shots["import_preview"]), (W, H), POSTER_MAX),
         ("detail-5.jpg", render_detail_5(shots["stats_board"]), (W, H), POSTER_MAX),
         ("detail-6.jpg", render_detail_6(shots["today_en"]), (W, H), POSTER_MAX),
+        ("detail-7.jpg", render_detail_7_spatial(shots["card_flip_hero"]), (W, H), POSTER_MAX),
+        ("detail-8.jpg", render_detail_8_calendar(shots["stats_calendar"]), (W, H), POSTER_MAX),
     ]
 
     ok = True

@@ -20,7 +20,7 @@
 | 1:12–1:42 | **演示节拍 2：空间翻面** | 注视卡片至高亮后捏合（或手柄射线点卡片/「显示答案」；键盘按 `Space`） | 卡片绕 Y 轴真实 3D 透视翻面（相机距离 1200dp、320ms、中段 0.982 脉冲），卡后两张队列背景卡形成纵深；背面出现 `state /steit/`、`n.`、「州；状态；情形」与四个评级按钮，按钮上有实时间隔预览（`<1分钟`/`<1分钟`/`10分钟`/`4天`） | 「翻面不是淡入淡出，是真实透视；翻面之前评级按钮不出现，节奏由学习者掌握。四个评级直接驱动 SM-2，按钮上就能看到下次间隔。」 |
 | 1:42–2:08 | **演示节拍 3：评级推进 + 音标修正** | 翻面后停顿约 0.2 秒，点「良好」（键盘 `3`）；每轮 `Space`→等 0.2 秒→`3`，推进到第 4 张 **against** | 进度变为 `1 / 20`、`2 / 20`…；第 4 张卡音标显示 `/ə'geinst/`（中央元音 `ə` U+0259，不再是西里尔字母 `ә` U+04D9） | 「词库来自 ECDICT（MIT）。我们发现早期 TSV 混入了西里尔形似音标，于是在解析层加了纯 Kotlin 规范化器，2100 张卡全量守卫，源文件不动、用户导入同样生效。」 |
 | 2:08–2:32 | **演示节拍 4：双窗口同步** | 点顶部电脑图标（或学习页顶栏统计钮）打开第二窗口；再按 `Esc`→点「结束并查看总结」 | 独立 520×720dp「实时学习看板」窗口 `wordspace_stats_board`：今日已评/新词/剩余、本轮四评级分布条、连续天数、近 7 天柱；主窗口总结页显示本次评级数、通过率、时长 | 「统计看板是 PICO Spatial 的第二个 WindowContainer，和主窗口共享同一个控制器与数据仓库，评级后数字即时同步——这是空间应用才有的多窗口学习台。」 |
-| 2:32–2:50 | **演示节拍 5：生态与工程** | 主窗口切「统计」Tab 下滚到 126 格日历；切「设置」展示「数据与隐私」的导出入口；必要时点一次「导出学习数据（CSV）」展示系统创建文档面板后取消 | 近 18 周 × 7 天日历网格（真机按真实学习记录着色，彩排当天只有当日格有数据；满 126 格样态是截图测试夹具，见 `real-stats-calendar-zh.png`）；设置页「导出学习数据（CSV）」深色主按钮（下载图标）与「导出进度 JSON」；「关于」内开源许可/隐私/署名面板 | 「126 格学习日历、错词本状态机、CSV/Anki 导入预览、SAF 导出、中英双语、三档字号与无障碍热区；137 个 JVM 测试、12 帧真实 Compose 截图、spatial-lint strict 全绿。」 |
+| 2:32–2:50 | **演示节拍 5：生态与工程** | 主窗口切「统计」Tab 下滚到 126 格日历；切「设置」展示「数据与隐私」的导出入口；必要时点一次「导出学习数据（CSV）」展示系统创建文档面板后取消 | 近 18 周 × 7 天日历网格（真机按真实学习记录着色，彩排当天只有当日格有数据；满 126 格样态是截图测试夹具，见 `real-stats-calendar-zh.png`）；设置页「导出学习数据（CSV）」深色主按钮（下载图标）与「导出进度 JSON」；「关于」内开源许可/隐私/署名面板 | 「126 格学习日历、错词本状态机、CSV/Anki 导入预览、SAF 导出、中英双语、三档字号与无障碍热区；144 个 JVM 测试、17 帧真实 Compose 截图、spatial-lint strict 全绿。」 |
 | 2:50–3:00 | **收尾（开源）** | 画面停在海报/今日页或 `store/poster-2560x1440.jpg`（投屏备用） | 宽海报：真实学习卡合成的白瓷玻璃主视觉 + 产品名 | 「WordSpace 代码 Apache-2.0 开源，词库遵循 ECDICT MIT，字体 Noto Sans SC OFL。没有权限、没有网络、没有账号。空间单词卡，把单词真正记住。谢谢。」 |
 
 **时间控制**：每个节拍预留 5–10 秒缓冲；若现场超时，优先保留 1:12–2:32 的核心三连（翻面 → 评级 → 双窗口），
@@ -106,7 +106,8 @@
   演示提示：键盘评级时 `Space` 后留约 0.2 秒再按 `1–4`（翻面后约 160ms 评级锁，
   「减少动效」开启时为 150ms）；若第一次评级被锁忽略，再按一次数字键即可。
 - **完全无设备的降级**：使用仓库内已提交的真实 Compose JVM 渲染帧（`store/screens/real-*.png`，
-  由 Roborazzi + Robolectric 渲染生产界面树与真实词库）与合成的 `store/detail-1..6.jpg`、
+  由 Roborazzi + Robolectric 渲染生产界面树与真实词库）与合成的 `store/detail-1..8.jpg`
+  （detail-1..7 登记 Vibe Lab，detail-8 日历仅供路演）、
   `store/poster-2560x1440.jpg` 讲解；这些不是真机截图，问答中应如实说明（见 Q1/Q6）。
   学习闭环四个界面各有专用兜底帧：导入向导 PREVIEW 用 `real-import-preview-zh.png`
   （即 `store/detail-4.jpg` 主帧：真实 CSV 解析出的共 14 行 / 可导入 12 条 / 无效 1 /
@@ -116,7 +117,11 @@
   `第一步 · 选择词库` 与 CET-4 1000 / CET-6 800 / 日常高频 300 三个内置词库行）；
   会话总结节拍用 `real-study-summary-zh.png`（6 张 EASY 后的 `6 / 6`、六指标砖
   （已评 6 / 新词 6 / 复习 0、重来 0 / 通过率 100% / 0:01）、连续 1 天 · 4 天后到期、
-  返回今日 / 查看统计两钮）。
+  返回今日 / 查看统计两钮）。空间翻面钩子的无设备兜底用
+  `real-study-card-flip-hero-zh.png`（0.26/46.8° 缓角英雄帧，单词可读且卡栈纵深同框）
+  与合成的 `store/detail-7.jpg`（空间翻面主视觉 + 三条卖点）；更戏剧化的 0.38/68.4°
+  原始钩子帧 `real-study-card-flip-zh.png` 可作备选。126 格日历节拍用
+  `real-stats-calendar-zh.png` 与 `store/detail-8.jpg`。
 
 ---
 
@@ -127,10 +132,10 @@
 | 评分项（分值） | 评委关注点 | WordSpace 的具体实现与证据（文件 / 测试 / 物料） | 路演展示点 |
 | --- | --- | --- | --- |
 | **创新（25）** | 空间原生性、学习闭环差异化、技术亮点 | ① 以 SM-2 完整学习闭环替代节奏玩法：`core/StudyEngine.kt`、`core/Scheduler.kt`（EF 初值 2.5、下限 1.3，q=2/3/4/5）、`core/Queue.kt`（含 `QueueBuilder` 与 `SessionReadyQueue`：到期优先级桶 + 学习步重入）。② 真实 3D 空间卡台：`ui/StudyScreen.kt`（`FLIP_CAMERA_DISTANCE_DP=1200`、`FLIP_PULSE_AMPLITUDE=0.018`、320ms tween）、`ui/CardFlip.kt`、`ui/StudyCardStack.kt`（两张队列预览背景卡 0.96/0.92 缩放、10/20dp 位移、0.90/0.70 透明）。③ 双 WindowContainer 多窗口：`WordSpaceApp.kt`（主 1120×680 + `wordspace_stats_board` 520×720）、`ui/StatsBoardWindow.kt`、`data/AppContainer.kt`（单一仓库 + `StudyController.shared` 进程级状态）。④ 126 格学习日历：`ui/components/StudyCalendarHeatmap.kt`、`core/Stats.kt`、`core/Time.kt`（04:00 学习日分界）。⑤ 音标码点治理：`core/IpaNormalizer.kt` + 全词库守卫测试。⑥ 零权限离线开源：`AndroidManifest.xml`（无 `<uses-permission>`）、`PRIVACY.md`、`LICENSE`（Apache-2.0） | 节拍 1–4 全程；尤其翻面透视、卡栈纵深、第二看板即时同步、against 的 `/ə'geinst/` |
-| **界面视觉（15）** | 美术完成度、品牌一致性、排版与材质 | 白瓷液态玻璃 v1 令牌体系：`tokens/WordSpaceTokens.kt`（暖纸 `#FFFDF8/#FAF8F3/#F4F1EA`、暖墨 `#23201A`、陶土 `#C05F3C/#A84E2E`、`wsGlassSurface` 反光边/暖阴影，全工程禁止黑色实描边）；统一 `WsButton/WsIconButton/WsPanel/MetaText/Badge`（`ui/components/UiKit.kt`）与自绘 `WsIcons.Globe/Close/Download`（`ui/components/WsIcons.kt`）；CJK 排版与长词降字号（`CardFront` heroSize 三档）；随仓 SIL-OFL Noto Sans SC 可变字体（`tools/fonts/`）；商店物料管线 `tools/make_store_assets.py` 把 12 帧真实 Compose 渲染合成海报/6 张详情图，精确像素与体积校验（`store/README.md`） | 投屏主窗口玻璃质感；收尾海报；`store/detail-1.jpg`（学习卡英雄帧） |
+| **界面视觉（15）** | 美术完成度、品牌一致性、排版与材质 | 白瓷液态玻璃 v1 令牌体系：`tokens/WordSpaceTokens.kt`（暖纸 `#FFFDF8/#FAF8F3/#F4F1EA`、暖墨 `#23201A`、陶土 `#C05F3C/#A84E2E`、`wsGlassSurface` 反光边/暖阴影，全工程禁止黑色实描边）；统一 `WsButton/WsIconButton/WsPanel/MetaText/Badge`（`ui/components/UiKit.kt`）与自绘 `WsIcons.Globe/Close/Download`（`ui/components/WsIcons.kt`）；CJK 排版与长词降字号（`CardFront` heroSize 三档）；随仓 SIL-OFL Noto Sans SC 可变字体（`tools/fonts/`）；商店物料管线 `tools/make_store_assets.py` 把 17 帧真实 Compose 渲染合成海报/8 张详情图（detail-1..7 登记 Vibe Lab，detail-8 日历仅供 README/路演），精确像素与体积校验（`store/README.md`） | 投屏主窗口玻璃质感；收尾海报；`store/detail-1.jpg`（学习卡英雄帧）与 `store/detail-7.jpg`（空间翻面英雄帧） |
 | **交互体验（15，含多窗口）** | 输入模态、反馈、无障碍、多窗口协作 | ① 多窗口：统计看板可移动/缩放/窗内关闭、反复开关状态恢复（`StatsBoardWindowContent`、`WordSpaceRoot` Subwindow/navigator 调用）。② 三输入路径：凝视+捏合设计（卡片 `Role.Button` + `contentDescription`、提示文案 `cardHintFlip`）、手柄射线标准点击 + 分级触觉/音效（`spatial/SpatialHapticFeedback.kt`、`spatial/SpatialAudioCuePlayer.kt`）、物理键盘全键位（`StudyScreen.onStudyKeyEvent`）。③ 人体工学：所有按钮 `wsHitTarget()` 最小 60dp；语义节点与 a11y 文案（`WordSpaceCopy.a11yCardFront/Back` 等）；三档字号经 `WordSpaceTextDensity` 的 `LocalDensity.fontScale` 全局生效；减少透明度（玻璃切实底）、减少动效（320ms→150ms 淡入）。④ 防误触：翻面后 160ms 评级锁、切卡重置翻面、导入提交幂等。⑤ 返回优先级统一（`StudyController.handleBack` + `LaunchActivity` OnBackInvoked） | 节拍 6–8 的翻面/评级手感与触觉；节拍 10 双窗口；2.3 键盘兜底现场可演示 |
 | **功能设计（25）** | 功能完整度、数据闭环、导入导出、统计、本地化 | ① 2100 张三库真实卡片 + `index.json` 清单与稳定卡片 id（`assets/decks/`、`core/DeckParser.kt#BundledDecks`、`tools/build_decks.py` 行数校验进 CI）。② SRS 全链路：四评级、学习步等待倒计时、撤销快照、错词本状态机（`core/Mistakes.kt`）、会话总结。③ 统计：连续天数、累计卡片/评级、30 天保持率（样本 <20 提示）、评级分布堆叠条、近 7 天柱、18 周热力图、未来 7 天预测、词库进度（`core/Stats.kt` + `app/src/test/.../core/StatsTest.kt` 等）。④ 导入：RFC4180 子集解析、BOM/UTF-8/GBK 回退、Tab/逗号/分号/竖线自动检测、中英表头别名、Anki 指令/HTML 剥离、前 10 行预览、编码/分隔符手动重解析、去重与计数、≤5MB/≤20000 行（`core/DeckParser.kt`、`core/ImportPlanner.kt`、`import/ImportService.kt`）。⑤ 导出：9 列 CSV + 进度 JSON（`core/DataExport.kt`、`export/ExportService.kt`、SAF CreateDocument）。⑥ 双语全键表（`i18n/WordSpaceStrings.kt`，源码级键对齐测试 `i18n/WordSpaceStringsTest.kt`）。⑦ 法律面板四份随包文本 + 资产守卫（`ui/LegalScreen.kt`、`test/.../legal/LegalAssetsTest.kt`）。⑧ 持久化：`core/Store.kt` JSON 原子写 + `.bak`/损坏恢复/ schema 版本只读态、`data/SerializedSaveQueue.kt` 合并写、Application onStop 强制落盘 | 节拍 2、4、9、12–16；评委可在问答中要求看代码与测试 |
-| **完成度（10）** | 可构建、可测试、质量门禁、物料齐全、诚实边界 | `./gradlew --offline testDebugUnitTest assembleDebug` 全绿：**137 个 JVM 测试 0 失败/0 错误/0 跳过**（17 个测试类 XML，含 12 个 Roborazzi 截图测试）；`:app:recordStoreScreens` 产出 `store/screens/real-*.png` 并断言 IHDR 尺寸；`tools/spatial-lint/cli.mjs --strict` 扫描 66 文件 **0 error / 0 warning**；`.github/workflows/ci.yml` 运行单测 + `assembleRelease` + lint + 词库行数（1000/800/300）检查；`vibelab_check.py` 结论 **PASS（0 FAIL）**；商店 icon/海报/6 详情图尺寸体积全部过检；README 与 `vibelab.yaml` 如实记录未完成的真机验收项 | 路演中可主动展示测试数与 CI；不夸大真机验证状态 |
+| **完成度（10）** | 可构建、可测试、质量门禁、物料齐全、诚实边界 | `./gradlew --offline testDebugUnitTest assembleDebug` 全绿：**144 个 JVM 测试 0 失败/0 错误/0 跳过**（18 个测试类 XML，含 17 个 Roborazzi 截图测试）；`:app:recordStoreScreens` 产出 `store/screens/real-*.png` 并断言 IHDR 尺寸；`tools/spatial-lint/cli.mjs --strict` 扫描 66 文件 **0 error / 0 warning**；`.github/workflows/ci.yml` 运行单测 + `assembleRelease` + lint + 词库行数（1000/800/300）检查；`vibelab_check.py` 结论 **PASS（0 FAIL）**；商店 icon/海报/8 张详情图尺寸体积全部过检（vibelab 清单登记 7 张）；README 与 `vibelab.yaml` 如实记录未完成的真机验收项 | 路演中可主动展示测试数与 CI；不夸大真机验证状态 |
 | **路演（10）** | 叙事、演示稳定性、问答 | 本文件：3 分钟分镜（第 1 节）、逐步运行手册与输入兜底（第 2 节）、评分映射（本节）、8 问 8 答（第 4 节）；仓库 README 顶部与「构建与测试」节链接本文件；演示画面全部来自真实代码路径或真实界面渲染帧 | 演讲者按表走场；兜底路径提前彩排 |
 
 ---
@@ -139,7 +144,7 @@
 
 **Q1：这些截图/视频是真机录的吗？应用真的能在头显上跑吗？**
 能跑：这是完整的 Kotlin + PICO Spatial SDK 6.3.4 工程，`assembleDebug`/`assembleRelease`
-均可构建，137 个 JVM 测试全绿，CI 跑测试、release 构建和 spatial-lint。商店里的
+均可构建，144 个 JVM 测试全绿，CI 跑测试、release 构建和 spatial-lint。商店里的
 `store/screens/real-*.png` 是 Roborazzi + Robolectric 在 JVM 上渲染的**真实 Compose 界面树**
 （喂的是随包真实词库和生产控制器状态），不是手绘 mock；但它们不是 PICO Space Pro 真机截图。
 真机凝视/捏合、SAF 与 30 分钟 soak 验收已在 README「真机验收状态」和 `docs/SPEC.md` 16.3
@@ -191,9 +196,9 @@ Anki 指令与 HTML 剥离；预览前 10 行和格式/计数，可手动改编�
 两条 SAF 路径都只获得用户所选单个 Uri 的授权，**不申请任何存储权限**，Manifest 权限数为零。
 
 **Q8：测试和工程质量如何保证？有什么已知不足？**
-核心调度/解析/规范化/序列化/统计都是不依赖 Android 的纯 Kotlin，配 137 个 JVM 测试
+核心调度/解析/规范化/序列化/统计都是不依赖 Android 的纯 Kotlin，配 144 个 JVM 测试
 （含每个映射逐条断言、全 2100 卡无西里尔码点守卫、CSV 往返与转义、SM-2/错词/队列/日历等），
-另有 12 个 Roborazzi + Robolectric 真实 Compose 截图测试并断言 PNG 尺寸；vendored
+另有 17 个 Roborazzi + Robolectric 真实 Compose 截图测试并断言 PNG 尺寸；vendored
 spatial-lint strict 对 66 个文件 0 error/0 warning；CI 跑测试、release 构建、lint 与词库行数
 校验；提交前 `vibelab_check.py` 0 FAIL。已知不足同样如实列出：缺真机 Instrumented/ soak 证据、
 商店图是 JVM 渲染帧而非设备截图、release APK 由云端签名、内置 ECDICT 词库不含例句（未编造
@@ -213,6 +218,10 @@ spatial-lint strict 对 66 个文件 0 error/0 warning；CI 跑测试、release 
   `real-legal-index-zh.png`、`real-legal-apache-zh.png`、`real-settings-export-zh.png`、
   `real-import-preview-zh.png`（导入向导 PREVIEW，detail-4 主帧）、`real-mistakes-zh.png`
   （错词本 + 3 张到期错词种子）、`real-onboarding-zh.png`（首启选词第 0 步 + 三个内置词库）、
-  `real-study-summary-zh.png`（6 张 EASY 后的六指标总结）
-- 营销位图：`store/poster-2560x1440.jpg`、`store/detail-1.jpg` … `detail-6.jpg`、
+  `real-study-summary-zh.png`（6 张 EASY 后的六指标总结）、
+  `real-study-card-flip-hero-zh.png`（0.26/46.8° 缓角空间翻面英雄帧，detail-7 主帧；
+  0.38/68.4° 的 `real-study-card-flip-zh.png` 仍是路演钩子原始帧）
+- 营销位图：`store/poster-2560x1440.jpg`、`store/detail-1.jpg` … `detail-8.jpg`
+  （detail-7 空间翻面英雄帧已登记为 vibelab 第 7 张详情图；detail-8 126 格日历仅供
+  README/路演，不占 vibelab 七张名额）、
   `store/square-poster-1024.jpg`、`store/icon-1024.jpg`（再生方法见 `store/README.md`）

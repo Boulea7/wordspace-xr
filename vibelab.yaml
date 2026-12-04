@@ -6,11 +6,11 @@
 # tools/vibelab_rules.json（证据基准 2026-12-04）。提交前自检（在本仓根运行，
 # 路径替换为你本机的 vibelab-starter 检出位置）：
 #   python3 -I <vibelab-starter>/tools/vibelab_check.py <wordspace-xr>
-# 当前自检结果（2026-12-04 完成 IPA 规范化 / SAF 数据导出 / 路演套件三项后复跑
-# vibelab-starter/tools/vibelab_check.py，退出码 0）：
-# 汇总 PASS 26 · WARN 1 · FAIL 0，结论 PASS、无阻断项。
+# 当前自检结果（2026-12-04 完成闭环四帧、空间翻面英雄帧 detail-7 与 126 格日历
+# detail-8 后复跑 vibelab-starter/tools/vibelab_check.py，退出码 0）：
+# 汇总 PASS 27 · WARN 1 · FAIL 0，结论 PASS、无阻断项。
 # 唯一 WARN：根目录 local.properties 仅本机存在且已被 .gitignore 忽略，属预期
-# （云构建自行提供 ANDROID_HOME）。release APK 已于 2026-12-04 09:03 用当前
+# （云构建自行提供 ANDROID_HOME）。release APK 已于 2026-12-04 13:51 用当前
 # 源码执行 ./gradlew --offline :app:recordStoreScreens assembleRelease 重建
 # （app/build/outputs/apk/release/app-release-unsigned.apk，未签名，Vibe Lab 云端签名），
 # APK 时效、zipalign -P 16、原生库 16KB ELF 对齐与体积检查均 PASS。
@@ -51,11 +51,13 @@ app:
   category: application          # application | game（小写；网页表单选「应用」）
   icon: store/icon-1024.jpg       # 1024x1024 JPG <=4 MiB（tools/make_store_assets.py 生成）
   landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填；右侧合成 real-today-zh.png）
-  # 下列 detail-1..6 由 tools/make_store_assets.py 把 store/screens/real-*.png 的真实
+  # 下列 detail-1..7 由 tools/make_store_assets.py 把 store/screens/real-*.png 的真实
   # Compose JVM 渲染（StoreScreenScreenshotTest.kt 产出，无需头显/adb）合成进白瓷玻璃
-  # 版式；映射见 store/README.md。正式提交/赛事评审前，仍可按 shotlist 用 PICO Space Pro
-  # 真机录屏/截图以同名角色放入 store/screens/ 后重跑脚本替换或增补
-  # （钩子帧→核心三步→双窗口同步→导入预览→统计/设置→美术）。
+  # 版式；映射见 store/README.md。detail-7 为 0.26/46.8° 缓角空间翻面英雄帧
+  # （real-study-card-flip-hero-zh.png）；detail-8（126 格日历）仅用于仓库 README/
+  # 路演，因规则上限 detail_images=7 不列入本清单。正式提交/赛事评审前，仍可按 shotlist
+  # 用 PICO Space Pro 真机录屏/截图以同名角色放入 store/screens/ 后重跑脚本替换或增补
+  # （钩子帧→核心三步→双窗口同步→导入预览→统计/设置→空间翻面英雄→美术）。
   detail_images:
     - store/detail-1.jpg
     - store/detail-2.jpg
@@ -63,6 +65,7 @@ app:
     - store/detail-4.jpg
     - store/detail-5.jpg
     - store/detail-6.jpg
+    - store/detail-7.jpg
   videos: []                      # 选填；真机录屏素材就绪后可加 <=3 个 MP4
 
 version:

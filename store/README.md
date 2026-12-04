@@ -5,16 +5,18 @@ This folder holds the PICO Vibe Lab / PICO Space Program marketing assets for
 white liquid-glass v1 style).
 
 - `icon-1024.jpg`, `poster-2560x1440.jpg`, `square-poster-1024.jpg` and
-  `detail-1.jpg` … `detail-6.jpg` are the exact-spec marketing bitmaps produced
+  `detail-1.jpg` … `detail-8.jpg` are the exact-spec marketing bitmaps produced
   by [`../tools/make_store_assets.py`](../tools/make_store_assets.py)
   (Pillow + the vendored SIL-OFL Noto Sans SC variable font in
   `../tools/fonts/`). Since the real-screen pipeline landed, the wide poster and
-  all six detail frames composite the `screens/real-*.png` Compose renders into
+  all eight detail frames composite the `screens/real-*.png` Compose renders into
   the white liquid-glass title/frame layouts (the poster keeps the original
   left-title / right-interface copy and geometry); `square-poster-1024.jpg`
   carries the vector brand lockup and `icon-1024.jpg` is the same lockup as the
-  1024² upload icon. The script still draws the small vector feature icons and
-  glass chrome; it no longer draws mock UI.
+  1024² upload icon. `vibelab.yaml` registers exactly seven detail images
+  (`detail-1.jpg` … `detail-7.jpg`, the rule cap is 7); `detail-8.jpg` (126-cell
+  calendar) is built for this README and the roadshow kit only. The script still
+  draws the small vector feature icons and glass chrome; it no longer draws mock UI.
 - `screens/real-*.png` are **real Compose screens rendered on the JVM** by the
   Roborazzi + Robolectric screenshot tests added with this pipeline. They need
   no headset and no `adb`; they are the reproducible, committed real-UI source
@@ -30,6 +32,8 @@ white liquid-glass v1 style).
   | `detail-4.jpg` | `real-import-preview-zh.png` (import wizard PREVIEW at the 460dp seam: detected file/format/encoding/delimiter, override chips, 共 14 行/可导入 12 条/跳过 2 条/无效 1 条 + duplicate notes, editable deck name `wordspace-import-demo`) + accurate import bullets; the former `real-decks-top-zh.png` import-entry frame stays as an evidence screen |
   | `detail-5.jpg` | `real-stats-board-zh.png` + stats feature bullets |
   | `detail-6.jpg` | `real-today-en.png` (complete English UI) + four trust tiles |
+  | `detail-7.jpg` | `real-study-card-flip-hero-zh.png` (locked 0.26 / 46.8° gentle Y-axis hero: readable `state`/`steit` + two background stack cards) + three spatial selling cards (cardflip/stack/grades) + `真实 Compose 界面 JVM 渲染 · 非 mock` pill; registered as the 7th `vibelab.yaml` detail image |
+  | `detail-8.jpg` | `real-stats-calendar-zh.png` (18-week × 7-day = 126-cell heatmap at the retuned 632dp seam) + four calendar bullets; README/roadshow only — deliberately outside the vibelab `detail_images` max of 7 |
 
 ## Regenerate the real Compose screens
 
@@ -92,6 +96,8 @@ the tests assert the exact IHDR size.
 | `screens/real-mistakes-zh.png` | 2240×1360 | Mistake book frame (`MISTAKES_SEAM_DP = 12dp`, a small seam that clears the second row's bottom corner at the 428dp fold): pinned `错词本` header with stats/language icon buttons and the bottom status capsule `准备就绪` + ghost globe `English`; the rule line (`规则：一张卡累计被评「重来」2 次进入错词本；进入后连续 3 次评为困难/良好/简单即移出。`), `3 张错词` count, the dark primary `练习到期错词（3）` and rimmed secondary `练习全部错词（3）`; two complete `MistakeRow` cards — `ask` (`ɑ:sk · 问；要求；邀请`, `日常高频 300 词`) and `need` (`ni:d · 需要；必须；缺乏`, `日常高频 300 词`) — with the third seeded due card `too` just below the fold. `StoreScreenFixtures.todayController` seeds exactly three due mistake cards (daily-300 rows 121–123 with `inMistakeBook=true`, `againCount=2`, due 30 minutes before the pinned clock) |
 | `screens/real-onboarding-zh.png` | 2240×1360 | First-run onboarding step 0 / deck-pick frame (`ONBOARDING_SEAM_DP = 84dp`; the column is taller than the 584dp scroll viewport, so the seam puts both folds in gaps): centered app name `空间单词卡`, tagline `在空间里，把单词真正记住`, step title `第一步 · 选择词库`, body `内置词库、SM-2 间隔复习、系统离线发音。无需登录，戴上头显即可开始。`, and all three bundled deck rows complete with real counts/source — `CET-4 核心词` `1000 张卡片 · 内置词库`, `CET-6 核心词` `800 张卡片 · 内置词库`, `日常高频 300 词` `300 张卡片 · 内置词库`. The step-dots/language top row and the bottom hint/start buttons live at other scroll positions; the step title keeps the `第一步` marker. The controller is `todayController(AppLanguage.ZH)` with `onboardingStep` defaulting to 0 and the three real bundled decks |
 | `screens/real-study-summary-zh.png` | 2240×1360 | Session summary frame from `StoreScreenFixtures.summaryController`: six NEW cards (`sum-1..6`, focus/memory/review/habit/learn/recall) driven through the production `startNewWordsSession()` → six `flipCard()` + injected-clock +200ms + `grade(Grade.EASY)` cycles until the queue drains; pinned study top bar reads `学习` with `6 / 6` and a full progress bar plus Undo/Info/stats/language/`结束`; the centered glass summary card `本次学习总结` has six metric tiles — `6 评级卡片` / `6 新学单词` / `0 复习卡片`, `0 重来次数` (red) / `100% 通过比例` (green) / `0:01 学习时长`; the line `连续学习 1 天 · 下一张到期：4 天后`; and exactly two buttons `返回今日` (dark primary) / `查看统计` (rimmed secondary) because `summary.mistakeCount == 0` (no third practice-mistakes button) |
+| `screens/real-study-card-flip-hero-zh.png` | 2240×1360 | Flagship spatial hero composited into `detail-7.jpg` (`FLIP_HERO_PROGRESS = 0.26f` → outer Y rotation 46.8°, locked after comparing 0.24/0.26 within the prescribed 0.22–0.26 tuning range): the real CET-4 seed card `state` (`/steit/`, `CET-4 核心词` chip, speaker, `注视卡片出现高亮，捏合翻面` hint) stays large and readable under the gentle perspective, while the two blank glass queue background cards show stack depth behind the main card; the pinned study top bar (`学习 0 / 20`, Undo/Info/stats/language/`结束`) and the full-width dark `显示答案` CTA are complete. The stronger 0.38 / 68.4° mid-flip frame `real-study-card-flip-zh.png` (`FLIP_PERSPECTIVE_PROGRESS`) remains the ROADSHOW hook original: at 68.4° the word is perspective-compressed into a narrow glyph and it is deliberately not used as the store hero or a `SCREEN_FILES` role |
+| `screens/real-stats-calendar-zh.png` | 2240×1360 | Stats-page 18-week heatmap composited into `detail-8.jpg` (`CALENDAR_SEAM_DP` retuned 670 → 632 after the detail-8 visual QA: the 670 seam left the following `未来 7 天到期预测` panel's title clipped at the 428dp scroll fold and visible as a sliver inside the composite): pinned `统计` header with stats/language icons; the `近 18 周学习日历` panel with month labels (8月–11月), the 18×7 = 126 terracotta five-scale cells produced by `calendarController`'s deterministic 126-day `StudyEngine` history (all five color levels present), weekday labels 一/三/五 and the `少` → `多` five-swatch legend; the calendar card's bottom rounded edge sits ~20px above the fold and the forecast panel stays below it |
 
 > **Frame scope.** These PNGs render the exact inner Compose content trees of the Spatial windows at the fixed panel sizes above. The native leading 5-item `TabBar` (今日/词库/错词/统计/设置) and the Spatial `Augment` host that positions the bottom capsule are provided by the PICO Spatial host and are not part of the JVM tree; the Today/Decks frames do render the extracted `StatusCapsuleContent` as a bottom overlay. The two study frames omit the capsule because the production capsule hides its language action during a session (the status capsule itself remains hosted). Store submission notes should describe these as inner content frames of the real headset UI.
 
@@ -189,16 +195,17 @@ uv run --no-project --with pillow python3 tools/make_store_assets.py
 ```
 
 `tools/make_store_assets.py` loads exactly the roles in its `SCREEN_FILES`
-map — eleven `store/screens/real-*.png` files after the closed-loop evidence
-pass (`today_zh`, `today_en`, `decks_all`, `decks_top`, `card_front`,
-`card_back`, `stats_board`, `import_preview`, `mistakes`, `onboarding`,
-`summary`) — directly (override the directory with `--screens-dir`) and verifies
-every output's exact pixel size, JPEG format and byte limit. The other committed
-evidence frames (`real-study-card-flip-zh.png`, `real-stats-calendar-zh.png`,
-the legal-index/apache and settings-export frames) are rendered by the same
-screenshot test class and indexed in `docs/ROADSHOW.md`, but are not all
-composited into the poster/detail JPGs. The composition pattern mirrors the
-sibling pilot `../lamp-letters-xr/tools/make_poster.py`
+map — thirteen `store/screens/real-*.png` files after the closed-loop and
+spatial-hero passes (`today_zh`, `today_en`, `decks_all`, `decks_top`,
+`card_front`, `card_back`, `stats_board`, `import_preview`, `mistakes`,
+`onboarding`, `summary`, `card_flip_hero`, `stats_calendar`) — directly
+(override the directory with `--screens-dir`) and verifies every output's exact
+pixel size, JPEG format and byte limit. The other committed evidence frames
+(`real-study-card-flip-zh.png` at 0.38/68.4°, the legal-index/apache and
+settings-export frames) are rendered by the same screenshot test class and
+indexed in `docs/ROADSHOW.md`, but are not composited into the poster/detail
+JPGs. The composition pattern mirrors the sibling pilot
+`../lamp-letters-xr/tools/make_poster.py`
 (title-left / real-screen-right glass frame). If a future PICO Space Pro
 headset capture replaces one of the JVM renders, drop it into
 `store/screens/` under the same role name (or point `--screens-dir` at a

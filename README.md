@@ -31,7 +31,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 139 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 12 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 144 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 17 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
 
 ## 功能一览
 
@@ -55,7 +55,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 - **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、**近 18 周 × 7 天共 126 格学习日历热力图**（周一开头、按 04:00 学习日切分归属、5 档陶土透明度色阶 + 「少/多」图例与月份标签，外层语义节点播报活跃天数与评级总数；主统计页限宽 660dp 居中，`wordspace_stats_board` 看板窗口同步挂载）、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状仍在赛后路线图。
 - **应用内法律面板**：设置 → 关于 →「开源许可 · 隐私 · 署名」进入只读 `LegalScreen` 子路由，随包分发四份法律文本资产（`app/src/main/assets/legal/`）：Apache License 2.0（应用代码）、ECDICT 词库 MIT、Noto Sans SC SIL OFL 1.1、中文隐私政策；索引页另提供「在 GitHub 查看源代码」入口。资产存在性/关键标记与 `LegalDocs` 注册表一一对应由 `LegalAssetsTest` 守卫，并附索引页与 Apache 文档页两张 Roborazzi 真实渲染截图；`tools/spatial-lint` strict 对全仓 0 findings。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/音标规范化/存储/导入规划/导出序列化/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 139 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 18 个 XML 汇总：failures/errors/skipped 均为 0，其中含 12 个 Roborazzi 截图测试与 `SoakSimulationTest` 的 46 分钟假时钟浸泡/日志上限回归；2026-12-04 实测口径）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/音标规范化/存储/导入规划/导出序列化/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 144 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 18 个 XML 汇总：failures/errors/skipped 均为 0，其中含 17 个 Roborazzi 截图测试与 `SoakSimulationTest` 的 46 分钟假时钟浸泡/日志上限回归；2026-12-04 实测口径）。
 
 ## 商店物料与功能图
 
@@ -88,7 +88,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
   <img src="store/square-poster-1024.jpg" width="260" alt="空间单词卡方形海报"/>
 </p>
 
-详情页功能图（2560×1440，共 6 张；叙事顺序对应赛事 shotlist）：
+详情页功能图（2560×1440，共 8 张；detail-1..7 登记于 `vibelab.yaml` 的 7 图上限，detail-8 为 README/路演专用；叙事顺序对应赛事 shotlist）：
 
 **01 钩子帧 · 双面学习卡与四评级**
 
@@ -114,7 +114,16 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ![详情图6 隐私与美术](store/detail-6.jpg)
 
-> **关于详情图的真实性**：`store/poster-2560x1440.jpg` 与 `store/detail-1..6.jpg`
+**07 空间翻面英雄帧 · Y 轴 3D 透视、前后卡栈与四档评级**
+
+![详情图7 空间翻面英雄帧](store/detail-7.jpg)
+
+**08 126 格学习日历 · 近 18 周热力图与五档色阶**
+
+![详情图8 学习日历](store/detail-8.jpg)
+
+> **关于详情图的真实性**：`store/poster-2560x1440.jpg` 与 `store/detail-1..8.jpg`
+> （其中 detail-1..7 登记于 `vibelab.yaml`，detail-8 日历帧仅供 README/路演）
 > 由 `tools/make_store_assets.py` 把 `store/screens/real-*.png` 真实 Compose 渲染
 > （Roborazzi + Robolectric 在 JVM 上渲染的精确界面树，使用随仓真实词库与生产
 > 控制器状态；取景范围与局限见 [`store/README.md`](store/README.md)）合成进白瓷
@@ -136,7 +145,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 139 个 JVM 单元测试（含 12 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
+./gradlew testDebugUnitTest      # 144 个 JVM 单元测试（含 17 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -205,7 +214,7 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、139 个 JVM 测试全绿（含 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
+Application `onStop` 强制落盘、TTS 应用级单例、144 个 JVM 测试全绿（含 17 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
 spatial-lint strict 2026-12-04 实跑 66 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
@@ -297,19 +306,21 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 139 JVM unit tests (incl. 12 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (18 XMLs) on 2026-12-04
+./gradlew testDebugUnitTest      # 144 JVM unit tests (incl. 17 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (18 XMLs) on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
-Store bitmaps in `store/` (1024² icon, 2560×1440 wide poster, 1024² square poster, six 2560×1440
-feature frames) are generated by `tools/make_store_assets.py` with the vendored OFL Noto Sans SC font.
+Store bitmaps in `store/` (1024² icon, 2560×1440 wide poster, 1024² square poster, eight 2560×1440
+feature frames — detail-1..7 registered in `vibelab.yaml`, detail-8 README/roadshow only) are generated by `tools/make_store_assets.py` with the vendored OFL Noto Sans SC font.
 The APK launcher icon and the PXRC-Package-R1001 three-layer 1024² spatial icons with SDF masks
 (`mipmap-xxxhdpi/ic_spatial_launcher.png`, `drawable/icon_3d_layer_0..2.png`,
 `drawable/icon_3d_sdf_0..2.png`) are generated by `tools/make_app_icons.py` from the same warm-cream
 and clay「词」brand artwork as `store/icon-1024.jpg`.
-The wide poster and six detail frames composite the real Compose screens rendered on the JVM by
+The wide poster and eight detail frames composite the real Compose screens rendered on the JVM by
 `StoreScreenScreenshotTest.kt` (`store/screens/real-*.png`, exact inner UI trees with the shipped
-decks and production controllers) into the same glass layouts; they are not hand-drawn mocks, but
+decks and production controllers) into the same glass layouts; detail-1..7 are registered in
+`vibelab.yaml` (the seven-image cap) while detail-8 (the 126-cell calendar) is README/roadshow
+only; they are not hand-drawn mocks, but
 they are also not yet PICO Space Pro headset captures. Real headset screenshots and the 30-minute
 soak evidence remain a pre-submission device task tracked in `docs/SPEC.md` §16–17; the Chinese
 owner runbook with 5-minute checkpoints, adb meminfo/logcat/gfxinfo commands, pass/fail criteria,

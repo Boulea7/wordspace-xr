@@ -63,6 +63,11 @@ import java.io.FileInputStream
  *                                   card "state", IPA + deck chip + flip hint)
  *   real-study-card-back-zh.png     Same card flipped to the answer with the
  *                                   four grade buttons and interval previews
+ *   real-study-card-flip-zh.png     Mid-flip perspective hook at 0.38 (68.4°;
+ *                                   ROADSHOW hook frame, word heavily compressed)
+ *   real-study-card-flip-hero-zh.png Flagship store hero at 0.26 (46.8°):
+ *                                   readable "state"/"steit" under the Y-axis
+ *                                   perspective with the two background stack cards
  *   real-stats-board-zh.png         Second 520x720dp stats board window with
  *                                   live session grade distribution + 7-day chart
  *   real-import-preview-zh.png      Import wizard PREVIEW (real parsed CSV:
@@ -222,6 +227,31 @@ class StoreScreenScreenshotTest {
                     testActions(),
                     gradeReadyLockMs = 0L,
                     flipProgressOverride = FLIP_PERSPECTIVE_PROGRESS,
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realStudyCardFlipHeroChinese() {
+        val controller = StoreScreenFixtures.studyController(flipped = false)
+        captureStorePng(
+            fileName = "real-study-card-flip-hero-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // 招牌空间英雄帧：0.26 → 外旋 46.8°（FLIP_HERO_PROGRESS，在
+                // 0.22–0.26 目视区间内锁定）。比路演钩子帧 0.38/68.4° 更缓——
+                // 0.38 帧里正面单词被透视压缩成近不可读窄字形，不能直接当商店
+                // 主视觉；0.26 在真实 Y 轴 3D 翻面空间感与 `state`/`steit`
+                // 可读性之间取平衡，卡后两张队列背景卡的纵深与中段脉冲同框保留。
+                StudyScreen(
+                    controller,
+                    testActions(),
+                    gradeReadyLockMs = 0L,
+                    flipProgressOverride = FLIP_HERO_PROGRESS,
                 )
             }
         }
@@ -554,9 +584,12 @@ class StoreScreenScreenshotTest {
         private val DECKS_ALL_ROWS_SEAM_DP = 75.dp
         // Stats calendar seam: scroll the Stats column so the 18-week heatmap
         // panel (title + 126 cells + legend) is fully inside the main frame.
-        // 670dp positions the capped (660dp) panel with ~20dp margins inside the
-        // 428dp scroll viewport (tuned from the rendered PNG geometry).
-        private val CALENDAR_SEAM_DP = 670.dp
+        // 632dp (retuned from 670 after the detail-8 composite QA) places the
+        // calendar card's bottom border ~20px above the 428dp scroll fold and
+        // keeps the following 未来 7 天到期预测 panel entirely below the fold
+        // (at 670 its title top was clipped at the fold and showed as a sliver
+        // inside detail-8). Tuned from the rendered PNG geometry.
+        private val CALENDAR_SEAM_DP = 632.dp
         // Settings seam: scroll the long settings column so the「数据与隐私」
         // panel（隐私说明 + 导入词表 + 导出提示 + CSV 主钮 + JSON 次钮）完整落在
         // 428dp 滚动视口内：面板顶部圆角与上一面板底边都不被切，面板自身的
@@ -589,6 +622,12 @@ class StoreScreenScreenshotTest {
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
+
+        /**
+         * 招牌英雄帧进度（0.26 → 外旋 46.8°）：比 0.38/68.4° 的路演钩子帧更缓，
+         * 保证透视下 `state`/`steit` 仍清晰可读，同时保留 Y 轴 3D 翻面与卡栈纵深。
+         */
+        private const val FLIP_HERO_PROGRESS = 0.26f
 
         /** legal 资产目录多候选（Gradle 工作目录为 app/，兼容仓库根 / IDE 运行）。 */
         private val LEGAL_ASSETS_CANDIDATES: List<File> = listOf(
