@@ -352,6 +352,9 @@ class StoreScreenScreenshotTest {
                     actions = testActions(),
                     docId = LegalDocs.APACHE,
                     loader = FileLegalTextLoader(legalAssetsDir()),
+                    // Seam 见 LEGAL_APACHE_SEAM_DP：重排 + 680dp 阅读列后把帧下沿
+                    // 停在段落间隙，避免 Apache 末行被滚动视口切成半字（glass P1-2）。
+                    initialScrollDp = LEGAL_APACHE_SEAM_DP,
                 )
             }
         }
@@ -670,6 +673,18 @@ class StoreScreenScreenshotTest {
         // inside the viewport with the fold landing below the card. Tuned from the
         // rendered PNG geometry after the fixed-layout onboarding rewrite.
         private val ONBOARDING_READY_SEAM_DP = 210.dp
+        // Legal Apache seam (glass P1-2). After LegalTextReflow merges the ~77-col
+        // hard wraps and the document Text is capped to a centered 680dp column with
+        // 24sp line height, the 0dp first frame already lands the scroll fold in the
+        // paragraph gap right after the third complete definition ("Legal Entity"
+        // ends with "ownership of such entity."): the fixed SubRoute header, the
+        // merged Apache License / Version 2.0 / URL block, the TERMS heading,
+        // "1. Definitions." and the complete License / Licensor / Legal Entity
+        // paragraphs are all inside the 2240x1360 frame with no half glyph.
+        // A 120dp candidate was rendered and rejected: it scrolled the title block
+        // off the top and left the "Source" paragraph's first line at the fold.
+        // Calibrated from the rendered PNG line geometry (IHDR + pixel row bands).
+        private val LEGAL_APACHE_SEAM_DP = 0.dp
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
