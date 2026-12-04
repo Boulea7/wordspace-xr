@@ -198,7 +198,8 @@ class StoreScreenScreenshotTest {
         ) {
             MainWindowHost(controller, showCapsule = false) {
                 // 确定性翻页中段：0.38 → 外旋转 68.4°（换面边界 0.5 之前，正面可见），
-                // 透视相机 + 中段脉冲 + 前后卡栈（might/part 背景层）同框。
+                // 透视相机 + 中段脉冲 + 前后卡栈同框；两张背景层是空白玻璃面，
+                // 不带 might/part 等下一张卡的文字，不会透过半透明主卡形成重影。
                 StudyScreen(
                     controller,
                     testActions(),
