@@ -1067,7 +1067,17 @@ class StudyController(
         val dayKey = calendar().currentDayKey(now)
         val newCounters = DailyCounters.recordGrade(data.dailyCounters, dayKey, outcome.transition.stateBefore)
         val updatedCards = data.cards.map { if (it.id == outcome.card.id) outcome.card else it }
-        val updatedLogs: List<ReviewLog> = data.reviewLogs + outcome.log
+        // 内存日志与 JsonStore.save 的落盘上限同源（WordSpaceData.MAX_REVIEW_LOGS）：
+        // 长时 soak / 长期使用下 reviewLogs 只追加，若不在内存截断，进程内列表、
+        // Stats 全量扫描与 DataExport.progressJson 序列化都会随评级数无界增长。
+        // 只保留最新 N 条；撤销针对最近一次评级（必在保留尾部），不受截断影响。
+        val appendedLogs = data.reviewLogs + outcome.log
+        val updatedLogs: List<ReviewLog> =
+            if (appendedLogs.size > WordSpaceData.MAX_REVIEW_LOGS) {
+                appendedLogs.takeLast(WordSpaceData.MAX_REVIEW_LOGS)
+            } else {
+                appendedLogs
+            }
 
         val isNew = outcome.transition.stateBefore == CardState.NEW
         val isReviewState = outcome.transition.stateBefore == CardState.REVIEW ||
