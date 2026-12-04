@@ -134,6 +134,10 @@ fun ImportWizardScreen(
                 ImportDonePanel(
                     copy = copy,
                     outcome = outcome,
+                    // 引导内进入时结果屏主路径是「使用这个词库并继续」（回引导 step0
+                    // 且 onboardingDeckId 已选中新库）；「查看词库」降为次钮并在
+                    // controller.importResultViewDeck() 内同步 onboardingDeckId。
+                    fromOnboarding = controller.importReturnToOnboarding,
                     onViewDeck = {
                         actions.haptic.confirmSelection()
                         actions.cue.playSelectionCue()
@@ -388,6 +392,7 @@ private fun <T> ImportChoiceRow(
 private fun ImportDonePanel(
     copy: WordSpaceCopy,
     outcome: io.github.boulea7.wordspace.state.ImportOutcome,
+    fromOnboarding: Boolean,
     onViewDeck: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -422,19 +427,38 @@ private fun ImportDonePanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
         ) {
-            WsButton(
-                text = copy.importResultOpen,
-                onClick = onViewDeck,
-                tone = WsTone.PRIMARY,
-                leadingIcon = PicoIcons.Outlined.Book,
-                modifier = Modifier.weight(1f),
-            )
-            WsButton(
-                text = copy.done,
-                onClick = onDone,
-                tone = WsTone.SECONDARY,
-                modifier = Modifier.weight(1f),
-            )
+            if (fromOnboarding) {
+                // 引导来源：主钮确认使用导入库并回引导第 1 屏（onDone →
+                // importResultDone 选中新库、step 归 0、弹出 Import 子栈）；
+                // 次钮「查看词库」进词库详情，控制器同样把 onboardingDeckId 指向新库。
+                WsButton(
+                    text = copy.importResultContinue,
+                    onClick = onDone,
+                    tone = WsTone.PRIMARY,
+                    leadingIcon = PicoIcons.Outlined.Book,
+                    modifier = Modifier.weight(1f),
+                )
+                WsButton(
+                    text = copy.importResultOpen,
+                    onClick = onViewDeck,
+                    tone = WsTone.SECONDARY,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                WsButton(
+                    text = copy.importResultOpen,
+                    onClick = onViewDeck,
+                    tone = WsTone.PRIMARY,
+                    leadingIcon = PicoIcons.Outlined.Book,
+                    modifier = Modifier.weight(1f),
+                )
+                WsButton(
+                    text = copy.done,
+                    onClick = onDone,
+                    tone = WsTone.SECONDARY,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

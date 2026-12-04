@@ -329,6 +329,16 @@ class StudyController(
         importPhase = ImportPhase.PREVIEW
     }
 
+    /**
+     * 仅供 JVM 单测注入导入结果态（生产路径只经 [confirmImport] 写入 [ImportOutcome]
+     * 并把 [importPhase] 置为 DONE）。与 [seedDataForTest] / [seedImportPreviewForTest]
+     * 同一测试缝约定：[importOutcome] 的 setter 是 private，测试无法直接赋值。
+     */
+    internal fun seedImportOutcomeForTest(outcome: ImportOutcome) {
+        importOutcome = outcome
+        importPhase = ImportPhase.DONE
+    }
+
     val language: AppLanguage get() = AppLanguage.fromCode(data.settings.language)
     val copy: WordSpaceCopy get() = WordSpaceStrings.forLanguage(language)
     val opaqueSurfaces: Boolean get() = data.settings.reduceTransparency
@@ -640,8 +650,16 @@ class StudyController(
     /** 结果屏「查看词库」：用新词库详情替换导入子路由。 */
     fun importResultViewDeck() {
         val outcome = importOutcome ?: return
+        // 评审 onboarding 问题 2：必须在 resetImportState() 清空 importOutcome /
+        // importReturnToOnboarding 之前捕获来源与 deckId。引导内走「查看词库」分支时，
+        // 与 importResultDone() 同一选中语义把 onboardingDeckId 指向导入库，否则
+        // completeOnboarding() 仍用旧的默认 CET-4 覆盖 activeDeckIds，首卡不是导入库。
+        val fromOnboarding = importReturnToOnboarding
         val deckId = outcome.deckId
         resetImportState()
+        if (fromOnboarding) {
+            onboardingDeckId = deckId
+        }
         replaceImportSubWith(SubRoute.DeckDetail(deckId))
     }
 

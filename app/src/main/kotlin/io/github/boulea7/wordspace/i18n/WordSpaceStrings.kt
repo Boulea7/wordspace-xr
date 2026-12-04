@@ -202,6 +202,8 @@ interface WordSpaceCopy {
     val importResultSkipped: (Int) -> String
     val importResultInvalid: (Int) -> String
     val importResultOpen: String
+    /** 引导内导入结果屏的主按钮：选中导入库并返回引导第 1 屏继续。 */
+    val importResultContinue: String
     val importErrorUnreadable: String
     val importErrorPermission: String
     val importErrorEmpty: String
@@ -528,6 +530,7 @@ object WordSpaceStrings {
         override val importResultSkipped: (Int) -> String = { n -> "跳过重复 $n 条" }
         override val importResultInvalid: (Int) -> String = { n -> "跳过无效行 $n 条" }
         override val importResultOpen = "查看词库"
+        override val importResultContinue = "使用这个词库并继续"
         override val importErrorUnreadable = "文件无法读取，请重新选择。"
         override val importErrorPermission = "无法访问该文件，请在系统文件选择器中重新选择并授权。"
         override val importErrorEmpty = "没有解析到有效卡片，请检查文件格式与内容。"
@@ -836,6 +839,7 @@ object WordSpaceStrings {
         override val importResultSkipped: (Int) -> String = { n -> "Skipped $n duplicates" }
         override val importResultInvalid: (Int) -> String = { n -> "Skipped $n invalid rows" }
         override val importResultOpen = "View deck"
+        override val importResultContinue = "Use this deck and continue"
         override val importErrorUnreadable = "Cannot read the file. Please choose it again."
         override val importErrorPermission = "Cannot access the file. Choose it again and grant access in the system picker."
         override val importErrorEmpty = "No valid cards parsed. Check the file format and content."
