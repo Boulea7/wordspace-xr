@@ -6,6 +6,9 @@
 > CSV/TSV/Anki 导入预览、统计页与独立实时统计双窗口。
 > 全程离线、无登录、无网络权限、无广告、无数据收集；应用代码 Apache-2.0 开源。
 > 包名 `io.github.boulea7.wordspace`，应用名「空间单词卡」，版本 `1.0`。
+>
+> **路演套件**：[`docs/ROADSHOW.md`](docs/ROADSHOW.md) —— 3 分钟故事板（0:00–3:00 分镜表）、
+> 头显逐步演示运行手册与凝视/捏合失败时的手柄/键盘兜底、官方评分项到代码证据的映射、8 个评委问答。
 
 ![空间单词卡宽幅海报](store/poster-2560x1440.jpg)
 
@@ -227,7 +230,8 @@ spatial-lint strict 2026-12-04 实跑 66 文件 0 错 0 警（见上文静态门
 应用内「隐私政策 / 开源许可与 ECDICT 署名」只读面板已在 v1.0 交付（设置 → 关于 → 开源许可 · 隐私 · 署名）。
 
 设计与交互的完整规格见 [`docs/SPEC.md`](docs/SPEC.md)，PICO Spatial SDK 6.3.4 落地笔记见
-[`docs/dev/SPATIAL_API_NOTES.md`](docs/dev/SPATIAL_API_NOTES.md)。
+[`docs/dev/SPATIAL_API_NOTES.md`](docs/dev/SPATIAL_API_NOTES.md)；路演分镜与演示手册见
+[`docs/ROADSHOW.md`](docs/ROADSHOW.md)。
 
 ---
 
