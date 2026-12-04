@@ -165,12 +165,11 @@ node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
   仓库地址/技术栈/AI 工具与模型/特性枚举/两个空间容器均已固化为真实值。
 - 提交前可用 `vibelab-starter` 仓库的 `tools/vibelab_check.py` 对本仓根运行自检（纯标准库，
   校验清单 schema、枚举、文案长度、物料精确像素/体积、Gradle 工具链与 APK 对齐）。
-  2026-12-04 实测复跑结果：**PASS（25 PASS · 2 WARN · 0 FAIL，退出码 0，无阻断项）**。
-  两个 WARN 均需如实知晓：其一为根目录存在本机 `local.properties` 但未被 git 跟踪且已被
-  `.gitignore` 忽略，属预期（云构建环境自行提供 `ANDROID_HOME`）；其二为现有 release APK
-  （2026-12-04 06:04）早于其后仅改动 store 物料与 `tools/make_store_assets.py` 的 HEAD
-  （06:45），该 APK 已包含全部 app 源码，最终冻结提交前执行 `./gradlew clean assembleRelease`
-  重建并复跑 checker 即可消除此时效 WARN。
+  2026-12-04 完成 IPA 规范化、SAF 数据导出与路演套件后实测复跑结果：**PASS（26 PASS · 1 WARN · 0 FAIL，退出码 0，无阻断项）**。
+  唯一 WARN 为根目录存在本机 `local.properties` 但未被 git 跟踪且已被 `.gitignore` 忽略，属预期
+  （云构建环境自行提供 `ANDROID_HOME`）。release APK 已于当日 09:03 用当前源码执行
+  `./gradlew --offline :app:recordStoreScreens assembleRelease` 重建，APK 时效、zipalign -P 16、
+  原生库 16KB ELF 对齐与体积检查均 PASS；APK 为未签名 release 包，由 Vibe Lab 云端统一签名。
 - 提交链路要求 GitHub 公开仓 `https://github.com/Boulea7/wordspace-xr` 与完整 40 位 Commit SHA：
   建仓并 `git push -u origin main` 后，用 `git rev-parse HEAD` 取 SHA 填入 `vibelab.yaml` 的
   `build.commit_sha` 或网页表单，并确认远端 HEAD 一致。
@@ -309,11 +308,12 @@ decks and production controllers) into the same glass layouts; they are not hand
 they are also not yet PICO Space Pro headset captures. Real headset screenshots and the 30-minute
 soak evidence remain a pre-submission device task tracked in `docs/SPEC.md` §16–17; dropping
 same-role captures into `store/screens/` and rerunning the script replaces the JVM renders. The Vibe Lab manifest and web-form worksheet is [`vibelab.yaml`](vibelab.yaml);
-the starter `vibelab_check.py` reports PASS (25 PASS · 2 WARN · 0 FAIL, exit 0, no
-blockers) on a 2026-12-04 run. One WARN is the expected untracked, git-ignored
-`local.properties`; the other is APK freshness (the pinned release APK predates the
-final store-only HEAD, though it already contains all app code; the final clean
-release rebuild before freezing the submission HEAD clears it).
+the starter `vibelab_check.py` reports PASS (26 PASS · 1 WARN · 0 FAIL, exit 0, no
+blockers) on the final 2026-12-04 run after the IPA-normalizer, SAF export and roadshow-kit
+work. The single WARN is the expected untracked, git-ignored `local.properties`. The unsigned
+release APK was rebuilt at 09:03 with the current sources via
+`./gradlew --offline :app:recordStoreScreens assembleRelease`; APK freshness, zipalign -P 16,
+16 KB ELF alignment and size checks all pass, and Vibe Lab signs the release in the cloud.
 
 **License & data:** application code is Apache-2.0 (see [LICENSE](LICENSE)); bundled deck content is
 derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance in
