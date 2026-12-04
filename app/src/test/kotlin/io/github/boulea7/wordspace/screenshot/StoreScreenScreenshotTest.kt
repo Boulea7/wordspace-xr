@@ -477,12 +477,11 @@ class StoreScreenScreenshotTest {
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
 
-        /** legal 资产目录多候选（Gradle 工作目录为 app/，兼容仓库根 / IDE / 绝对路径）。 */
+        /** legal 资产目录多候选（Gradle 工作目录为 app/，兼容仓库根 / IDE 运行）。 */
         private val LEGAL_ASSETS_CANDIDATES: List<File> = listOf(
             File("src/main/assets"),
             File("../app/src/main/assets"),
             File(System.getProperty("user.dir"), "src/main/assets"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/assets"),
         )
 
         /** Warm cream room-like backdrop behind the 86% glass (light theme only). */

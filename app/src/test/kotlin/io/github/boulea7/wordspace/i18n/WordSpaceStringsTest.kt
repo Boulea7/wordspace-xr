@@ -25,7 +25,6 @@ class WordSpaceStringsTest {
         val candidates = listOf(
             File("src/main/kotlin/io/github/boulea7/wordspace/i18n/WordSpaceStrings.kt"),
             File("app/src/main/kotlin/io/github/boulea7/wordspace/i18n/WordSpaceStrings.kt"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/kotlin/io/github/boulea7/wordspace/i18n/WordSpaceStrings.kt"),
         )
         val file = candidates.first { it.exists() }
         file.readText(Charsets.UTF_8)
@@ -154,7 +153,6 @@ class WordSpaceStringsTest {
         val candidates = listOf(
             File("src/main/kotlin/io/github/boulea7/wordspace/ui"),
             File("app/src/main/kotlin/io/github/boulea7/wordspace/ui"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/kotlin/io/github/boulea7/wordspace/ui"),
         )
         return candidates.first { it.exists() }
     }

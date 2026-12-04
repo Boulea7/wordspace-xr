@@ -15,7 +15,7 @@
 Run Gradle **only** in this form (offline cache is authoritative; the headset must not be touched — no `adb install/am/screencap`):
 
 ```sh
-cd /Users/ln/Developer/Personal/wordspace-xr && \
+cd ~/Developer/Personal/wordspace-xr && \
 JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 \
 ANDROID_HOME=$HOME/Library/Android/sdk \
 ./gradlew --offline :app:compileDebugKotlin 2>&1 | tail -60
@@ -32,7 +32,7 @@ Toolchain (from `gradle/libs.versions.toml`, `app/build.gradle.kts`, `gradle/wra
 - Lint (read-only tool, never modify the kit):
 
 ```sh
-node /Users/ln/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict /Users/ln/Developer/Personal/wordspace-xr
+node ~/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict ~/Developer/Personal/wordspace-xr
 # spatial-lint v1.0.0 — scanned 12 file(s)
 # PASS 0 errors, 0 warnings — PICO OS 6 Cloud Crystal & Spatial Ergonomics checks clean.
 ```
@@ -447,9 +447,9 @@ fun closeStatsWindow(context: Context) {
 
 These are top-level `Context` extensions in package `com.pico.spatial.ui.platform.containers` (facade `SpatialNavigatorKt`); the `bundle` parameter has a default, so `context.openWindowContainer(id, tag)` also works (persona's voice-orb window). Real call sites to copy:
 
-- `/Users/ln/Developer/Personal/gazedrop-xr/android/app/src/main/kotlin/dev/gazedrop/xr/ui/GazeDropHudScreen.kt` (`navigator.openStage(...)`), `…/ui/GazeDropCapsuleInspectorWindow.kt` (`navigator.closeWindowContainer(GAZEDROP_CAPSULE_WINDOW_ID, GAZEDROP_CAPSULE_WINDOW_ID)`).
-- `/Users/ln/persona/android/spacepro/src/main/kotlin/persona/spacepro/hooks/PicoOsHooks.kt` (`Context.openWindowContainer` with a `Bundle` carrying `machine_id`/`session_id`; the container reads them via `bundle` in `Main.kt`).
-- `/Users/ln/Developer/Personal/netsight-mr/android/app/src/main/kotlin/dev/netsight/mr/ui/NetSightHudScreen.kt` line ~150 and `…/ui/VideoStreamWindowScreen.kt` line ~65.
+- `~/Developer/Personal/gazedrop-xr/android/app/src/main/kotlin/dev/gazedrop/xr/ui/GazeDropHudScreen.kt` (`navigator.openStage(...)`), `…/ui/GazeDropCapsuleInspectorWindow.kt` (`navigator.closeWindowContainer(GAZEDROP_CAPSULE_WINDOW_ID, GAZEDROP_CAPSULE_WINDOW_ID)`).
+- `~/persona/android/spacepro/src/main/kotlin/persona/spacepro/hooks/PicoOsHooks.kt` (`Context.openWindowContainer` with a `Bundle` carrying `machine_id`/`session_id`; the container reads them via `bundle` in `Main.kt`).
+- `~/Developer/Personal/netsight-mr/android/app/src/main/kotlin/dev/netsight/mr/ui/NetSightHudScreen.kt` line ~150 and `…/ui/VideoStreamWindowScreen.kt` line ~65.
 
 Recommended WordSpace topology: **main learning window = `DefaultWindowContainer`** (card flow, SM-2 controls); **stats dashboard = a declared planar `WindowContainer(id = "wordspace_stats", …)` opened from a button in the main window and/or from the back/nav surface**, content reading the same singleton controller. A `Subwindow` is fine for a transient "session summary" panel.
 
@@ -1266,18 +1266,18 @@ Wire it with the §2 Application/Activity/Manifest (change the Application body 
 ### Quick verification loop for new code
 
 ```sh
-cd /Users/ln/Developer/Personal/wordspace-xr
+cd ~/Developer/Personal/wordspace-xr
 JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 \
 ANDROID_HOME=$HOME/Library/Android/sdk \
 ./gradlew --offline :app:compileDebugKotlin 2>&1 | tail -60
-node /Users/ln/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict .
+node ~/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict .
 ```
 
 ---
 
 ## 13. Evidence index (files inspected)
 
-- Template (authoritative patterns): `/Users/ln/Developer/Personal/wordspace-xr/app/src/main/kotlin/com/example/spacepro/` — `Main.kt` (app graph, TabBar, Augment, Subwindow, all screens), `platform/SpatialApplication.kt`, `platform/LaunchActivity.kt`, `state/SpatialStarterController.kt` (shared state + back routing + appearance prefs), `tokens/SpatialTokens.kt` (glass/hit/type tokens), `spatial/SpatialHapticFeedback.kt`, `spatial/SpatialAudioCuePlayer.kt`, `i18n/StarterStrings.kt`; `app/src/main/AndroidManifest.xml`; `app/src/main/res/values/drawables_3d.xml`; `res/values{,-en,-zh-rCN}/strings.xml`; `app/build.gradle.kts`; `gradle/libs.versions.toml`.
+- Template (authoritative patterns): `app/src/main/kotlin/com/example/spacepro/` — `Main.kt` (app graph, TabBar, Augment, Subwindow, all screens), `platform/SpatialApplication.kt`, `platform/LaunchActivity.kt`, `state/SpatialStarterController.kt` (shared state + back routing + appearance prefs), `tokens/SpatialTokens.kt` (glass/hit/type tokens), `spatial/SpatialHapticFeedback.kt`, `spatial/SpatialAudioCuePlayer.kt`, `i18n/StarterStrings.kt`; `app/src/main/AndroidManifest.xml`; `app/src/main/res/values/drawables_3d.xml`; `res/values{,-en,-zh-rCN}/strings.xml`; `app/build.gradle.kts`; `gradle/libs.versions.toml`.
 - SDK artifacts: `~/.gradle/caches/modules-2/files-2.1/com.pico.spatial.ui/{design,platform,foundation}/6.3.4/*/*.aar`, `…/com.pico.spatial.ui/ui-android/2.2.3/*/ui.aar`, `…/com.pico.spatial.ui.foundation/foundation-android/2.2.3/*/foundation.aar`, `…/com.pico.spatial.ui/ui-{text,graphics}-android/2.2.3/*/*.aar`, `com.pico.spatial.core/core/6.3.4`, `com.pico.spatial.sense/sense/6.3.4`, `com.pico.spatial.tracking/tracking/6.3.4`, `com.pico.spatial.foundation/foundation/6.3.4`, `com.pico.spatial/bom/6.3.4/bom-6.3.4.pom`; resolved graph saved during analysis at `/tmp/pico-api-notes/deps.txt` (temporary analysis dir, not part of the repo).
-- Working apps (read-only): `/Users/ln/Developer/Personal/gazedrop-xr/android/app/src/main/kotlin/dev/gazedrop/xr/` (`GazeDropSpatialApp.kt`, `ui/GazeDropHudScreen.kt`, `ui/GazeDropCapsuleInspectorWindow.kt`, `platform/GazeDropApplication.kt`); `/Users/ln/Developer/Personal/holovoice-xr/android/app/src/main/kotlin/dev/holovoice/xr/HoloVoiceSpatialApp.kt`; `/Users/ln/Developer/Personal/netsight-mr/android/app/src/main/kotlin/dev/netsight/mr/` (`NetSightApp.kt`, `ui/NetSightHudScreen.kt`, `ui/ToolbarSurface.kt`, `ui/VideoStreamWindowScreen.kt`, `platform/SpatialApplication.kt`); `/Users/ln/persona/android/spacepro/src/main/kotlin/persona/spacepro/` (`Main.kt`, `platform/PersonaSpatialApplication.kt`, `platform/LaunchActivity.kt`, `hooks/PicoOsHooks.kt`, `ui/SpatialThemeTokens.kt`, `ui/MainCockpitWindow.kt`, `i18n/SpatialLocale.kt`, manifest).
-- Lint: `/Users/ln/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs` (`--list-rules` catalog CE-001…CE-016 / SP-*).
+- Working apps (read-only): `~/Developer/Personal/gazedrop-xr/android/app/src/main/kotlin/dev/gazedrop/xr/` (`GazeDropSpatialApp.kt`, `ui/GazeDropHudScreen.kt`, `ui/GazeDropCapsuleInspectorWindow.kt`, `platform/GazeDropApplication.kt`); `~/Developer/Personal/holovoice-xr/android/app/src/main/kotlin/dev/holovoice/xr/HoloVoiceSpatialApp.kt`; `~/Developer/Personal/netsight-mr/android/app/src/main/kotlin/dev/netsight/mr/` (`NetSightApp.kt`, `ui/NetSightHudScreen.kt`, `ui/ToolbarSurface.kt`, `ui/VideoStreamWindowScreen.kt`, `platform/SpatialApplication.kt`); `~/persona/android/spacepro/src/main/kotlin/persona/spacepro/` (`Main.kt`, `platform/PersonaSpatialApplication.kt`, `platform/LaunchActivity.kt`, `hooks/PicoOsHooks.kt`, `ui/SpatialThemeTokens.kt`, `ui/MainCockpitWindow.kt`, `i18n/SpatialLocale.kt`, manifest).
+- Lint: `~/Developer/Personal/pico-space-pro-kit/tools/spatial-lint/cli.mjs` (`--list-rules` catalog CE-001…CE-016 / SP-*).

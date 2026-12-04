@@ -48,7 +48,6 @@ object StoreScreenFixtures {
             File("src/main/assets/decks/index.json"),
             File("../app/src/main/assets/decks/index.json"),
             File(System.getProperty("user.dir"), "src/main/assets/decks/index.json"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/assets/decks/index.json"),
         ).firstOrNull { it.exists() }
             ?: error("decks/index.json not found; user.dir=${System.getProperty("user.dir")}")
         val decksDir = indexFile.parentFile

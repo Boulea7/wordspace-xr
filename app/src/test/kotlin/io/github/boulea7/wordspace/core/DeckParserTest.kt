@@ -261,7 +261,6 @@ class DeckParserTest {
         val candidates = listOf(
             File("src/main/assets/decks"),
             File("app/src/main/assets/decks"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/assets/decks"),
         )
         return candidates.first { it.exists() && File(it, "index.json").exists() }
     }

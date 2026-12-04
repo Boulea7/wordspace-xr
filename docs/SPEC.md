@@ -1249,9 +1249,9 @@ MVP 词库清单与规模：`bundled-cet4` 240 词（四级高频核心，按词
 
 ## 参考来源（本次规格核验）
 
-- 本地调研：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/research/claude-sweep/pico-store-clones.md`（候选 2 空间单词卡与 VR 单词斩评论）、`pico-contests.md`（Space Program 规则、六维评分、30 分钟门槛、截止时间）、`avp-design-porting.md`（HIG 数值、WhiteGlass 令牌与降级）。
+- 本地调研：`~/Developer/Personal/pico-space-pro-kit-claude/docs/research/claude-sweep/pico-store-clones.md`（候选 2 空间单词卡与 VR 单词斩评论）、`pico-contests.md`（Space Program 规则、六维评分、30 分钟门槛、截止时间）、`avp-design-porting.md`（HIG 数值、WhiteGlass 令牌与降级）。
 - SM-2 公式核对：https://en.wikipedia.org/wiki/SuperMemo （Description of SM-2 algorithm）。
 - Anki 调度语义核对：https://docs.ankiweb.net/deck-options.html （learning steps `1m 10m`、graduating/easy interval、Hard 1.2、Easy 1.3、ease 2.50、限额语义）。
-- 模板实现：`/Users/ln/Developer/Personal/wordspace-xr/app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt`、`Main.kt`、`state/SpatialStarterController.kt`、`spatial/SpatialAudioCuePlayer.kt`、`spatial/SpatialHapticFeedback.kt`、`platform/LaunchActivity.kt`、`AndroidManifest.xml`。
+- 模板实现：`app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt`、`Main.kt`、`state/SpatialStarterController.kt`、`spatial/SpatialAudioCuePlayer.kt`、`spatial/SpatialHapticFeedback.kt`、`platform/LaunchActivity.kt`、`AndroidManifest.xml`。
 
 > 本文件只定义产品与交互规格；实现阶段如发现 SDK 6.3.4 API 与本文窗口/输入描述有出入，以真机验证过的 SDK 能力为准并回写本文。

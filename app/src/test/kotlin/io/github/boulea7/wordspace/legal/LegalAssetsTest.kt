@@ -21,7 +21,6 @@ class LegalAssetsTest {
             File("src/main/assets"),
             File("../app/src/main/assets"),
             File(System.getProperty("user.dir"), "src/main/assets"),
-            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/assets"),
         ).first { File(it, "legal").isDirectory }
     }
 
