@@ -31,7 +31,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 167 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 175 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
 
 ## 功能一览
 
@@ -145,7 +145,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 167 个 JVM 单元测试（含 19 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
+./gradlew testDebugUnitTest      # 175 个 JVM 单元测试（含 19 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -214,8 +214,8 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、167 个 JVM 测试全绿（含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
-spatial-lint strict 2026-12-04 实跑 71 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
+Application `onStop` 强制落盘、TTS 应用级单例、175 个 JVM 测试全绿（含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
+spatial-lint strict 2026-12-04 实跑 74 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
 - 按 `docs/SPEC.md` 16.3 执行 30 分钟 soak（每轮 ≥40 卡含两次 AGAIN 入错词本、统计窗开关 2 次核对同步、
@@ -306,7 +306,7 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 167 JVM unit tests (incl. 19 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (22 XMLs) on 2026-12-04
+./gradlew testDebugUnitTest      # 175 JVM unit tests (incl. 19 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (22 XMLs) on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
@@ -340,6 +340,6 @@ derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance 
 `third_party/README.md`); the Noto Sans SC store font is SIL OFL 1.1. All four legal texts are also
 shipped as in-app assets and shown by the read-only Legal panel (Settings → About). A vendored
 zero-dependency PICO spatial-lint runs `node tools/spatial-lint/cli.mjs --strict --ignore
-tools/spatial-lint/test .` (71 files, 0 errors / 0 warnings on 2026-12-04 after the rebuilt onboarding/legal reflow and glass hairline pass; provenance in
+tools/spatial-lint/test .` (74 files, 0 errors / 0 warnings on 2026-12-04 after the rebuilt onboarding/legal reflow and glass hairline pass; provenance in
 `tools/spatial-lint/PROVENANCE.md`) and `.github/workflows/ci.yml` runs unit tests, release assemble,
 the lint gate and deck consistency checks. Contact via [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues).
