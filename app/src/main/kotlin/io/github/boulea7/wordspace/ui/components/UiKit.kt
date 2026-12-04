@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -190,7 +191,8 @@ fun WsIconButton(
     // PICO IconButton 在 enabled=false 时把整砖（含玻璃底与图标）压到约 30% alpha，
     // 头显 1–1.5m 外禁用钮像游离残影（实测禁用 Undo  glyph 仅 (185,182,175)）。
     // 这里改为自管禁用视觉：PICO 按钮保持 enabled 以走正常按压/焦点管线，点击在此守卫，
-    // 禁用图标用 Ink3（对奶白砖面约 5.7:1）且砖底保留；同时补 Disabled 语义。
+    // 禁用图标用 Ink3（对奶白砖面约 5.7:1）且砖底保留；同时补 Disabled 语义，
+    // 并以 focusProperties { canFocus = false } 把禁用钮移出焦点环（Q13）。
     val iconTint = if (enabled) ink else WordSpaceTokens.TextMuted
     IconButton(
         onClick = { if (enabled) onClick() },
@@ -201,9 +203,11 @@ fun WsIconButton(
                 if (enabled) {
                     Modifier
                 } else {
-                    Modifier.semantics {
-                        disabled()
-                    }
+                    Modifier
+                        .semantics {
+                            disabled()
+                        }
+                        .focusProperties { canFocus = false }
                 },
             ),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),

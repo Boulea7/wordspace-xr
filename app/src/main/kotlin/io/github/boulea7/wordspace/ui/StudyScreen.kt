@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
@@ -102,6 +103,10 @@ fun StudyScreen(
     // SPEC 7.5：卡片容器焦点锚点；会话首卡与每次评级切卡后把焦点请求回卡片，
     // 保证根节点 onPreviewKeyEvent 处于键盘派发链上，纯键盘路径稳定。
     val cardFocusRequester = remember { FocusRequester() }
+    // Q12：卡片焦点锚点是否自身持有焦点。用 isFocused 而非 hasFocus——卡内喇叭等
+    // 子按钮聚焦时 hasFocus 仍为 true，但此时 Space 应交给聚焦按钮自身激活，
+    // 根预览的全局翻面必须放行。
+    var cardAnchorFocused by remember { mutableStateOf(false) }
 
     // 自动发音：每张新卡正面进入组合时朗读主词一次（SPEC 7.3）。
     LaunchedEffect(controller.speakToken) {
@@ -131,7 +136,7 @@ fun StudyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .onStudyKeyEvent(controller, actions)
+            .onStudyKeyEvent(controller, actions) { cardAnchorFocused }
             .padding(horizontal = WordSpaceTokens.Space8),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
     ) {
@@ -166,6 +171,7 @@ fun StudyScreen(
                         card = card,
                         focusRequester = cardFocusRequester,
                         flipProgressOverride = flipProgressOverride,
+                        onCardAnchorFocusChanged = { cardAnchorFocused = it },
                     )
                 }
                 else -> Unit
@@ -259,6 +265,7 @@ private fun StudyCardArea(
     card: Card,
     focusRequester: FocusRequester,
     flipProgressOverride: Float? = null,
+    onCardAnchorFocusChanged: (Boolean) -> Unit = {},
 ) {
     val copy = controller.copy
     val reduceMotion = controller.reduceMotion
@@ -328,7 +335,11 @@ private fun StudyCardArea(
                 .clip(RoundedCornerShape(WordSpaceTokens.RadiusWindow))
                 .focusRequester(focusRequester)
                 .focusTarget()
-                .semantics {
+                .onFocusChanged { onCardAnchorFocusChanged(it.isFocused) }
+                // Q14：合并卡内喇叭等子节点语义，卡片整体作为一个 Role.Button
+                // 暴露同一条 contentDescription（与评级钮 mergeDescendants 同模式），
+                // 避免无障碍树把卡内喇叭描述重复播报。
+                .semantics(mergeDescendants = true) {
                     contentDescription = if (controller.flipped) {
                         copy.a11yCardBack(card.meaningZh)
                     } else {
@@ -1033,11 +1044,18 @@ private fun MetaLabel(text: String) {
  *
  * - Enter 不在这里全局拦截：聚焦的 PICO Button / 卡片自身 clickable 用 Enter 激活，
  *   避免根预览处理器截获焦点按钮的 Enter（卡片默认获得焦点，Enter 仍可翻面）；
+ * - Space 仅在卡片焦点锚点自身持有焦点（[isCardFocused]）时由根预览消费翻面；
+ *   焦点在评级 / 显示答案 / 喇叭等按钮上时放行，由聚焦按钮自身的 Space 激活
+ *   （Q12，避免一次 Space 同时翻面又触发按钮）；评级主路径仍有 1-4；
  * - 按住按键的 repeat 事件不重复触发，防止连按误评；
  * - 确认对话框打开时数字 / Space / R 一律不处理，Esc 仍走 [StudyController.handleBack]
- *   （其首分支优先关闭确认框）。
+ *   （其首分支优先关闭确认框；WordSpaceRoot 根层也有同款 Esc 兜底）。
  */
-private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordSpaceActions): Modifier =
+private fun Modifier.onStudyKeyEvent(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    isCardFocused: () -> Boolean,
+): Modifier =
     this.then(
         onPreviewKeyEvent { event ->
             val native = event.nativeKeyEvent
@@ -1052,7 +1070,7 @@ private fun Modifier.onStudyKeyEvent(controller: StudyController, actions: WordS
                 }
             } else when (native.keyCode) {
                 AndroidKeyEvent.KEYCODE_SPACE -> {
-                    if (controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && controller.currentCard != null) {
+                    if (isCardFocused() && controller.summary == null && !controller.sessionEmpty && controller.waitSeconds == 0 && controller.currentCard != null) {
                         actions.haptic.commitPinch()
                         actions.cue.playClickCue()
                         controller.flipCard()

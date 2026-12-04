@@ -106,7 +106,8 @@
   | `1` / `2` / `3` / `4` | 评级：重来 / 困难 / 良好 / 简单（须已翻面且过 160ms 解锁锁；`gradeReadyAtMs` 权威校验） | `KEYCODE_1..4` → `gradeKey` |
   | `R` | 重播当前单词 TTS | `KEYCODE_R` |
   | `Esc` | 统一返回：会话中弹出结束确认；确认框打开时 `Esc` 关闭确认框（确认请用 `Tab` 移到按钮后 `Enter`，或手柄点击） | `KEYCODE_ESCAPE` → `handleBack` |
-  | `Tab` / `Enter` | 标准 Compose 焦点遍历与激活：设置分段、开关、导入词库名输入框（`TextField`）、确认按钮均可键盘操作 | Compose 焦点系统；`ui/ImportScreen.kt` |
+  | `S` | 打开/关闭实时统计窗（会话外五个 Tab 页生效，兑现 SPEC 7.5 的 `S` 映射；仅响应首次按下、忽略长按重复） | `ScreenScaffold.kt` `TabScreenScaffold` `KEYCODE_S` |
+  | `Tab` / `Enter` | 标准 Compose 焦点遍历与激活：设置分段、开关、导入词库名输入框（`TextField`）、确认按钮均可键盘操作；禁用图标钮已移出焦点环（`focusProperties { canFocus = false }`） | Compose 焦点系统；`ui/ImportScreen.kt`、`ui/components/UiKit.kt` |
 
   演示提示：键盘评级时 `Space` 后留约 0.2 秒再按 `1–4`（翻面后约 160ms 评级锁，
   「减少动效」开启时为 150ms）；若第一次评级被锁忽略，再按一次数字键即可。

@@ -1,6 +1,7 @@
 package io.github.boulea7.wordspace.ui
 
 import android.os.Bundle
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -181,7 +183,26 @@ fun WordSpaceRoot(controller: StudyController) {
             fontScale = controller.textScale.toFloat(),
         ),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        // Q2：确认框是本 Box 的兄弟 overlay（ConfirmOverlay），打开后焦点在框内按钮，
+        // StudyScreen 根的 onPreviewKeyEvent 不在派发链上；根层统一拦截 Esc 关闭确认框。
+        // 根预览先于子树派发，消费后 StudyScreen 内同名分支不会双触发。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { event ->
+                    val native = event.nativeKeyEvent
+                    if (native.action == AndroidKeyEvent.ACTION_DOWN &&
+                        native.repeatCount == 0 &&
+                        controller.confirm != null &&
+                        native.keyCode == AndroidKeyEvent.KEYCODE_ESCAPE
+                    ) {
+                        controller.handleBack()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) {
             // 1. 主 Cloud Crystal / WhiteGlass 内容面
             Column(
                 modifier = Modifier

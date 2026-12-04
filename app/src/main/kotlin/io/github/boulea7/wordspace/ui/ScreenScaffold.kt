@@ -1,5 +1,6 @@
 package io.github.boulea7.wordspace.ui
 
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,7 +92,24 @@ fun TabScreenScaffold(
 ) {
     val initialScrollPx = with(LocalDensity.current) { initialScrollDp.toPx().toInt() }
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            // Q9 / SPEC 7.5：五个 Tab 页统一 S 键开关实时统计窗。仅响应首次 ACTION_DOWN
+            // （忽略长按重复）；五个 Tab 页均无文本输入框（词库详情搜索框在
+            // SubRouteScaffold 子路由内，不在本树），确认框是 WordSpaceRoot 层兄弟
+            // overlay、打开时焦点不在 Tab 树，因此不会误触打字或对话框。
+            .onPreviewKeyEvent { event ->
+                val native = event.nativeKeyEvent
+                if (native.action == AndroidKeyEvent.ACTION_DOWN &&
+                    native.repeatCount == 0 &&
+                    native.keyCode == AndroidKeyEvent.KEYCODE_S
+                ) {
+                    onStatsToggle()
+                    true
+                } else {
+                    false
+                }
+            },
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
     ) {
         WsTopBar(
