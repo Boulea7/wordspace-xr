@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
@@ -232,13 +233,18 @@ fun MetaText(
     modifier: Modifier = Modifier,
     color: Color = WordSpaceTokens.TextSecondary,
     fontWeight: FontWeight = WordSpaceTokens.BodyWeight,
+    fontSize: TextUnit = WordSpaceTokens.MetaSize,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    textAlign: TextAlign = TextAlign.Unspecified,
 ) {
     Text(
         text = text,
         modifier = modifier,
-        fontSize = WordSpaceTokens.MetaSize,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
         fontWeight = fontWeight,
         color = color,
+        textAlign = textAlign,
     )
 }
 

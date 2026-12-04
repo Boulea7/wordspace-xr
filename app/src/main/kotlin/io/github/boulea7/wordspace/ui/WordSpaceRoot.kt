@@ -118,7 +118,10 @@ internal fun StatusCapsuleContent(
         // 语言切换用低强调 ghost 样式：透明容器 + 线性 globe + 目标语言名，与顶栏
         // globe 图标钮同一动作语言。旧的 SECONDARY 实色玻璃容器在 62% 胶囊上像一块
         // 「当前选中 English」分段，而文案实际是目标语言（中文界面显示 English），语义相反。
-        if (!controller.sessionActive && controller.loaded) {
+        // 首启引导期间隐藏胶囊内重复语言入口：引导顶行已有一个等权语言 WsButton
+        // （评审问题 8：同一动作两个入口争夺层级）；截图宿主 todayController 不跑
+        // load()，onboardingVisible 恒为 false，既有今日帧胶囊不受影响。
+        if (!controller.sessionActive && controller.loaded && !controller.onboardingVisible) {
             WsButton(
                 text = controller.copy.otherLanguageName,
                 onClick = onToggleLanguage,

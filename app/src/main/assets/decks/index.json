@@ -3,6 +3,8 @@
     "id": "cet4-core",
     "title_zh": "CET-4 核心词",
     "title_en": "CET-4 Core",
+    "desc_zh": "四级高频核心，适合从零打基础",
+    "desc_en": "High-frequency CET-4 words, ideal for building a foundation",
     "file": "cet4-core.tsv",
     "count": 1000,
     "source": "ECDICT (MIT)"
@@ -11,6 +13,8 @@
     "id": "cet6-core",
     "title_zh": "CET-6 核心词",
     "title_en": "CET-6 Core",
+    "desc_zh": "六级进阶词汇，建议有四级基础后使用",
+    "desc_en": "Advanced CET-6 vocabulary, best after CET-4",
     "file": "cet6-core.tsv",
     "count": 800,
     "source": "ECDICT (MIT)"
@@ -19,6 +23,8 @@
     "id": "daily-300",
     "title_zh": "日常高频 300 词",
     "title_en": "Daily High-Frequency 300",
+    "desc_zh": "生活里最常用的 300 个词",
+    "desc_en": "The 300 words you use most in daily life",
     "file": "daily-300.tsv",
     "count": 300,
     "source": "ECDICT (MIT)"

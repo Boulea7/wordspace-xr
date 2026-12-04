@@ -39,7 +39,6 @@ interface WordSpaceCopy {
     val a11yChart7: (Int) -> String
 
     // ---- 首次引导 ----
-    val obWelcomeTitle: String
     val obWelcomeBody: String
     val obStart: String
     val obImportFirst: String
@@ -55,6 +54,10 @@ interface WordSpaceCopy {
     val obRecommendedTag: String
     val obBegin: String
     val obBack: String
+    /** 引导第三步摘要卡内的四档评级完整说明（含错词本进出规则）。 */
+    val obReadyBody: String
+    /** 引导第三步摘要卡末尾的离线/隐私/开源信任行。 */
+    val obOfflineHelper: String
 
     // ---- 今日 ----
     val todayTitle: String
@@ -359,15 +362,14 @@ object WordSpaceStrings {
         override val a11yProgress: (Int, Int) -> String = { done, total -> "学习进度 $done，共 $total" }
         override val a11yChart7: (Int) -> String = { max -> "近七天学习柱状图，最高 $max 张" }
 
-        override val obWelcomeTitle = "欢迎使用空间单词卡"
-        override val obWelcomeBody = "内置词库、SM-2 间隔复习、系统离线发音。无需登录，戴上头显即可开始。"
-        override val obStart = "开始"
+        override val obWelcomeBody = "2100 张词卡已经随应用装好——四级核心 1000 张、六级核心 800 张、日常高频 300 张。不用注册账号，应用不联网；你的学习记录只存在这台头显里。"
+        override val obStart = "下一步"
         override val obImportFirst = "先导入我的词表"
         override val obStepDeck = "第一步 · 选择词库"
         override val obStepCount = "第二步 · 每日新词"
         override val obStepReady = "第三步 · 开始学习"
-        override val obDeckHint = "这是当前学习词库，之后可在「词库」中切换或启用更多词库。"
-        override val obNewHint = "建议每天 20 个新词，约 5–8 分钟；到期复习会按记忆节奏自动安排。"
+        override val obDeckHint = "三个词库都按考试频率和日常使用筛选。默认选中「CET-4 核心词」，适合系统打基础；以后随时能在「词库」里切换、同时启用多个词库。你也可以现在导入自己的 CSV / TSV 词表。"
+        override val obNewHint = "选一个你能坚持的量。新词和到期复习排在一起：每张卡都会按你回忆的程度，在合适的时间自动回来——记得越牢，间隔越久。"
         override val obLimitLight = "10 个 · 轻松"
         override val obLimitRecommended = "20 个 · 推荐"
         override val obLimitStandard = "30 个 · 标准"
@@ -375,6 +377,8 @@ object WordSpaceStrings {
         override val obRecommendedTag = "推荐"
         override val obBegin = "开始今日学习"
         override val obBack = "上一步"
+        override val obReadyBody = "翻面后按记住的程度选一档：重来（1）完全没记住，1 分钟后再练；困难（2）想了很久才想起，很快会再出现；良好（3）正常回忆，10 分钟后进入下一步；简单（4）一眼认出，4 天后再见。一张卡累计两次「重来」会自动进入错词本，连续三次通过就自动移出。"
+        override val obOfflineHelper = "全程离线 · 无登录 · 无广告 · 开源（Apache-2.0）"
 
         override val todayTitle = "今日"
         override val todayStreak: (Int) -> String = { days -> "连续学习 $days 天" }
@@ -418,7 +422,7 @@ object WordSpaceStrings {
         override val endConfirmBody: (Int) -> String = { graded -> "本次已评级 $graded 张，所有进度已保存。" }
         override val endConfirmEnd = "结束并查看总结"
         override val endConfirmContinue = "继续学习"
-        override val cardHintFlip = "注视卡片出现高亮，捏合翻面"
+        override val cardHintFlip = "注视卡片高亮后捏合翻面，也可以点「显示答案」"
         override val cardHintGrade = "翻面后选择记忆程度"
         override val showAnswer = "显示答案"
         override val ipaFormat: (String) -> String = { ipa -> "/$ipa/" }
@@ -438,7 +442,7 @@ object WordSpaceStrings {
         override val gradeA11y: (String, String, String) -> String = { grade, interval, key -> "$grade，$interval，快捷键 $key" }
         override val undoLast = "撤销上一次评级"
         override val waitTitle = "学习步等待"
-        override val waitBody: (Int) -> String = { seconds -> "下一张学习卡将在 $seconds 秒后回来。" }
+        override val waitBody: (Int) -> String = { seconds -> "这张卡进入短复习步，$seconds 秒后自动回来。" }
         override val waitEnd = "结束本次"
         override val ttsUnavailable = "系统语音不可用：请在系统设置中安装离线语音数据。"
         override val summaryTitle = "本次学习总结"
@@ -614,7 +618,7 @@ object WordSpaceStrings {
         override val a11yDecrease = "减少"
         override val a11yIncrease = "增加"
 
-        override val readyKeyHints = "1 / 2 / 3 / 4 · 空格"
+        override val readyKeyHints = "键盘快捷键：空格翻面 · 1–4 评级 · R 重播 · Esc 返回"
         override val labelValue: (label: String, value: String) -> String = { label, value -> "$label：$value" }
         override val deckDetailClearSearch = "清除搜索词"
         override val wordDetailEmpty = "当前没有打开的学习卡，进入学习会话后这里会显示单词详情。"
@@ -640,7 +644,7 @@ object WordSpaceStrings {
 
     private val EN: WordSpaceCopy = object : WordSpaceCopy {
         override val appName = "WordSpace"
-        override val tagline = "Remember words for real, in space"
+        override val tagline = "Words that stick — in your own spatial study room."
         override val confirm = "Confirm"
         override val cancel = "Cancel"
         override val close = "Close"
@@ -666,15 +670,14 @@ object WordSpaceStrings {
         override val a11yProgress: (Int, Int) -> String = { done, total -> "Study progress $done of $total" }
         override val a11yChart7: (Int) -> String = { max -> "Last 7 days study bar chart, max $max cards" }
 
-        override val obWelcomeTitle = "Welcome to WordSpace"
-        override val obWelcomeBody = "Bundled decks, SM-2 spaced repetition and offline system TTS. No sign-in — just put on the headset."
-        override val obStart = "Get started"
+        override val obWelcomeBody = "2,100 word cards come built in — 1,000 CET-4 core words, 800 CET-6 core words and 300 everyday words. No account and no internet connection; your progress stays on this headset."
+        override val obStart = "Continue"
         override val obImportFirst = "Import my own list first"
         override val obStepDeck = "Step 1 · Choose a deck"
         override val obStepCount = "Step 2 · New words per day"
         override val obStepReady = "Step 3 · Start studying"
-        override val obDeckHint = "This is your active deck; switch it anytime in Decks or enable more decks."
-        override val obNewHint = "20 new words a day take about 5–8 minutes. Reviews are scheduled by your memory."
+        override val obDeckHint = "The three decks are built from exam frequency and everyday usage. CET-4 Core is selected by default — a good place to start. You can switch decks or enable several at any time in Decks. You can also import your own CSV / TSV list right now."
+        override val obNewHint = "Choose a pace you can keep. New words and due reviews are scheduled together: each card comes back at the right moment based on how well you remembered it — the stronger the memory, the longer the gap."
         override val obLimitLight = "10 · Light"
         override val obLimitRecommended = "20 · Recommended"
         override val obLimitStandard = "30 · Standard"
@@ -682,6 +685,8 @@ object WordSpaceStrings {
         override val obRecommendedTag = "Recommended"
         override val obBegin = "Start today's session"
         override val obBack = "Back"
+        override val obReadyBody = "After flipping, rate how well you remembered: Again (1) — you did not remember it, back in under a minute; Hard (2) — you struggled, it returns soon; Good (3) — you recalled it normally, next step in 10 minutes; Easy (4) — you knew it instantly, back in 4 days. Two Again grades send a card to your Mistake book; three consecutive passes move it out."
+        override val obOfflineHelper = "Fully offline · No sign-in · No ads · Open source (Apache-2.0)"
 
         override val todayTitle = "Today"
         override val todayStreak: (Int) -> String = { days -> "$days-day streak" }
@@ -725,7 +730,7 @@ object WordSpaceStrings {
         override val endConfirmBody: (Int) -> String = { graded -> "$graded cards graded this session; all progress is saved." }
         override val endConfirmEnd = "End and see summary"
         override val endConfirmContinue = "Keep studying"
-        override val cardHintFlip = "Look at the card to highlight it; pinch to flip"
+        override val cardHintFlip = "Look at the card until it highlights, then pinch — or tap Show answer"
         override val cardHintGrade = "Rate your recall after flipping"
         override val showAnswer = "Show answer"
         override val ipaFormat: (String) -> String = { ipa -> "/$ipa/" }
@@ -745,7 +750,7 @@ object WordSpaceStrings {
         override val gradeA11y: (String, String, String) -> String = { grade, interval, key -> "$grade, $interval, shortcut $key" }
         override val undoLast = "Undo last grade"
         override val waitTitle = "Learning-step wait"
-        override val waitBody: (Int) -> String = { seconds -> "The next learning card returns in $seconds s." }
+        override val waitBody: (Int) -> String = { seconds -> "This card is in a short learning step and returns in $seconds seconds." }
         override val waitEnd = "End session"
         override val ttsUnavailable = "System TTS unavailable: install offline voice data in system settings."
         override val summaryTitle = "Session summary"
@@ -921,7 +926,7 @@ object WordSpaceStrings {
         override val a11yDecrease = "Decrease"
         override val a11yIncrease = "Increase"
 
-        override val readyKeyHints = "1 / 2 / 3 / 4 · Space"
+        override val readyKeyHints = "Keyboard: Space flip · 1–4 grade · R replay · Esc back"
         override val labelValue: (label: String, value: String) -> String = { label, value -> "$label: $value" }
         override val deckDetailClearSearch = "Clear search"
         override val wordDetailEmpty = "No active study card yet. Open a study session to see word details here."

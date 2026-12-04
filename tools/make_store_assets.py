@@ -132,6 +132,10 @@ SCREEN_FILES = {
     "import_preview": "real-import-preview-zh.png",
     "mistakes": "real-mistakes-zh.png",
     "onboarding": "real-onboarding-zh.png",
+    # uiux_r3 引导重构后的英文首帧与第三步 Ready 帧（SCREEN_FILES 角色注册；
+    # detail-2 首帧用 onboarding，另两帧供 README/物料与后续合成复用）。
+    "onboarding_en": "real-onboarding-en.png",
+    "onboarding_ready": "real-onboarding-ready-zh.png",
     "summary": "real-study-summary-zh.png",
     # ITEM 2: gentle-angle spatial flip hero (detail-7) and the 126-cell
     # calendar heatmap (detail-8, README/roadshow only — not a vibelab slot).
@@ -947,13 +951,15 @@ def render_detail_1(card_front: Image.Image) -> Image.Image:
 # Detail 2: three steps with three real screens (decks / card front / back)
 # --------------------------------------------------------------------------- #
 
-def render_detail_2(decks_all: Image.Image, card_front: Image.Image, card_back: Image.Image) -> Image.Image:
+def render_detail_2(first_shot: Image.Image, card_front: Image.Image, card_back: Image.Image) -> Image.Image:
     canvas = new_canvas(W, H)
     detail_header(canvas, 2, "三步开始今天的学习", "Onboarding · Study · Grade")
     d = ImageDraw.Draw(canvas)
 
     cols = [(110, 830), (890, 1610), (1670, 2390)]
-    shots = [decks_all, card_front, card_back]
+    # 首帧换成重构后的真实引导 step0（固定顶行/中间词库列/固定底部 CTA 条），
+    # 不再用词库总览帧；叙事与第七节三屏路径一致（评审问题 18 / detail-2 映射修正）。
+    shots = [first_shot, card_front, card_back]
     panels = [
         ("选择词库", "CET-4 核心 1000 · CET-6 核心 800 · 日常高频 300；也可直接导入自己的词表"),
         ("学习翻面", "单词、音标、词性、释义与离线发音；卡片不自动消失，按自己的节奏翻面"),
@@ -994,7 +1000,7 @@ def render_detail_2(decks_all: Image.Image, card_front: Image.Image, card_back: 
 
     for ax in (860, 1640):
         draw_arrow(d, (ax - 22, 590), (ax + 22, 590), CLAY, width=9, head=22)
-    draw_center(d, W / 2, 1250, "首启引导：欢迎 → 选择词库 → 每日新词量 → 第一张卡",
+    draw_center(d, W / 2, 1250, "引导三步：选词库 → 定每日量 → 开始学习",
                 font(34, 500), INK3)
     detail_footer(canvas)
     return canvas.convert("RGB")
@@ -1259,7 +1265,7 @@ def main(argv: list[str] | None = None) -> int:
         ("poster-2560x1440.jpg", render_wide_poster(shots["card_front"]), (W, H), POSTER_MAX),
         ("square-poster-1024.jpg", render_square(icon), (SQUARE, SQUARE), POSTER_MAX),
         ("detail-1.jpg", render_detail_1(shots["card_front"]), (W, H), POSTER_MAX),
-        ("detail-2.jpg", render_detail_2(shots["decks_all"], shots["card_front"], shots["card_back"]), (W, H), POSTER_MAX),
+        ("detail-2.jpg", render_detail_2(shots["onboarding"], shots["card_front"], shots["card_back"]), (W, H), POSTER_MAX),
         ("detail-3.jpg", render_detail_3(shots["today_zh"], shots["stats_board"]), (W, H), POSTER_MAX),
         ("detail-4.jpg", render_detail_4(shots["import_preview"]), (W, H), POSTER_MAX),
         ("detail-5.jpg", render_detail_5(shots["stats_board"]), (W, H), POSTER_MAX),

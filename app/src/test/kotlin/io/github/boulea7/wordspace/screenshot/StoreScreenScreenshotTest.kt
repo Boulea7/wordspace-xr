@@ -77,9 +77,21 @@ import java.io.FileInputStream
  *   real-mistakes-zh.png            Mistake book with the 3 seeded due cards
  *                                   (rule copy, 3 张错词 count, practice-due/all
  *                                   buttons, three MistakeRow entries)
- *   real-onboarding-zh.png          First-run onboarding step 0 (deck pick):
- *                                   step dots with 01 highlighted, app name,
- *                                   tagline and the three bundled deck rows
+ *   real-onboarding-zh.png          First-run onboarding step 0 (deck pick) in the
+ *                                   fixed top-row / scrolling middle / fixed bottom
+ *                                   bar layout at scroll 0: StepDots with step 1
+ *                                   highlighted + language button, app name, new
+ *                                   tagline, the 2,100-card intro and three bundled
+ *                                   deck rows (CET-4 selected with check + bilingual
+ *                                   desc), and the full-width 下一步 / 先导入我的词表
+ *                                   action bar
+ *   real-onboarding-en.png          Same step-0 frame in English (Continue /
+ *                                   Import my own list first; long English copy wraps)
+ *   real-onboarding-ready-zh.png    Onboarding step 2 (Ready) after two
+ *                                   onboardingNext() calls: summary card with the
+ *                                   full four-grade explanation obReadyBody, new
+ *                                   key hints and offline helper, fixed
+ *                                   上一步 / 开始今日学习 bar (210dp middle seam)
  *   real-study-summary-zh.png       Session summary after 6 scripted Easy grades
  *                                   (six metric tiles, streak/next-due line,
  *                                   back-to-today / view-stats buttons)
@@ -385,19 +397,57 @@ class StoreScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
-    fun realOnboardingChinese() {
-        val controller = StoreScreenFixtures.onboardingController()
+    fun realOnboardingStep0Chinese() {
+        val controller = StoreScreenFixtures.onboardingController(AppLanguage.ZH)
         captureStorePng(
             fileName = "real-onboarding-zh.png",
             expectedWidthPx = MAIN_WIDTH_PX,
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = false) {
-                // Seam 见 ONBOARDING_SEAM_DP：0dp 时步骤点/应用名/tagline/步骤标题/
-                // 说明与前两个词库行完整，但第三个词库行（日常高频 300 词）的词名
-                // 被 584dp 滚动视口底边裁切；下滚到三个词库行全部完整、底边落在
-                // 第三行卡之后的间隙（应用名/tagline/步骤标题/说明仍在框内）。
-                OnboardingScreen(controller, testActions(), initialScrollDp = ONBOARDING_SEAM_DP)
+                // 新固定布局首帧（中间滚动区 scroll=0）：固定顶行 StepDots + 右上语言钮；
+                // 中间列是 app 名/新 tagline/2100 卡简介/三个词库卡（默认选中 CET-4，
+                // 带陶土对勾与双语简介）；固定底部操作条竖排主「下一步」+ 次「先导入我的词表」，
+                // 1120×680dp 首帧主 CTA 完整可见（评审问题 1/4/17）。
+                OnboardingScreen(controller, testActions(), initialScrollDp = 0.dp)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realOnboardingStep0English() {
+        val controller = StoreScreenFixtures.onboardingController(AppLanguage.EN)
+        captureStorePng(
+            fileName = "real-onboarding-en.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // 英文首帧：新英文 tagline / obWelcomeBody / obDeckHint 长句在中间列内
+                // 正常换行不截断；固定底栏 Continue（主）+ Import my own list first（次）完整。
+                OnboardingScreen(controller, testActions(), initialScrollDp = 0.dp)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realOnboardingReadyChinese() {
+        val controller = StoreScreenFixtures.onboardingController(AppLanguage.ZH)
+        // 从 step0 经生产 onboardingNext() 连进两次到 step2（ReadyStep 摘要卡）。
+        controller.onboardingNext()
+        controller.onboardingNext()
+        captureStorePng(
+            fileName = "real-onboarding-ready-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // Ready 帧：摘要卡含 当前词库 / 每日上限（labelValue）、新翻面提示、
+                // 四档评级完整说明 obReadyBody、新键位提示与离线信任行 obOfflineHelper；
+                // 固定底栏为 上一步 + 开始今日学习 等宽 Row。
+                OnboardingScreen(controller, testActions(), initialScrollDp = ONBOARDING_READY_SEAM_DP)
             }
         }
     }
@@ -611,14 +661,15 @@ class StoreScreenScreenshotTest {
         // stays fixed and the rule/count/action panel's text and buttons remain
         // fully inside the viewport. Tuned from the rendered PNG geometry.
         private val MISTAKES_SEAM_DP = 12.dp
-        // Onboarding seam: the step-0 column is taller than the 584dp scroll
-        // viewport (step-dots row + app name + tagline + step title + body +
-        // three deck rows). 84dp lands the top fold in the 24dp gap between the
-        // step-dots/language row and the app name, and the bottom fold in the
-        // gap after the third deck row, so the app name, tagline, step title,
-        // body and all three bundled deck cards keep complete rounded corners
-        // with no half-cut label at either fold. Tuned from rendered PNG geometry.
-        private val ONBOARDING_SEAM_DP = 84.dp
+        // Onboarding ready seam: the ReadyStep summary card (deck/limit rows + flip
+        // hint + the full four-grade obReadyBody paragraph + key hints + offline
+        // helper) is taller than the middle scroll viewport between the fixed top
+        // row and the fixed bottom action bar. A ~210dp initial offset of the
+        // MIDDLE scroll column (the seam no longer moves the fixed top/bottom bars)
+        // brings the whole summary card — including the last obOfflineHelper line —
+        // inside the viewport with the fold landing below the card. Tuned from the
+        // rendered PNG geometry after the fixed-layout onboarding rewrite.
+        private val ONBOARDING_READY_SEAM_DP = 210.dp
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f

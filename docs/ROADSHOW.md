@@ -35,8 +35,13 @@
 
 1. 在 PICO Space Pro 上安装当前构建的 WordSpace（`app/build/outputs/apk/debug/app-debug.apk`
    或云端签名 release），确认应用列表出现「空间单词卡」。
-2. 首次启动完成首启引导：欢迎页点「开始」→ 选择「CET-4 核心词」→ 每日新词选「20 个 · 推荐」
-   →「开始今日学习」。引导完成后应用会直接进入第一张卡 `state`（`StudyController.completeOnboarding`
+2. 首次启动完成首启引导（重构后的实际三屏路径，顶行步骤点 + 中间滚动区 + 固定底部操作条）：
+   第 1 屏「第一步 · 选择词库」默认已选中「CET-4 核心词」（陶土对勾徽标），三个词库卡带
+   双语简介，直接点底部主钮「下一步」即可（也可点次钮「先导入我的词表」走导入闭环）；
+   第 2 屏「第二步 · 每日新词」默认选中「20 个 · 推荐」，下方按 0.35 分钟/词动态估算显示
+   「预计约 7 分钟」，点「下一步」；第 3 屏「第三步 · 开始学习」摘要卡列出当前词库与
+   「每日新词上限：20 个/天」、四档评级完整说明与离线信任行，点「开始今日学习」。
+   引导完成后应用会直接进入第一张卡 `state`（`StudyController.completeOnboarding`
    → `startTodaySession`）。
 3. 彩排会产生真实学习记录；正式演示前建议在「设置 → 数据与隐私 → 清空全部数据」重置一次
    （确认对话框选「全部清空」），应用会原子重建并重新种子 2100 张内置卡、回到首启引导；
@@ -113,8 +118,11 @@
   （即 `store/detail-4.jpg` 主帧：真实 CSV 解析出的共 14 行 / 可导入 12 条 / 无效 1 /
   文件内重复 1 / 已有词库重复 1 与词库名）；错词本节拍用 `real-mistakes-zh.png`
   （规则文案、`3 张错词` 计数、`练习到期错词（3）` 主钮与 `练习全部错词（3）` 次钮、
-  ask/need 错词行）；首启引导节拍用 `real-onboarding-zh.png`（应用名、tagline、
-  `第一步 · 选择词库` 与 CET-4 1000 / CET-6 800 / 日常高频 300 三个内置词库行）；
+  ask/need 错词行）；首启引导节拍用 `real-onboarding-zh.png`（重构后固定底栏首帧：应用名、
+  新 tagline、2100 卡简介、`第一步 · 选择词库` 与默认选中的 CET-4 1000 / CET-6 800 /
+  日常高频 300 三个内置词库行（含双语简介），底部「下一步 / 先导入我的词表」完整可见），
+  英文首帧 `real-onboarding-en.png` 与第三步摘要帧 `real-onboarding-ready-zh.png`
+  （四档评级说明 + 键位提示 + 离线行）同目录备查；
   会话总结节拍用 `real-study-summary-zh.png`（6 张 EASY 后的 `6 / 6`、六指标砖
   （已评 6 / 新词 6 / 复习 0、重来 0 / 通过率 100% / 0:01）、连续 1 天 · 4 天后到期、
   返回今日 / 查看统计两钮）。空间翻面钩子的无设备兜底用
@@ -217,7 +225,9 @@ spatial-lint strict 对 66 个文件 0 error/0 warning；CI 跑测试、release 
   `real-study-card-flip-zh.png`、`real-stats-board-zh.png`、`real-stats-calendar-zh.png`、
   `real-legal-index-zh.png`、`real-legal-apache-zh.png`、`real-settings-export-zh.png`、
   `real-import-preview-zh.png`（导入向导 PREVIEW，detail-4 主帧）、`real-mistakes-zh.png`
-  （错词本 + 3 张到期错词种子）、`real-onboarding-zh.png`（首启选词第 0 步 + 三个内置词库）、
+  （错词本 + 3 张到期错词种子）、`real-onboarding-zh.png`（首启选词第 0 步固定底栏新帧 +
+  三个内置词库与双语简介）、`real-onboarding-en.png`（同帧英文）、
+  `real-onboarding-ready-zh.png`（第三步 Ready 摘要 + 四档评级说明）、
   `real-study-summary-zh.png`（6 张 EASY 后的六指标总结）、
   `real-study-card-flip-hero-zh.png`（0.26/46.8° 缓角空间翻面英雄帧，detail-7 主帧；
   0.38/68.4° 的 `real-study-card-flip-zh.png` 仍是路演钩子原始帧）

@@ -646,6 +646,9 @@ data class BundledIndexEntry(
     val file: String,
     val count: Int,
     val source: String,
+    /** 词库双语简介（引导选词卡 / 词库页展示）；缺省为空串。 */
+    val descZh: String = "",
+    val descEn: String = "",
 )
 
 /** 内置词库种子：Deck 元数据 + 带默认 SRS 字段的卡片。 */
@@ -673,6 +676,8 @@ object BundledDecks {
                 file = o.getString("file"),
                 count = o.optInt("count", 0),
                 source = o.optString("source", "bundled"),
+                descZh = o.optString("desc_zh", o.optString("descZh", "")),
+                descEn = o.optString("desc_en", o.optString("descEn", "")),
             )
         }
     }
@@ -687,8 +692,8 @@ object BundledDecks {
             id = entry.id,
             nameZh = entry.titleZh,
             nameEn = entry.titleEn,
-            descZh = "",
-            descEn = "",
+            descZh = entry.descZh,
+            descEn = entry.descEn,
             source = DeckSource.BUNDLED,
             format = "tsv",
             license = entry.source,

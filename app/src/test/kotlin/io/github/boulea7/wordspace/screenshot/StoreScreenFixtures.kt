@@ -499,12 +499,18 @@ object StoreScreenFixtures {
     fun mistakesController(): StudyController = todayController(AppLanguage.ZH)
 
     /**
-     * 首启引导第 0 步（选词页）帧控制器（闭环四帧之一）：复用 [todayController]
-     * 的三个随仓内置词库（CET-4 核心词 1000 / CET-6 核心词 800 / 日常高频 300 词）；
+     * 首启引导帧控制器（闭环证据帧）：复用 [todayController] 的三个随仓内置词库
+     * （CET-4 核心词 1000 / CET-6 核心词 800 / 日常高频 300 词）；
      * [StudyController.onboardingStep] 默认 0，渲染步骤点「第一步 · 选择词库」高亮、
-     * 应用名「空间单词卡」、tagline「在空间里，把单词真正记住」与三个内置词库行。
+     * 应用名「空间单词卡」、新 tagline 与三个内置词库行（含双语简介）。
+     *
+     * 与生产 `StudyController.load` 的首启初始化一致（`onboardingDeckId` 取第一个
+     * 内置词库 cet4-core，见 StudyController.kt 的 loaded 初始化），这里经公开的
+     * [StudyController.selectOnboardingDeck] 选中 CET-4，使首帧呈现默认选中态
+     * （陶土对勾徽标 + EdgeLight 边），而不是空选中。[locale] 驱动英文引导帧。
      */
-    fun onboardingController(): StudyController = todayController(AppLanguage.ZH)
+    fun onboardingController(locale: AppLanguage = AppLanguage.ZH): StudyController =
+        todayController(locale).also { it.selectOnboardingDeck("cet4-core") }
 
     /**
      * 会话总结帧控制器（闭环四帧之一）：构造 6 张全新 Card（sum-1..sum-6，

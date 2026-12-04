@@ -257,6 +257,57 @@ class DeckParserTest {
         assertEquals(800, cet6.cards.size)
     }
 
+    @Test
+    fun parsesAndPropagatesBilingualDeckDescriptions() {
+        // 第七节问题 13：index.json 的 desc_zh/desc_en 必须经 parseIndex → loadDeck
+        // 传播到 Deck 模型，引导选词卡才能显示双语简介。
+        val assetsDir = resolveAssetsDir()
+        val indexJson = File(assetsDir, "index.json").readText(Charsets.UTF_8)
+        val entries = BundledDecks.parseIndex(indexJson)
+
+        val cet4 = entries.first { it.id == "cet4-core" }
+        assertEquals("四级高频核心，适合从零打基础", cet4.descZh)
+        assertEquals("High-frequency CET-4 words, ideal for building a foundation", cet4.descEn)
+        val cet6 = entries.first { it.id == "cet6-core" }
+        assertEquals("六级进阶词汇，建议有四级基础后使用", cet6.descZh)
+        assertEquals("Advanced CET-6 vocabulary, best after CET-4", cet6.descEn)
+        val daily = entries.first { it.id == "daily-300" }
+        assertEquals("生活里最常用的 300 个词", daily.descZh)
+        assertEquals("The 300 words you use most in daily life", daily.descEn)
+
+        val contents = entries.associate { entry ->
+            entry.file to File(assetsDir, entry.file).readText(Charsets.UTF_8)
+        }
+        val seeds = BundledDecks.loadAll(indexJson, contents, nowMs = 1_733_300_000_000L)
+        assertEquals(cet4.descZh, seeds.first { it.deck.id == "cet4-core" }.deck.descZh)
+        assertEquals(cet4.descEn, seeds.first { it.deck.id == "cet4-core" }.deck.descEn)
+        assertEquals(daily.descZh, seeds.first { it.deck.id == "daily-300" }.deck.descZh)
+        assertEquals(daily.descEn, seeds.first { it.deck.id == "daily-300" }.deck.descEn)
+
+        // 合成索引：snake_case 新键解析；缺失描述回退空串（旧 index 向后兼容）。
+        val synthetic = """
+            [
+              {"id":"d1","title_zh":"甲库","title_en":"Deck A","file":"d1.tsv","count":1,"source":"test",
+               "desc_zh":"中文简介","desc_en":"English intro"},
+              {"id":"d2","title_zh":"乙库","title_en":"Deck B","file":"d2.tsv","count":0,"source":"test"}
+            ]
+        """.trimIndent()
+        val parsed = BundledDecks.parseIndex(synthetic)
+        assertEquals("中文简介", parsed.first { it.id == "d1" }.descZh)
+        assertEquals("English intro", parsed.first { it.id == "d1" }.descEn)
+        assertEquals("", parsed.first { it.id == "d2" }.descZh)
+        assertEquals("", parsed.first { it.id == "d2" }.descEn)
+
+        // loadDeck 把 entry 描述写入 Deck（而非硬编码空串）。
+        val seed = BundledDecks.loadDeck(
+            parsed.first { it.id == "d1" },
+            "word,meaning\napple,苹果\n",
+            1_733_300_000_000L,
+        )
+        assertEquals("中文简介", seed.deck.descZh)
+        assertEquals("English intro", seed.deck.descEn)
+    }
+
     private fun resolveAssetsDir(): File {
         val candidates = listOf(
             File("src/main/assets/decks"),

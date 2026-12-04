@@ -616,7 +616,7 @@ EF_min = 1.3
 | Key | 简体中文 | English |
 | --- | --- | --- |
 | `app_name` | 空间单词卡 | WordSpace |
-| `app_tagline` | 在空间里，把单词真正记住 | Remember words for real, in space |
+| `app_tagline` | 在空间里，把单词真正记住 | Words that stick — in your own spatial study room. |
 | `common_confirm` | 确认 | Confirm |
 | `common_cancel` | 取消 | Cancel |
 | `common_close` | 关闭 | Close |
@@ -650,22 +650,25 @@ EF_min = 1.3
 
 | Key | 简体中文 | English |
 | --- | --- | --- |
-| `ob_welcome_title` | 欢迎使用空间单词卡 | Welcome to WordSpace |
-| `ob_welcome_body` | 内置词库、SM-2 间隔复习、系统离线发音。无需登录，戴上头显即可开始。 | Bundled decks, SM-2 spaced repetition and offline system TTS. No sign-in — just put on the headset. |
-| `ob_start` | 开始 | Get started |
+| `ob_welcome_body` | 2100 张词卡已经随应用装好——四级核心 1000 张、六级核心 800 张、日常高频 300 张。不用注册账号，应用不联网；你的学习记录只存在这台头显里。 | 2,100 word cards come built in — 1,000 CET-4 core words, 800 CET-6 core words and 300 everyday words. No account and no internet connection; your progress stays on this headset. |
+| `ob_start` | 下一步 | Continue |
 | `ob_import_first` | 先导入我的词表 | Import my own list first |
 | `ob_step_deck` | 第一步 · 选择词库 | Step 1 · Choose a deck |
 | `ob_step_count` | 第二步 · 每日新词 | Step 2 · New words per day |
 | `ob_step_ready` | 第三步 · 开始学习 | Step 3 · Start studying |
-| `ob_deck_hint` | 这是当前学习词库，之后可在「词库」中切换。 | This is your active deck; switch it anytime in Decks. |
-| `ob_new_hint` | 建议每天 20 个新词，约 5–8 分钟；到期复习会按记忆节奏自动安排。 | 20 new words a day take about 5–8 minutes. Reviews are scheduled by your memory. |
+| `ob_deck_hint` | 三个词库都按考试频率和日常使用筛选。默认选中「CET-4 核心词」，适合系统打基础；以后随时能在「词库」里切换、同时启用多个词库。你也可以现在导入自己的 CSV / TSV 词表。 | The three decks are built from exam frequency and everyday usage. CET-4 Core is selected by default — a good place to start. You can switch decks or enable several at any time in Decks. You can also import your own CSV / TSV list right now. |
+| `ob_new_hint` | 选一个你能坚持的量。新词和到期复习排在一起：每张卡都会按你回忆的程度，在合适的时间自动回来——记得越牢，间隔越久。 | Choose a pace you can keep. New words and due reviews are scheduled together: each card comes back at the right moment based on how well you remembered it — the stronger the memory, the longer the gap. |
 | `ob_limit_light` | 10 个 · 轻松 | 10 · Light |
 | `ob_limit_recommended` | 20 个 · 推荐 | 20 · Recommended |
 | `ob_limit_standard` | 30 个 · 标准 | 30 · Standard |
 | `ob_limit_intensive` | 50 个 · 冲刺 | 50 · Intensive |
 | `ob_begin` | 开始今日学习 | Start today's session |
 | `ob_back` | 上一步 | Back |
+| `ob_ready_body` | 翻面后按记住的程度选一档：重来（1）完全没记住，1 分钟后再练；困难（2）想了很久才想起，很快会再出现；良好（3）正常回忆，10 分钟后进入下一步；简单（4）一眼认出，4 天后再见。一张卡累计两次「重来」会自动进入错词本，连续三次通过就自动移出。 | After flipping, rate how well you remembered: Again (1) — you did not remember it, back in under a minute; Hard (2) — you struggled, it returns soon; Good (3) — you recalled it normally, next step in 10 minutes; Easy (4) — you knew it instantly, back in 4 days. Two Again grades send a card to your Mistake book; three consecutive passes move it out. |
+| `ob_offline_helper` | 全程离线 · 无登录 · 无广告 · 开源（Apache-2.0） | Fully offline · No sign-in · No ads · Open source (Apache-2.0) |
 | `ob_language_label` | 界面语言 | Interface language |
+
+> 注：死键 `ob_welcome_title`（旧「欢迎使用空间单词卡 / Welcome to WordSpace」）已在 uiux_r3 问题 12 中从 `WordSpaceCopy` 接口与 ZH/EN 实现删除；引导首屏品牌区使用 `app_name` + `app_tagline`。
 
 ### 12.3 今日页
 
@@ -700,7 +703,7 @@ EF_min = 1.3
 | `session_end_confirm_body` | 本次已评级 {graded} 张，所有进度已保存。 | {graded} cards graded this session; all progress is saved. |
 | `session_end_confirm_end` | 结束并查看总结 | End and see summary |
 | `session_end_confirm_continue` | 继续学习 | Keep studying |
-| `card_hint_flip` | 注视卡片出现高亮，捏合翻面 | Look at the card to highlight it; pinch to flip |
+| `card_hint_flip` | 注视卡片高亮后捏合翻面，也可以点「显示答案」 | Look at the card until it highlights, then pinch — or tap Show answer |
 | `card_hint_grade` | 翻面后选择记忆程度 | Rate your recall after flipping |
 | `card_ipa_format` | /{ipa}/ | /{ipa}/ |
 | `card_speak_word` | 朗读单词 | Pronounce word |
@@ -724,7 +727,7 @@ EF_min = 1.3
 | `grade_desc_good` | 正常回忆起来 | Recalled normally |
 | `grade_desc_easy` | 轻松记住 | Perfect recall |
 | `session_wait_title` | 学习步等待 | Learning-step wait |
-| `session_wait_body` | 下一张学习卡将在 {seconds} 秒后回来。 | The next learning card returns in {seconds}s. |
+| `session_wait_body` | 这张卡进入短复习步，{seconds} 秒后自动回来。 | This card is in a short learning step and returns in {seconds} seconds. |
 | `session_wait_continue` | 结束本次 | End session |
 | `tts_unavailable` | 系统语音不可用：请在系统设置中安装离线语音数据。 | System TTS unavailable: install offline voice data in system settings. |
 | `tts_speaking` | 正在朗读… | Speaking… |

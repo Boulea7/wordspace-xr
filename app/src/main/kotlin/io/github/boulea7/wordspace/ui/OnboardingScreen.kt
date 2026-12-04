@@ -31,6 +31,7 @@ import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.outlined.Check
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.core.Settings
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.MetaText
@@ -39,14 +40,22 @@ import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import kotlin.math.roundToInt
 
+/**
+ * 首次引导（评审 uiux_r3 问题 1 重构）：
+ *
+ * 旧实现是「单滚动列 + CTA 在流末」，1120×680dp 首帧（scroll=0）主 CTA 在折叠下方，
+ * 必须靠截图 seam 把整列滚到特定位置才能同时保住词库行与按钮。新结构改为
+ * **固定顶行（步骤点 + 语言钮）+ 中间滚动区（app 名/tagline + 当前步骤内容）+
+ * 固定底部操作条（当前步骤的主/次按钮）**：任何滚动位置主 CTA 都完整可见。
+ *
+ * 根只加水平 [WordSpaceTokens.Space40] 内边距，不再加垂直 WindowPadding——
+ * 宿主（[WordSpaceRoot] 的玻璃面 / JVM 截图 MainWindowHost）已有 24dp 内边距。
+ * [initialScrollDp] 仅 JVM 截图使用，且只作用于中间滚动区（与各页 seam 同一约定）。
+ */
 @Composable
 fun OnboardingScreen(
     controller: StudyController,
     actions: WordSpaceActions,
-    /**
-     * 仅 JVM 截图测试使用的初始滚动偏移（dp）；生产调用一律取默认 0，
-     * 与各页面的截图 seam 同一约定，不改变任何生产布局。
-     */
     initialScrollDp: Dp = 0.dp,
 ) {
     val copy = controller.copy
@@ -57,13 +66,14 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState(initial = initialScrollPx))
-            .padding(horizontal = WordSpaceTokens.Space40, vertical = WordSpaceTokens.WindowPadding),
-        verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = WordSpaceTokens.Space40),
     ) {
+        // 固定顶行：StepDots + 右上语言切换（引导内唯一语言入口；底部状态胶囊的
+        // 重复语言钮在 onboardingVisible 期间已隐藏，评审问题 8）。
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = WordSpaceTokens.Space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -75,24 +85,123 @@ fun OnboardingScreen(
             )
         }
 
-        Text(
-            text = copy.appName,
-            fontSize = WordSpaceTokens.DisplaySize,
-            fontWeight = FontWeight.SemiBold,
-            color = WordSpaceTokens.TextPrimary,
-        )
-        Text(
-            text = copy.tagline,
-            fontSize = WordSpaceTokens.BodySize,
-            fontWeight = WordSpaceTokens.BodyWeight,
-            color = WordSpaceTokens.TextSecondary,
-            textAlign = TextAlign.Center,
-        )
+        // 中间滚动区：品牌行 + 当前步骤的说明/选项/摘要。seam 只作用于此区。
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState(initial = initialScrollPx)),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.SectionGap),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = copy.appName,
+                fontSize = WordSpaceTokens.DisplaySize,
+                fontWeight = FontWeight.SemiBold,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            Text(
+                text = copy.tagline,
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = WordSpaceTokens.BodyWeight,
+                color = WordSpaceTokens.TextSecondary,
+                textAlign = TextAlign.Center,
+            )
 
-        when (step) {
-            0 -> DeckStep(controller, actions, decks)
-            1 -> CountStep(controller, actions)
-            else -> ReadyStep(controller, actions)
+            when (step) {
+                0 -> DeckStep(controller, actions, decks)
+                1 -> CountStep(controller, actions)
+                else -> ReadyStep(controller)
+            }
+        }
+
+        // 固定底部操作条：按钮从各 Step 内容中移出，回调与 haptic/cue 保持原样。
+        OnboardingBottomBar(step = step, controller = controller, actions = actions)
+    }
+}
+
+/** 固定底部操作条：step0 主+次竖排；step1/step2 返回+主操作等宽 Row。 */
+@Composable
+private fun OnboardingBottomBar(
+    step: Int,
+    controller: StudyController,
+    actions: WordSpaceActions,
+) {
+    val copy = controller.copy
+    when (step) {
+        0 -> Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = WordSpaceTokens.Space8),
+            verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
+        ) {
+            WsButton(
+                text = copy.obStart,
+                onClick = {
+                    actions.haptic.commitPinch()
+                    actions.cue.playCommitCue()
+                    controller.onboardingNext()
+                },
+                tone = WsTone.PRIMARY,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            WsButton(
+                text = copy.obImportFirst,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    actions.cue.playClickCue()
+                    controller.openImportWizard(fromOnboarding = true)
+                },
+                tone = WsTone.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        1 -> Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = WordSpaceTokens.Space8),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
+        ) {
+            WsButton(
+                text = copy.obBack,
+                onClick = { controller.onboardingBack() },
+                tone = WsTone.SECONDARY,
+                modifier = Modifier.weight(1f),
+            )
+            WsButton(
+                text = copy.obStart,
+                onClick = {
+                    actions.haptic.commitPinch()
+                    controller.onboardingNext()
+                },
+                tone = WsTone.PRIMARY,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        else -> Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = WordSpaceTokens.Space8),
+            horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
+        ) {
+            WsButton(
+                text = copy.obBack,
+                onClick = { controller.onboardingBack() },
+                tone = WsTone.SECONDARY,
+                modifier = Modifier.weight(1f),
+            )
+            WsButton(
+                text = copy.obBegin,
+                onClick = {
+                    actions.haptic.commitPinch()
+                    actions.cue.playCommitCue()
+                    controller.completeOnboarding()
+                },
+                tone = WsTone.PRIMARY,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -209,30 +318,15 @@ private fun DeckStep(
                     text = copy.deckDetailCards(deck.cardCount) + " · " +
                         if (deck.source == io.github.boulea7.wordspace.core.DeckSource.BUNDLED) copy.sectionBundled else copy.sectionImported,
                 )
+                // 第七节词库双语简介：index.json 的 desc_zh/desc_en 经 DeckParser 传播到 Deck。
+                val desc = if (controller.language == AppLanguage.EN) deck.descEn else deck.descZh
+                if (desc.isNotBlank()) {
+                    MetaText(text = desc)
+                }
             }
         }
     }
     MetaText(text = copy.obDeckHint)
-    WsButton(
-        text = copy.obStart,
-        onClick = {
-            actions.haptic.commitPinch()
-            actions.cue.playCommitCue()
-            controller.onboardingNext()
-        },
-        tone = WsTone.PRIMARY,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    WsButton(
-        text = copy.obImportFirst,
-        onClick = {
-            actions.haptic.confirmSelection()
-            actions.cue.playClickCue()
-            controller.openImportWizard(fromOnboarding = true)
-        },
-        tone = WsTone.SECONDARY,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable
@@ -291,25 +385,10 @@ private fun CountStep(controller: StudyController, actions: WordSpaceActions) {
         fontWeight = FontWeight.SemiBold,
         color = WordSpaceTokens.AccentSurface,
     )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
-    ) {
-        WsButton(text = copy.obBack, onClick = { controller.onboardingBack() }, tone = WsTone.SECONDARY, modifier = Modifier.weight(1f))
-        WsButton(
-            text = copy.obStart,
-            onClick = {
-                actions.haptic.commitPinch()
-                controller.onboardingNext()
-            },
-            tone = WsTone.PRIMARY,
-            modifier = Modifier.weight(1f),
-        )
-    }
 }
 
 @Composable
-private fun ReadyStep(controller: StudyController, actions: WordSpaceActions) {
+private fun ReadyStep(controller: StudyController) {
     val copy = controller.copy
     val deckName = controller.onboardingDeckId.let { id ->
         controller.deckById(id)?.displayName(controller.language) ?: controller.data.decks.firstOrNull()?.displayName(controller.language).orEmpty()
@@ -329,12 +408,20 @@ private fun ReadyStep(controller: StudyController, actions: WordSpaceActions) {
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
     ) {
         MetaText(text = copy.labelValue(copy.todayActiveDeck, deckName))
-        MetaText(text = copy.limitUnit(controller.onboardingNewLimit))
+        MetaText(text = copy.labelValue(copy.newLimit, copy.limitUnit(controller.onboardingNewLimit)))
         Text(
             text = copy.cardHintFlip,
             fontSize = WordSpaceTokens.BodySize,
             fontWeight = WordSpaceTokens.BodyWeight,
             color = WordSpaceTokens.TextSecondary,
+        )
+        // 四档评级完整说明（第七节成稿）：弥补新卡重来/困难预览相同的问题 3；
+        // 调度数学（SM-2 间隔）不在此改动。
+        MetaText(
+            text = copy.obReadyBody,
+            fontSize = WordSpaceTokens.BodySize,
+            color = WordSpaceTokens.TextSecondary,
+            lineHeight = 26.sp,
         )
         Text(
             text = copy.readyKeyHints,
@@ -342,21 +429,11 @@ private fun ReadyStep(controller: StudyController, actions: WordSpaceActions) {
             fontWeight = FontWeight.SemiBold,
             color = WordSpaceTokens.TextMuted,
         )
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.DestructiveGap),
-    ) {
-        WsButton(text = copy.obBack, onClick = { controller.onboardingBack() }, tone = WsTone.SECONDARY, modifier = Modifier.weight(1f))
-        WsButton(
-            text = copy.obBegin,
-            onClick = {
-                actions.haptic.commitPinch()
-                actions.cue.playCommitCue()
-                controller.completeOnboarding()
-            },
-            tone = WsTone.PRIMARY,
-            modifier = Modifier.weight(1f),
+        MetaText(
+            text = copy.obOfflineHelper,
+            modifier = Modifier.fillMaxWidth(),
+            color = WordSpaceTokens.TextMuted,
+            textAlign = TextAlign.Center,
         )
     }
 }
