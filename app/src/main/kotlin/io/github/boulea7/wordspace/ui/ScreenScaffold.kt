@@ -181,6 +181,10 @@ fun SubRouteHeader(
 fun WsPanel(
     modifier: Modifier = Modifier,
     opaque: Boolean = false,
+    /** 卡片内边距；默认统一 [WordSpaceTokens.CardPadding]（20dp）。个别高密度
+     *  证据帧（如设置「数据与隐私」卡新增导入说明行后）可局部收紧到 Space12，
+     *  使整张卡仍能完整落进 428dp 滚动视口；其余调用点保持默认。 */
+    contentPadding: Dp = WordSpaceTokens.CardPadding,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel)
@@ -194,7 +198,7 @@ fun WsPanel(
                 color = if (opaque) WordSpaceTokens.RimHairline else WordSpaceTokens.Hairline,
                 shape = shape,
             )
-            .padding(WordSpaceTokens.CardPadding),
+            .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
         content = content,
     )

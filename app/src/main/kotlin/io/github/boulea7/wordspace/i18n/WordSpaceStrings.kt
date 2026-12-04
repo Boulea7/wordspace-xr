@@ -277,6 +277,8 @@ interface WordSpaceCopy {
     val sectionData: String
     val offlineNote: String
     val settingsImport: String
+    /** 设置卡导入组说明：支持格式/编码自动识别 + 导入词库出现在「词库」页（glass P2-14）。 */
+    val settingsImportHint: String
     /** 数据导出（SAF CREATE_DOCUMENT）：CSV 主按钮 / 进度 JSON 次按钮 / 说明 / 结果状态。 */
     val exportCsv: String
     val exportJson: String
@@ -602,9 +604,10 @@ object WordSpaceStrings {
         override val sectionData = "数据与隐私"
         override val offlineNote = "所有数据只保存在本设备；应用不联网、不登录、不收集数据。"
         override val settingsImport = "导入词表"
+        override val settingsImportHint = "支持 CSV、TSV 与 Anki 纯文本词表，自动识别编码和分隔符；导入的词库会出现在「词库」页。"
         override val exportCsv = "导出学习数据（CSV）"
         override val exportJson = "导出进度 JSON"
-        override val exportHint = "通过系统文件选择器保存到你指定的位置，无需存储权限。CSV 列：word, phonetic, pos, meaning, deck, interval, ease, due, reviews；JSON 含完整卡片、复习日志与设置。"
+        override val exportHint = "导出文件通过系统文件选择器保存到你指定的位置，无需存储权限。CSV 含单词、音标、词性、释义、词库、进度与到期时间；JSON 含完整卡片、复习日志与设置。"
         override val exportCsvDone = "学习数据 CSV 已导出"
         override val exportJsonDone = "进度 JSON 已导出"
         override val exportFailed = "导出失败，请重试"
@@ -911,9 +914,10 @@ object WordSpaceStrings {
         override val sectionData = "Data & privacy"
         override val offlineNote = "All data stays on this device. The app is offline, has no login and collects no data."
         override val settingsImport = "Import a list"
+        override val settingsImportHint = "Supports CSV, TSV and plain-text Anki lists; encoding and delimiters are detected automatically. Imported decks appear in Decks."
         override val exportCsv = "Export learning data (CSV)"
         override val exportJson = "Export progress JSON"
-        override val exportHint = "Save to a location you choose with the system file picker; no storage permission is needed. CSV columns: word, phonetic, pos, meaning, deck, interval, ease, due, reviews. The JSON includes full cards, review logs and settings."
+        override val exportHint = "Save the file to any location you choose with the system file picker — no storage permission needed. CSV includes words, phonetics, parts of speech, meanings, decks, progress and due dates; JSON includes full cards, review logs and settings."
         override val exportCsvDone = "Learning data CSV exported"
         override val exportJsonDone = "Progress JSON exported"
         override val exportFailed = "Export failed, please try again"

@@ -82,6 +82,45 @@ class WordSpaceStringsTest {
     }
 
     @Test
+    fun settingsDataCardSplitHintsAreUserLanguage() {
+        // glass P2-14 / onboarding 问题 15：设置「数据与隐私」卡拆成导入/导出两组，
+        // exportHint 不再原样外露九个 CSV 列名（列契约由 core/DataExportTest 守卫），
+        // 新增 settingsImportHint 独立键承载「导入词库出现在词库页」。
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
+
+        assertTrue(
+            zhBlock.contains(
+                "settingsImportHint = \"支持 CSV、TSV 与 Anki 纯文本词表，自动识别编码和分隔符；" +
+                    "导入的词库会出现在「词库」页。\"",
+            ),
+        )
+        assertTrue(
+            enBlock.contains(
+                "settingsImportHint = \"Supports CSV, TSV and plain-text Anki lists; encoding and " +
+                    "delimiters are detected automatically. Imported decks appear in Decks.\"",
+            ),
+        )
+        assertTrue(
+            zhBlock.contains(
+                "exportHint = \"导出文件通过系统文件选择器保存到你指定的位置，无需存储权限。" +
+                    "CSV 含单词、音标、词性、释义、词库、进度与到期时间；" +
+                    "JSON 含完整卡片、复习日志与设置。\"",
+            ),
+        )
+        assertTrue(
+            enBlock.contains(
+                "exportHint = \"Save the file to any location you choose with the system file picker — " +
+                    "no storage permission needed. CSV includes words, phonetics, parts of speech, " +
+                    "meanings, decks, progress and due dates; JSON includes full cards, review logs and settings.\"",
+            ),
+        )
+        // 旧的九列名外露文案必须从两语表中消失。
+        assertTrue(!source.contains("word, phonetic, pos, meaning, deck, interval, ease, due, reviews"))
+        assertTrue(!source.contains("CSV 列：word, phonetic"))
+    }
+
+    @Test
     fun removedPlaceholderKeysAreGone() {
         assertTrue(!source.contains("importPlaceholderTitle"))
         assertTrue(!source.contains("importPlaceholderBody"))

@@ -698,11 +698,15 @@ class StoreScreenScreenshotTest {
         // inside detail-8). Tuned from the rendered PNG geometry.
         private val CALENDAR_SEAM_DP = 632.dp
         // Settings seam: scroll the long settings column so the「数据与隐私」
-        // panel（隐私说明 + 导入词表 + 导出提示 + CSV 主钮 + JSON 次钮）完整落在
-        // 428dp 滚动视口内：面板顶部圆角与上一面板底边都不被切，面板自身的
-        // 底部圆角（JSON 钮之后的 20dp 卡内边距）完整可见；下一张「数据管理」
-        // 卡（重看引导 / 清空）整体位于视口下沿之外。1105dp 由渲染 PNG 几何标定。
-        private val SETTINGS_EXPORT_SEAM_DP = 1105.dp
+        // panel（标题 → offlineNote 隐私说明 → settingsImportHint 导入说明 +
+        // 「导入词表」次钮 → exportHint 人话导出说明 + CSV 主钮 + JSON 次钮）
+        // 完整落在 428dp 滚动视口内：面板顶部圆角与底部圆角（含 12dp 收紧内边距）
+        // 都不被视口上下沿裁切；下一张「数据管理」卡（重看引导 / 清空）整体位于
+        // 视口下沿之外；底部状态胶囊在滚动视口下方，不压任何按钮。glass P2-14
+        // 重排后卡内多一行导入说明，卡高约 418dp；为让整卡落框，该卡 WsPanel
+        // 局部用 Space12 内边距、两条新提示用 20sp 行高（见 SettingsScreen），
+        // 1116dp 由渲染 PNG 几何标定（卡顶/卡底距 428dp 视口沿各约 5dp）。
+        private val SETTINGS_EXPORT_SEAM_DP = 1116.dp
         // Import preview seam: at scroll 0 the detected-info panel plus the
         // encoding/delimiter override panel fill the 428dp viewport and the
         // delimiter chip row's bottom corners are clipped at the fold while the

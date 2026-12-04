@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.core.Settings
@@ -155,19 +156,27 @@ fun SettingsScreen(
         // 428dp 滚动视口，store 导出帧只能在面板中部硬切。按设置页既有「一类一卡」
         // 节奏拆成两张卡：本卡收隐私说明 / 导入 / 导出，导出帧可完整收进本卡圆角内；
         // 重看引导与清空数据归入下一张「数据管理」卡，破坏性操作与导出动作天然隔离。
-        WsPanel {
+        // 本卡比其余设置卡多一行导入说明，卡高约 411dp；用 Space12 卡内边距 +
+        // 提示行 20sp 行高做局部收紧（不改 WsPanel 默认 20dp / 16dp 间距令牌），
+        // 使整张卡（标题→两条说明→三枚按钮→卡底边）能完整落在截图 428dp 滚动视口。
+        WsPanel(contentPadding = WordSpaceTokens.Space12) {
             SectionHeading(copy.sectionData)
             MetaText(text = copy.offlineNote)
+            // ---- 导入组：格式/编码说明紧贴导入钮（glass P2-14：原长段讲的是
+            // 导出列契约，却夹在导入钮与导出钮之间，归属错位）----
+            MetaText(text = copy.settingsImportHint, lineHeight = 20.sp)
             WsButton(
                 text = copy.settingsImport,
                 onClick = { controller.openImportWizard(fromOnboarding = false) },
                 tone = WsTone.SECONDARY,
                 modifier = Modifier.fillMaxWidth(),
             )
-            // 数据导出：SAF ACTION_CREATE_DOCUMENT，无需新增权限；CSV 为任务契约
-            // 9 列，JSON 为可选的完整进度导出。点击只拉起系统创建文档选择器，
-            // 写盘结果由 StudyController 经 ExportService 回调到状态胶囊。
-            MetaText(text = copy.exportHint)
+            // 导入 / 导出两组沿用 WsPanel 统一的 16dp 子间距分组（不再额外插
+            // Spacer：新增导入说明行后整卡高度已逼近 428dp 滚动视口，额外 8dp
+            // 间隔会让卡顶/卡底无法同时完整落框）。
+            // ---- 导出组：人话说明紧贴导出钮；CSV 九列契约仍由 core/DataExportTest
+            // 与 store/README 守卫，UI 文案不再原样外露列名（onboarding 问题 15）----
+            MetaText(text = copy.exportHint, lineHeight = 20.sp)
             WsButton(
                 text = copy.exportCsv,
                 onClick = {
