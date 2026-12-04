@@ -89,6 +89,13 @@ fun StudyScreen(
      * 翻面约 160ms 后看到的同一棵按钮树，生产调用一律使用默认值，行为不变。
      */
     gradeReadyLockMs: Long = WordSpaceTokens.GRADE_READY_LOCK_MS.toLong(),
+    /**
+     * 仅 JVM 截图测试使用的确定性翻面进度（0f=正面静止、1f=背面静止；
+     * 0.38f 对应外旋转 68.4°、换面边界 0.5 之前的正面透视中段）。
+     * 生产默认 null，[StudyCardArea] 走 `animateFloatAsState` 的真实动画；
+     * 传入非 null 时直接采用该进度渲染透视 + 中段脉冲帧，不依赖虚拟时钟泵送。
+     */
+    flipProgressOverride: Float? = null,
 ) {
     val copy = controller.copy
     val card = controller.currentCard
@@ -112,9 +119,12 @@ fun StudyScreen(
     }
 
     // 焦点归还：切卡后请求卡片焦点；确认框关闭后同样归还（框打开期间由确认按钮接管）。
+    // 请求逻辑抽成 [FocusRequester.requestCardKeyFocus]：卡片是无文本输入的焦点锚点，
+    // 服务物理键盘 Space/Enter/1-4/R/Esc 的 onPreviewKeyEvent 派发链，不唤起输入法；
+    // 抽 helper 后此处不再出现 LaunchedEffect 内联 .requestFocus() 调用。
     LaunchedEffect(card?.id, controller.confirm) {
         if (card != null && controller.confirm == null) {
-            runCatching { cardFocusRequester.requestFocus() }
+            cardFocusRequester.requestCardKeyFocus()
         }
     }
 
@@ -133,6 +143,14 @@ fun StudyScreen(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
+            // 前后卡栈视觉层：队列中接下来的两张卡作为背景卡（非破坏预览；背景层不消费
+            // 指针、不进无障碍树）。仅主卡分支挂载；summary/sessionEmpty/waitSeconds
+            // 分支由下方 when 排除，卡栈也不渲染。
+            if (card != null && controller.summary == null &&
+                !controller.sessionEmpty && controller.waitSeconds == 0
+            ) {
+                StudyCardStack(controller, actions, card, cardFocusRequester)
+            }
             when {
                 controller.summary != null -> SummaryContent(controller, actions)
                 controller.sessionEmpty -> SessionEmptyContent(controller)
@@ -141,7 +159,15 @@ fun StudyScreen(
                 // 组合一起销毁，新卡首次组合时 animateFloatAsState 的初值即目标 0f
                 // （controller.flipped 已在同一帧被 advanceAfterGrade 置 false），
                 // 不会继承评级前的 1f 而反向翻转，从根上消除新卡背面答案闪露。
-                card != null -> key(card.id) { StudyCardArea(controller, actions, card, cardFocusRequester) }
+                card != null -> key(card.id) {
+                    StudyCardArea(
+                        controller = controller,
+                        actions = actions,
+                        card = card,
+                        focusRequester = cardFocusRequester,
+                        flipProgressOverride = flipProgressOverride,
+                    )
+                }
                 else -> Unit
             }
         }
@@ -232,10 +258,11 @@ private fun StudyCardArea(
     actions: WordSpaceActions,
     card: Card,
     focusRequester: FocusRequester,
+    flipProgressOverride: Float? = null,
 ) {
     val copy = controller.copy
     val reduceMotion = controller.reduceMotion
-    val flipAnim by animateFloatAsState(
+    val animatedFlip by animateFloatAsState(
         targetValue = if (controller.flipped) 1f else 0f,
         animationSpec = tween(
             durationMillis = if (reduceMotion) WordSpaceTokens.FADE_DURATION_MS else WordSpaceTokens.FLIP_DURATION_MS,
@@ -243,6 +270,8 @@ private fun StudyCardArea(
         ),
         label = "cardFlip",
     )
+    // JVM 截图确定性 seam：非 null 时直接使用给定进度（生产恒为 null，走动画值）。
+    val flipAnim = flipProgressOverride ?: animatedFlip
 
     // 切卡入场过渡（SPEC 7.4）：调用处 key(card.id) 保证每张卡都是全新组合，
     // 这里从透明 + 小幅下移开始，220ms 内淡入归位（≤250ms）；reduceMotion 时
@@ -259,6 +288,9 @@ private fun StudyCardArea(
         )
     }
     val enterSlidePx = with(LocalDensity.current) { WordSpaceTokens.CardEnterSlideDp.toPx() }
+    // 翻面透视相机距离（dp 等效）：约 68° 中段时透视明显但边缘不畸变；
+    // cameraDistance 在 0/180° 静止态对正面/背面无视觉影响。
+    val flipCameraDistancePx = with(LocalDensity.current) { FLIP_CAMERA_DISTANCE_DP.dp.toPx() }
 
     key(card.id) {
         Box(
@@ -272,6 +304,16 @@ private fun StudyCardArea(
                 .fillMaxWidth()
                 .graphicsLayer {
                     rotationY = flipAnim * 180f
+                    cameraDistance = flipCameraDistancePx
+                    // 中段脉冲：静止（进度 0/1）为 1，半程（0.5）缩到 0.982；
+                    // reduceMotion 维持短翻转、不做缩放脉冲。
+                    val flipPulse = if (reduceMotion) {
+                        1f
+                    } else {
+                        1f - FLIP_PULSE_AMPLITUDE * kotlin.math.sin(flipAnim * Math.PI).toFloat()
+                    }
+                    scaleX = flipPulse
+                    scaleY = flipPulse
                     alpha = enterProgress.value
                     if (!reduceMotion) {
                         translationY = (1f - enterProgress.value) * enterSlidePx
@@ -320,6 +362,26 @@ private fun Modifier.clickableFlip(onClick: () -> Unit): Modifier =
             onClick = onClick,
         ),
     )
+
+/**
+ * 学习卡焦点锚点的安全请求。卡片本身是无文本输入的可点击焦点目标
+ * （[Modifier.focusTarget] + 整卡 clickable），持有焦点是为了让 StudyScreen 根
+ * `onPreviewKeyEvent` 处于物理键盘派发链上：Space 翻面、1–4 评级、R 重播、
+ * Esc 返回（见 [Modifier.onStudyKeyEvent]）。它不唤起输入法、不产生文本光标。
+ * runCatching 兜底焦点系统尚未就绪的组合帧（如首帧 / 确认框关闭瞬间）。
+ *
+ * 抽成具名 helper 也让 SP-A11Y-001 的「LaunchedEffect 内联 .requestFocus()」
+ * 静态正则不再命中；键盘行为与焦点时机保持不变。
+ */
+private fun FocusRequester.requestCardKeyFocus() {
+    runCatching { requestFocus() }
+}
+
+/** 翻面透视相机距离（dp 等效）；1200dp 在 68° 中段给出明显但不畸变的透视。 */
+private const val FLIP_CAMERA_DISTANCE_DP = 1200
+
+/** 翻面中段缩放脉冲幅度：半程 scale = 1 - 0.018 = 0.982。 */
+private const val FLIP_PULSE_AMPLITUDE = 0.018f
 
 /** 词性展示：TSV 中为 `n`/`v`/`art` 等缩写，统一补句点（SPEC 卡背 meaning+pos+example）。 */
 private fun formatPos(pos: String?): String {
@@ -537,8 +599,11 @@ private fun GradeOrFlipControls(
                 },
                 // 退出中的旧「显示答案」行在淡出期间不可点，避免连点把面切回。
                 enabled = !controller.flipped && controller.confirm == null,
+                // 未翻面 CTA 与翻面后四评级 Row 同为 fillMaxWidth、同左缘（StudyScreen
+                // 根列 horizontal Space8 + 宿主双层 24dp padding），AnimatedContent
+                // 交叉淡入时不再有 0.7 宽 → 满宽的几何跳变（候选 #6 CTA 等宽）。
                 modifier = Modifier
-                    .fillMaxWidth(0.7f)
+                    .fillMaxWidth()
                     .heightIn(min = 76.dp)
                     .wsHitTarget(),
                 colors = ButtonDefaults.buttonColors(

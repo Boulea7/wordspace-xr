@@ -185,6 +185,28 @@ class StoreScreenScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realStudyCardFlipPerspectiveChinese() {
+        val controller = StoreScreenFixtures.studyController(flipped = false)
+        captureStorePng(
+            fileName = "real-study-card-flip-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // 确定性翻页中段：0.38 → 外旋转 68.4°（换面边界 0.5 之前，正面可见），
+                // 透视相机 + 中段脉冲 + 前后卡栈（might/part 背景层）同框。
+                StudyScreen(
+                    controller,
+                    testActions(),
+                    gradeReadyLockMs = 0L,
+                    flipProgressOverride = FLIP_PERSPECTIVE_PROGRESS,
+                )
+            }
+        }
+    }
+
+    @Test
     @Config(qualifiers = StoreScreenFixtures.STATS_QUALIFIERS, application = Application::class)
     fun realStatsBoardChinese() {
         val controller = StoreScreenFixtures.statsBoardController()
@@ -375,6 +397,9 @@ class StoreScreenScreenshotTest {
         // 670dp positions the capped (660dp) panel with ~20dp margins inside the
         // 428dp scroll viewport (tuned from the rendered PNG geometry).
         private val CALENDAR_SEAM_DP = 670.dp
+
+        /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
+        private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
 
         /** Warm cream room-like backdrop behind the 86% glass (light theme only). */
         private val WarmBackdropBrush: Brush = Brush.verticalGradient(

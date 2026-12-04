@@ -281,6 +281,21 @@ class SessionReadyQueue {
     fun nextFuture(nowMs: Long): Entry? =
         entries.filter { it.availableAtMs > nowMs }.minByOrNull { it.availableAtMs }
 
+    /**
+     * 非破坏预览：复用 [poll] 的筛选条件（仅 `availableAtMs ≤ nowMs` 的立即可学项）
+     * 与 [comparePriority]（bucket → availableAtMs → seq）排序，返回最优先的前
+     * [depth] 个 cardId；不移除任何队列项、不改变序号。供学习页前后卡栈背景层展示
+     * 「主卡之后接下来的卡」，与真实 [poll] 选取顺序保持一致。
+     */
+    fun peekNextIds(nowMs: Long, depth: Int): List<String> {
+        if (depth <= 0) return emptyList()
+        return entries
+            .filter { it.availableAtMs <= nowMs }
+            .sortedWith { a, b -> comparePriority(a, b) }
+            .take(depth)
+            .map { it.cardId }
+    }
+
     fun size(): Int = entries.size
 
     fun isEmpty(): Boolean = entries.isEmpty()

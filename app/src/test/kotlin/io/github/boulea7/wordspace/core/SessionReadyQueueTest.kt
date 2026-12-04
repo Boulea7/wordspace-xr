@@ -163,4 +163,58 @@ class SessionReadyQueueTest {
         assertTrue(queue.isEmpty())
         assertNull(queue.poll(now))
     }
+
+    @Test
+    fun peekNextIdsMatchesPollOrderAndNeverRemoves() {
+        val queue = SessionReadyQueue()
+        // 入队顺序刻意打乱优先级：未来复习卡、同桶 NEW 三张（seq 稳定序）、到期复习。
+        queue.addInitial(
+            listOf(
+                card("new-01"),
+                card("review-future", CardState.REVIEW, due = now + 100_000),
+                card("new-02"),
+                card("review-due", CardState.REVIEW, due = now - 1_000),
+                card("new-03"),
+            ),
+            now,
+        )
+
+        // 同桶同 availableAt 的 NEW 按 seq 稳定序；bucket 优先级让到期 REVIEW 居首；
+        // availableAtMs > now 的未来项被排除。
+        assertEquals(listOf("review-due", "new-01"), queue.peekNextIds(now, 2))
+        assertEquals(
+            listOf("review-due", "new-01", "new-02", "new-03"),
+            queue.peekNextIds(now, 10),
+        )
+        assertEquals(emptyList<String>(), queue.peekNextIds(now, 0))
+
+        // 非破坏：peek 后队列大小不变，poll 顺序与不 peek 时完全一致。
+        assertEquals(5, queue.size())
+        assertEquals("review-due", queue.poll(now))
+        assertEquals("new-01", queue.poll(now))
+        assertEquals("new-02", queue.poll(now))
+        assertEquals("new-03", queue.poll(now))
+        // 仅剩未来复习卡。
+        assertNull(queue.poll(now))
+        assertEquals("review-future", queue.nextFuture(now)?.cardId)
+    }
+
+    @Test
+    fun peekNextIdsAtLaterTimeIncludesPreviouslyFutureItem() {
+        val queue = SessionReadyQueue()
+        queue.addInitial(
+            listOf(
+                card("new-01"),
+                card("review-future", CardState.REVIEW, due = now + TimeConstants.STEP_1_MS),
+            ),
+            now,
+        )
+        // 未到期：预览只有 NEW。
+        assertEquals(listOf("new-01"), queue.peekNextIds(now, 2))
+        // 到期后：REVIEW 桶优先于 NEW。
+        val atDue = now + TimeConstants.STEP_1_MS
+        assertEquals(listOf("review-future", "new-01"), queue.peekNextIds(atDue, 2))
+        // peek 不移除。
+        assertEquals(2, queue.size())
+    }
 }

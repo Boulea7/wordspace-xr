@@ -1464,6 +1464,19 @@ class StudyController(
 
     fun cardById(cardId: String): Card? = data.cards.firstOrNull { it.id == cardId }
 
+    /**
+     * 学习页「前后卡栈」背景层的只读预览：当前就绪队列中最优先的前 [depth] 张卡，
+     * 来自 [SessionReadyQueue.peekNextIds] 的非破坏排序——不移除队列项、不改变
+     * 任何可观察状态。队列 id 在仓库卡片中缺失时跳过；异常退化为空列表
+     * （卡栈只是视觉层，绝不能影响学习主流程）。
+     */
+    fun upcomingStackCards(depth: Int = 2): List<Card> =
+        runCatching {
+            sessionQueue.peekNextIds(nowMs(), depth).mapNotNull { id ->
+                data.cards.firstOrNull { it.id == id }
+            }
+        }.getOrDefault(emptyList())
+
     fun deckById(deckId: String): Deck? = data.decks.firstOrNull { it.id == deckId }
 
     companion object {
