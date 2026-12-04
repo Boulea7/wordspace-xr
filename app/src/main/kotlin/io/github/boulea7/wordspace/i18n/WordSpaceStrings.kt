@@ -144,6 +144,8 @@ interface WordSpaceCopy {
     val useDeck: String
     val deckProgressLine: (Int, Int, Int) -> String
     val deckEnable: String
+    /** 词库页开关 vs「学习中」徽标的概念说明：开关=今日队列多选，点行=设当前聚焦库（glass P2-5）。 */
+    val deckEnableHint: String
     val decksImport: String
     val decksImportHint: String
     val decksBack: String
@@ -473,6 +475,7 @@ object WordSpaceStrings {
         override val useDeck = "使用此词库"
         override val deckProgressLine: (Int, Int, Int) -> String = { learned, total, due -> "已学 $learned/$total · 到期 $due" }
         override val deckEnable = "加入今日学习"
+        override val deckEnableHint = "右侧开关决定哪些词库进入今日学习（可同时开多个）；点词库行进入详情，可把某个词库设为当前聚焦词库。"
         override val decksImport = "导入词表"
         override val decksImportHint = "支持 CSV、TSV、Anki 纯文本；自动识别编码与分隔符"
         override val decksBack = "返回词库"
@@ -783,6 +786,7 @@ object WordSpaceStrings {
         override val useDeck = "Use this deck"
         override val deckProgressLine: (Int, Int, Int) -> String = { learned, total, due -> "$learned/$total learned · $due due" }
         override val deckEnable = "Include in today's study"
+        override val deckEnableHint = "The switches choose which decks join today's study — you can enable several at once. Tap a deck row for details and to set the active deck."
         override val decksImport = "Import list"
         override val decksImportHint = "CSV, TSV and Anki plain text; encoding and delimiter auto-detected"
         override val decksBack = "Back to decks"

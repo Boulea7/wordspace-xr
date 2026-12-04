@@ -59,11 +59,16 @@ import java.io.FileInputStream
  *   real-today-en.png               Same Today page in English locale (20dp seam
  *                                   compensates CJK metric height so the pair share
  *                                   the CTA-only boundary, estimate clipped)
- *   real-decks-zh.png               Decks/library page scrolled to the 75dp bottom
- *                                   seam with the three bundled ECDICT decks and
- *                                   real progress counts
- *   real-decks-top-zh.png           Decks page at the 0dp top seam: the primary
- *                                   导入词表 (Import list) CTA + hint + 内置词库 title
+ *   real-decks-zh.png               Decks/library page scrolled to the
+ *                                   DECKS_ALL_ROWS_SEAM_DP (~115dp) seam with the
+ *                                   three bundled ECDICT decks, real progress
+ *                                   counts and enable switches
+ *   real-decks-top-zh.png           Decks page at the DECKS_TOP_SEAM_DP (0dp)
+ *                                   top-story seam: the primary 导入词表 (Import
+ *                                   list) CTA + import hint + the new
+ *                                   deckEnableHint (switch vs active badge) +
+ *                                   内置词库 title and the first two rows, with
+ *                                   the fold in the clean gap before row three
  *   real-study-card-front-zh.png    Study session card front (real CET-4 seed
  *                                   card "state", IPA + deck chip + flip hint)
  *   real-study-card-back-zh.png     Same card flipped to the answer with the
@@ -186,10 +191,12 @@ class StoreScreenScreenshotTest {
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = true) {
-                // Scroll the real Decks column to its bottom seam (75dp = content
-                // overflow) so all three bundled deck rows (with progress + enable
-                // switches) are inside the 428dp scroll viewport. The page-top
-                // import CTA is carried by the separate real-decks-top-zh frame.
+                // Scroll the real Decks column to its bottom seam (DECKS_ALL_ROWS_SEAM_DP)
+                // so all three bundled deck rows (with progress + enable switches and the
+                // third row's full card) are inside the 428dp scroll viewport. The extra
+                // deckEnableHint line added by glass P2-5 grows the top block ~40dp, so
+                // the old 75dp seam was retuned to ~115dp from the rendered PNG geometry.
+                // The page-top import CTA is carried by the separate real-decks-top frame.
                 DecksScreen(controller, testActions(), initialScrollDp = DECKS_ALL_ROWS_SEAM_DP)
             }
         }
@@ -205,12 +212,15 @@ class StoreScreenScreenshotTest {
             expectedHeightPx = MAIN_HEIGHT_PX,
         ) {
             MainWindowHost(controller, showCapsule = true) {
-                // Top-of-page seam 0: the primary 导入词表 (Import list) CTA (the
-                // core import selling point) with its CSV/TSV/Anki hint, the
-                // 内置词库 section title and the first two deck rows are all inside
-                // the viewport; the third row only peeks. Paired with
-                // real-decks-zh which shows all three rows at the 75dp bottom seam.
-                DecksScreen(controller, testActions(), initialScrollDp = 0.dp)
+                // Top-story seam DECKS_TOP_SEAM_DP (glass P2-5): at 0dp the primary
+                // 导入词表 CTA, the CSV/TSV/Anki hint and the new deckEnableHint
+                // (switch vs active badge) plus the 内置词库 title and first two
+                // rows are all complete; after the hint reflow the fold lands in the
+                // clean CET-6 / third-row gap, so the old blank third-row strip is
+                // gone. The third row's full title is carried by real-decks-zh at
+                // DECKS_ALL_ROWS_SEAM_DP (a positive top seam would slice the CTA at
+                // the top fold — see the companion constant comment for the geometry).
+                DecksScreen(controller, testActions(), initialScrollDp = DECKS_TOP_SEAM_DP)
             }
         }
     }
@@ -686,9 +696,25 @@ class StoreScreenScreenshotTest {
         // the same editing boundary (full CTA, estimate clipped).
         private val ZH_TODAY_SEAM_DP = 36.dp
         private val EN_TODAY_SEAM_DP = 20.dp
-        // Decks bottom seam that brings all three bundled rows into the 428dp
-        // scroll viewport (content overflow is ~75dp).
-        private val DECKS_ALL_ROWS_SEAM_DP = 75.dp
+        // Decks top-story seam (glass P2-5). The P2-5 deckEnableHint line grows the
+        // top block; measured PNG geometry shows the span from the first child (导入词表
+        // CTA) to the third row title is ~965px while the 428dp scroll viewport is
+        // 856px — no positive offset can both keep the CTA's top edge uncut at the top
+        // fold and expose the third row title without slicing a card at the bottom
+        // fold. The top evidence frame therefore stays at 0dp: the CTA, the import
+        // hint and the new enable hint plus the first two rows are all complete, and
+        // the fold lands in the clean gap between the CET-6 and 日常高频 rows (the
+        // old 0dp blank third-row strip is gone because the added line pushes that
+        // row below the fold). The third row's full title/card is framed by
+        // DECKS_ALL_ROWS_SEAM_DP in real-decks-zh.png. The named constant keeps the
+        // seam explicit and tunable if the top block is compacted later.
+        private val DECKS_TOP_SEAM_DP = 0.dp
+        // Decks all-rows bottom seam that brings all three bundled rows (title +
+        // progress + switch + full card bottom) into the 428dp scroll viewport,
+        // with the new deckEnableHint as the first visible line at the top fold.
+        // Retuned 75 → 115 after the new deckEnableHint line grew the top block;
+        // calibrated from the rendered PNG geometry (~10px clearance at both folds).
+        private val DECKS_ALL_ROWS_SEAM_DP = 115.dp
         // Stats calendar seam: scroll the Stats column so the 18-week heatmap
         // panel (title + 126 cells + legend) is fully inside the main frame.
         // 632dp (retuned from 670 after the detail-8 composite QA) places the

@@ -121,6 +121,30 @@ class WordSpaceStringsTest {
     }
 
     @Test
+    fun deckEnableHintDistinguishesSwitchFromActiveBadge() {
+        // glass P2-5 / onboarding 问题 10：词库页新增可见提示，说明 Switch=今日队列
+        // 多选、点行=设当前聚焦词库（陶土「学习中」徽标）。
+        val zhBlock = blockBetween(ZH_MARKER)
+        val enBlock = blockBetween(EN_MARKER)
+
+        assertTrue(
+            zhBlock.contains(
+                "deckEnableHint = \"右侧开关决定哪些词库进入今日学习（可同时开多个）；" +
+                    "点词库行进入详情，可把某个词库设为当前聚焦词库。\"",
+            ),
+        )
+        assertTrue(
+            enBlock.contains(
+                "deckEnableHint = \"The switches choose which decks join today's study — " +
+                    "you can enable several at once. Tap a deck row for details and to set the active deck.\"",
+            ),
+        )
+        // 提示必须真实挂到词库页（源守卫，防止键表有键但 UI 未引用）。
+        val decks = uiSource("DecksScreen.kt")
+        assertTrue("DecksScreen must render copy.deckEnableHint", decks.contains("copy.deckEnableHint"))
+    }
+
+    @Test
     fun removedPlaceholderKeysAreGone() {
         assertTrue(!source.contains("importPlaceholderTitle"))
         assertTrue(!source.contains("importPlaceholderBody"))

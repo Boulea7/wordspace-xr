@@ -97,6 +97,9 @@ fun DecksScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         MetaText(text = copy.decksImportHint)
+        // glass P2-5 / onboarding 问题 10：显式区分右侧 Switch（参与今日队列、可多选）
+        // 与陶土「学习中」徽标（当前聚焦单库），消除两个概念的混淆。
+        MetaText(text = copy.deckEnableHint)
 
         SectionLabel(copy.sectionBundled)
         bundled.forEach { deck ->
