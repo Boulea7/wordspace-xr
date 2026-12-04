@@ -11,6 +11,7 @@ import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.core.Settings
 import io.github.boulea7.wordspace.core.WordSpaceData
 import io.github.boulea7.wordspace.state.StudyController
+import io.github.boulea7.wordspace.state.SubRoute
 import io.github.boulea7.wordspace.ui.components.LimitStepper
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.SettingSwitchRow
@@ -172,6 +173,17 @@ fun SettingsScreen(controller: StudyController, actions: WordSpaceActions) {
             MetaText(text = copy.version(WordSpaceData.APP_VERSION))
             MetaText(text = copy.license)
             MetaText(text = copy.repo)
+            // 应用内开源许可 / 隐私 / 署名面板（新增路由，设置页仅加入口，原三行保留）。
+            WsButton(
+                text = copy.legalPanelEntry,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    actions.cue.playClickCue()
+                    controller.openSub(SubRoute.Legal(LegalDocs.INDEX))
+                },
+                tone = WsTone.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

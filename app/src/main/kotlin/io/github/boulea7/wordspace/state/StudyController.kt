@@ -39,11 +39,13 @@ import kotlin.math.roundToInt
 /** 主窗口五个一级路由（SPEC 5.1，前导 TabBar 唯一导航权威）。 */
 enum class WSRoute { TODAY, DECKS, MISTAKES, STATS, SETTINGS }
 
-/** 主窗口内子路由（词库详情 / 卡片详情 / 导入占位），不新增窗口。 */
+/** 主窗口内子路由（词库详情 / 卡片详情 / 导入占位 / 法律文本），不新增窗口。 */
 sealed class SubRoute {
     data class DeckDetail(val deckId: String) : SubRoute()
     data class CardDetail(val cardId: String) : SubRoute()
     object Import : SubRoute()
+    /** 应用内开源许可 / 隐私 / 署名面板；[doc] 取 [io.github.boulea7.wordspace.ui.LegalDocs] 的 id。 */
+    data class Legal(val doc: String) : SubRoute()
 }
 
 /** 通用确认对话框请求（结束会话 / 重置词库 / 清空数据）。 */

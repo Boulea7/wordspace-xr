@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  android-tests:
+    name: Android unit tests & release APK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure Android 35 platform and build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests and assemble release APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+
+      - name: Upload release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordspace-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
+
+  spatial-lint:
+    name: spatial-lint strict (0 error / 0 warning)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run vendored spatial-lint in strict mode
+        run: node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
+
+  deck-assets:
+    name: Deck build script & TSV/index consistency
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Byte-compile deck builder
+        run: python3 -I -m py_compile tools/build_decks.py
+
+      - name: Verify TSV row counts match index.json
+        run: |
+          python3 -I - <<'PY'
+          import json
+          from pathlib import Path
+
+          decks_dir = Path("app/src/main/assets/decks")
+          index = json.loads((decks_dir / "index.json").read_text(encoding="utf-8"))
+          expected_rows = {"cet4-core.tsv": 1000, "cet6-core.tsv": 800, "daily-300.tsv": 300}
+          for entry in index:
+              tsv = decks_dir / entry["file"]
+              lines = tsv.read_text(encoding="utf-8").splitlines()
+              data_rows = len(lines) - 1  # first line is the header
+              assert lines[0].split("\t") == ["word", "phonetic", "pos", "meaning", "example"], \
+                  f"{tsv}: unexpected header {lines[0]!r}"
+              assert data_rows == entry["count"] == expected_rows[entry["file"]], (
+                  f"{entry['file']}: data rows={data_rows}, index count={entry['count']}, "
+                  f"expected={expected_rows[entry['file']]}"
+              )
+              print(f"{entry['file']}: {data_rows} data rows + header (wc -l {len(lines)}), index count={entry['count']} OK")
+          print("deck assets consistent")
+          PY

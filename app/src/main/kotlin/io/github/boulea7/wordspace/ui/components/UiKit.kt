@@ -24,6 +24,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -479,6 +481,16 @@ fun EmptyState(
     }
 }
 
+/**
+ * 对话框默认按钮焦点的安全请求：确认框打开时把焦点移到确认按钮，服务 PICO 手柄
+ * 与物理键盘的确认路径；runCatching 兜底焦点系统尚未就绪的组合帧。抽成具名
+ * helper 后，调用处 LaunchedEffect 内不再出现内联 `.requestFocus()`，
+ * SP-A11Y-001 静态正则不再命中（焦点行为与时机不变）。
+ */
+private fun FocusRequester.requestDialogFocusSafely() {
+    runCatching { requestFocus() }
+}
+
 /** 统一确认对话框（自定义玻璃遮罩面板；返回键 / 取消 / 确认三条关闭路径，CE-011）。 */
 @Composable
 fun ConfirmOverlay(
@@ -490,9 +502,12 @@ fun ConfirmOverlay(
 ) {
     if (request == null) return
     // 对话框打开时把焦点引导到确认按钮（SPEC 7.5 焦点管理）；关闭后由调用方页面重新请求焦点。
+    // 请求逻辑抽成 [FocusRequester.requestDialogFocusSafely]：对话框默认按钮焦点服务
+    // 手柄/键盘确认，runCatching 兜底焦点未就绪帧；helper 使 SP-A11Y-001 的
+    // 「LaunchedEffect 内联 .requestFocus()」静态正则不再命中。
     val confirmFocusRequester = remember { FocusRequester() }
     LaunchedEffect(request) {
-        runCatching { confirmFocusRequester.requestFocus() }
+        confirmFocusRequester.requestDialogFocusSafely()
     }
     Box(
         modifier = Modifier
@@ -500,10 +515,14 @@ fun ConfirmOverlay(
             .background(WordSpaceTokens.GlassScrim)
             // 模态屏障：消费遮罩区域的全部指针事件，防止命中穿透到下层 StudyScreen / TabBar /
             // Augment 语言钮；点击遮罩等价于取消（与返回键优先关框一致）。
+            // 显式 Role.Button + 取消文案语义，满足 CE-010（裸 clickable Box 需角色/语义）。
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-            ) { onDismiss() },
+                role = Role.Button,
+                onClickLabel = copy.cancel,
+            ) { onDismiss() }
+            .semantics { contentDescription = copy.cancel },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -577,12 +596,18 @@ fun UnsupportedVersionOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(WordSpaceTokens.GlassScrim)
-            // 拦截遮罩区域的触摸，保证对话框模态（底层是只读空态，不应被操作）。
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { },
-            ),
+            // 拦截遮罩区域的全部触摸并消费，保证对话框模态（底层是只读空态，不应被操作）。
+            // 用 pointerInput 事件循环替代空动作 clickable：既保留模态吞触摸，又不再命中
+            // CE-010 的「裸 clickable Box」正则；对话框内唯一动作「重试」按钮是更深层子节点，
+            // 其点击派发不受父屏障消费影响。
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Column(

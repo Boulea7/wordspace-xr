@@ -28,14 +28,15 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 112 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 7 个 Roborazzi 截图测试） |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 124 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 11 个 Roborazzi 截图测试） |
 
 ## 功能一览
 
 - **五个主窗口页面**（前导 TabBar 单一导航）：今日 / 词库 / 错词本 / 统计 / 设置。
 - **首启引导**：欢迎 → 选择内置词库 → 每日新词量（10/20/30/50，默认 20）→ 直接进入第一张卡；也可从引导直接导入自己的词表。
-- **学习会话与双面卡**（760×470dp 白色玻璃卡，绕 Y 轴翻面；开启「减少动效」时改为淡入）：
-  - 卡**正面**：词库名、单词（长词自动降字号）、IPA 音标、系统 TTS 发音按钮与翻面提示；
+- **学习会话与「空间卡台」双面卡**（760×470dp 白色玻璃卡，绕 Y 轴真实 3D 翻面：`cameraDistance=1200dp`，翻面中段有 0.982 倍呼吸脉冲；开启「减少动效」时改为淡入）：
+  - 主卡后方叠放两张** upcoming 背景卡**（`SessionReadyQueue.peekNextIds` 非破坏性预览队列中接下来的两张卡，分别缩放 0.96/0.92、下移 10/20dp、透明度 0.90/0.70），形成卡台纵深；背景卡对无障碍隐藏；
+  - 卡**正面**：词库名、单词（长词自动降字号）、IPA 音标、系统 TTS 发音按钮与翻面提示；底部「显示答案」CTA 改为与翻面后四评级 Row 同宽的全宽按钮（渲染断言左右边距各 112px、宽 2016px @2x）；
   - 卡**背面**：单词+音标、词性标签、中文释义；**仅当词表数据含例句列时**（例如用户导入的带 `example` 列 CSV/TSV）才渲染中英例句区与例句发音；
   - 翻面后出现四评级（重来/困难/良好/简单），按钮带实时间隔预览与无障碍语义；支持 `Space/Enter` 翻面、`1–4` 评级、`R` 重播、`Esc` 返回；可撤销上一次评级；学习步等待倒计时；
   - 会话总结：评级数/新学/复习/重来/通过率/时长/连续天数/下一张到期。
@@ -46,9 +47,10 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
   预览前 10 行、检测格式/编码/分隔符、总行数/可导入/无效/文件内重复/与已有词库重复计数；预览屏可手动切换编码（自动/UTF-8/GBK）与分隔符（自动/Tab/逗号/分号/竖线）并重新解析；零有效行/编码异常留在预览屏显示内联错误；词库名默认取文件名且可编辑；确认后新建 `imp-*` 词库并原子落盘（提交幂等，防连点重复建库）；取消即丢弃；权限/IO/超限均有清晰中英文提示。
   **v1.0 导入裁剪**：SPEC 11.4 的六列手动映射下拉、11.1/11.6 的「导入到已有词库」目标选择、11.6 的重复三策略（跳过/覆盖并保留 SRS/全部导入）尚未提供；当前重复处理为文件内去重（保留第一条）+ 与已有词库同键仅计数提示，确认后一律写入新建词库。这些能力列入赛后路线图。
 - **第二窗口（多窗口）**：固定容器 id `wordspace_stats_board` 的 520×720 Planar 竖版「实时学习看板」`WindowContainer`，与主窗口共享同一 `StateFlow`/Compose 状态仓库（`StudyController.shared` / `AppContainer`），评级后今日数字、本轮进度、四评级分布、近 7 天柱即时刷新；可移动/缩放/窗内关闭，反复开关不泄漏。
-- **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状与近 18 周（126 格、5 档透明度）学习日历尚未在本版本实现，列入赛后路线图，商店图与提交文案不描述该未上线功能。
+- **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、**近 18 周 × 7 天共 126 格学习日历热力图**（周一开头、按 04:00 学习日切分归属、5 档陶土透明度色阶 + 「少/多」图例与月份标签，外层语义节点播报活跃天数与评级总数；主统计页限宽 660dp 居中，`wordspace_stats_board` 看板窗口同步挂载）、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状仍在赛后路线图。
+- **应用内法律面板**：设置 → 关于 →「开源许可 · 隐私 · 署名」进入只读 `LegalScreen` 子路由，随包分发四份法律文本资产（`app/src/main/assets/legal/`）：Apache License 2.0（应用代码）、ECDICT 词库 MIT、Noto Sans SC SIL OFL 1.1、中文隐私政策；索引页另提供「在 GitHub 查看源代码」入口。资产存在性/关键标记与 `LegalDocs` 注册表一一对应由 `LegalAssetsTest` 守卫，并附索引页与 Apache 文档页两张 Roborazzi 真实渲染截图；`tools/spatial-lint` strict 对全仓 0 findings。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计/解析/存储/导入规划均为纯 Kotlin 并配 JVM 单测（**当前 112 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 14 个 XML 汇总：failures/errors/skipped 均为 0，其中含 7 个 Roborazzi 截图测试；2026-12-04 实测口径）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/存储/导入规划/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 124 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 15 个 XML 汇总：failures/errors/skipped 均为 0，其中含 11 个 Roborazzi 截图测试；2026-12-04 实测口径）。
 
 ## 商店物料与功能图
 
@@ -129,7 +131,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 112 个 JVM 单元测试（含 7 个 Roborazzi 截图测试；SM-2、错词状态机、队列、解析、存储、导入规划、双语键对齐）
+./gradlew testDebugUnitTest      # 124 个 JVM 单元测试（含 11 个 Roborazzi 截图测试；SM-2、错词状态机、队列 peek、统计日历、解析、存储、导入规划、双语键对齐、法律资产守卫）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -142,14 +144,14 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 离线环境若 Gradle 缓存已包含全部依赖，可追加 `--offline`；请按本机情况设置 `JAVA_HOME` 与 `ANDROID_HOME`，
 不要把本机绝对路径写入仓库——`local.properties` 已在 `.gitignore` 中且不会被提交。
 
-**可选静态门禁**：PICO Spatial lint（strict，R1001 图标/空间 API 规则）属于独立的 `pico-space-pro-kit`
-团队工具仓（`tools/spatial-lint/cli.mjs`），不在本仓内，本仓构建与测试不依赖它。克隆该工具仓后可运行：
+**可选静态门禁**：PICO Spatial lint（strict，R1001 图标/空间 API、Compose 无障碍与交互规则）的零依赖 Node 工具已 vendored 到本仓 `tools/spatial-lint/`（上游 `Boulea7/pico-space-pro-kit`，来源、版本 SHA 与改动说明见 `tools/spatial-lint/PROVENANCE.md`），本仓构建与测试不依赖它，但 CI 会运行：
 
 ```sh
-node /path/to/pico-space-pro-kit/tools/spatial-lint/cli.mjs --strict /path/to/wordspace-xr
+node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
 ```
 
-最近一次实跑（2026-12-04）：47 个文件 PASS，0 errors、0 warnings。
+最近一次实跑（2026-12-04，vendored 副本与上游 kit HEAD `6d19f3c` 双跑一致）：扫描 61 个文件，PASS 0 errors、0 warnings，退出码 0。
+`.github/workflows/ci.yml` 在 GitHub Actions（JDK 21）中依次运行 `:app:testDebugUnitTest` + `:app:assembleRelease`、上述 spatial-lint strict 门禁，以及 `tools/build_decks.py` 的词库行数（1000/800/300）与表头一致性检查。
 
 ## Vibe Lab / Space Program 提交底稿
 
@@ -191,13 +193,16 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
   词库数据版权归 ECDICT 作者所有，应用代码以 Apache-2.0 发布。
 - **商店物料字体**：`tools/fonts/NotoSansSC-VF.ttf` 为 SIL Open Font License 1.1 的 Noto Sans SC，
   许可证全文见 [`tools/fonts/NotoSansSC-OFL.txt`](tools/fonts/NotoSansSC-OFL.txt)。
+- **应用内法律文本**：上述 Apache-2.0、ECDICT MIT、Noto OFL 1.1 全文与中文隐私政策复制于
+  `app/src/main/assets/legal/`（来源、上游日期与 SHA-256 台账见该目录 `README.md`），由
+  `LegalScreen` 只读展示、`LegalAssetsTest` 守卫，设置 → 关于 →「开源许可 · 隐私 · 署名」进入。
 - 导入功能只读取用户通过系统文件选择器显式授予的文件，不申请存储权限。
 
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、112 个 JVM 测试全绿、JDK17/21 构建成功、
-spatial-lint strict 2026-12-04 实跑 47 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
+Application `onStop` 强制落盘、TTS 应用级单例、124 个 JVM 测试全绿、JDK17/21 构建成功、
+spatial-lint strict 2026-12-04 实跑 61 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
 - 按 `docs/SPEC.md` 16.3 执行 30 分钟 soak（每轮 ≥40 卡含两次 AGAIN 入错词本、统计窗开关 2 次核对同步、
@@ -215,7 +220,9 @@ spatial-lint strict 2026-12-04 实跑 47 文件 0 错 0 警（见上文静态门
 - 25 分钟长会话休息提示、更多无障碍与对比度降级；
 - 可选的端侧数据备份/导出与多设备迁移（仍不做云账号）；
 - 赛后基于错词本的低门槛复习小游戏皮肤（不替代 SM-2 调度）；
-- 应用内「隐私政策 / 开源许可与 ECDICT 署名」只读面板（仓库 `PRIVACY.md` 与 `third_party/ECDICT/LICENSE` 已就绪）。
+- 近 30 天柱状统计、空间音频（SP-A11Y/音频 ECS 接线）与 Volumetric word wall 等更激进的空间化表达。
+
+应用内「隐私政策 / 开源许可与 ECDICT 署名」只读面板已在 v1.0 交付（设置 → 关于 → 开源许可 · 隐私 · 署名）。
 
 设计与交互的完整规格见 [`docs/SPEC.md`](docs/SPEC.md)，PICO Spatial SDK 6.3.4 落地笔记见
 [`docs/dev/SPATIAL_API_NOTES.md`](docs/dev/SPATIAL_API_NOTES.md)。
@@ -234,19 +241,27 @@ user-imported decks that include an `example` column.
 
 The scheduler is an exact SM-2 implementation with Anki-style learning steps and four grades
 (Again/Hard/Good/Easy) showing live interval previews; a mistake book auto-collects cards graded Again
-twice and removes them after three consecutive passes. A 760×470dp white liquid-glass card flips on the
-Y axis (fade under reduce-motion), with keyboard shortcuts (`Space/Enter` flip, `1–4` grade, `R` replay,
-`Esc` back). Import supports CSV/TSV/semicolon/pipe and Anki plain text with UTF-8/GBK detection,
+twice and removes them after three consecutive passes. A 760×470dp white liquid-glass card sits on a
+three-layer "card table": two non-destructively peeked upcoming queue cards render as backdrop layers
+(scale 0.96/0.92, offset 10/20dp, alpha 0.90/0.70), and the main card flips on the Y axis with a real
+3D perspective (`cameraDistance = 1200dp`) plus a mid-flip 0.982 pulse (fade under reduce-motion).
+The full-width Show-Answer CTA aligns exactly with the post-flip grade row (render assertion:
+x=112..2128 px, width 2016 px at 2x). Keyboard shortcuts: `Space/Enter` flip, `1–4` grade, `R` replay,
+`Esc` back. Import supports CSV/TSV/semicolon/pipe and Anki plain text with UTF-8/GBK detection,
 delimiter detection and a 10-row preview. Statistics include the day streak, total cards studied and
 total reviews, 30-day retention (with a low-sample state), grade distribution with a stacked bar and
-legend, a last-7-day bar chart, a next-7-day due forecast and per-deck progress; a second
-`wordspace_stats_board` 520×720 planar window shares state with the main window and updates on every
-grade, showing today's three counters, the current session's grade distribution, the streak and the
-last-7 bars. The SPEC-planned 30-day bars and the 18-week (126-cell) study calendar are not implemented
-in this release and are not claimed in store copy. The UI is fully bilingual (Simplified Chinese /
-English) with three font scales, reduce-transparency/reduce-motion toggles and ≥60dp hit targets.
-Controller, gaze+pinch (design primary, pending real-device verification) and physical keyboard are all
-supported paths.
+legend, a last-7-day bar chart, an 18-week × 7-day (126-cell) study calendar heatmap (Monday-first,
+04:00 study-day rollover, five Clay alpha tiers with Less/More legend and month labels; mounted in
+both the main Stats page at 660dp max width and the stats board window), a next-7-day due forecast
+and per-deck progress; a second `wordspace_stats_board` 520×720 planar window shares state with the
+main window and updates on every grade, showing today's three counters, the current session's grade
+distribution, the streak, the last-7 bars and the same calendar. The SPEC-planned 30-day bars remain
+on the roadmap. An in-app legal panel (Settings → About → Licenses, privacy & credits) shows the
+bundled Apache-2.0, ECDICT MIT, Noto Sans SC OFL 1.1 and Chinese privacy texts as read-only assets
+with a GitHub source entry, guarded by `LegalAssetsTest` and two Roborazzi frames. The UI is fully
+bilingual (Simplified Chinese / English) with three font scales, reduce-transparency/reduce-motion
+toggles and ≥60dp hit targets. Controller, gaze+pinch (design primary, pending real-device
+verification) and physical keyboard are all supported paths.
 
 **Privacy:** fully offline. The manifest declares no `uses-permission` and the merged APK has no
 `INTERNET` (verified with aapt2 on debug and release APKs); there is no network code, analytics or
@@ -259,7 +274,7 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 112 JVM unit tests (incl. 7 Roborazzi screenshot tests), all green per the app/build/test-results XML aggregate on 2026-12-04
+./gradlew testDebugUnitTest      # 124 JVM unit tests (incl. 11 Roborazzi screenshot tests), all green per the app/build/test-results XML aggregate (15 XMLs) on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
@@ -283,4 +298,9 @@ release rebuild before freezing the submission HEAD clears it).
 
 **License & data:** application code is Apache-2.0 (see [LICENSE](LICENSE)); bundled deck content is
 derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance in
-`third_party/README.md`). Contact via [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues).
+`third_party/README.md`); the Noto Sans SC store font is SIL OFL 1.1. All four legal texts are also
+shipped as in-app assets and shown by the read-only Legal panel (Settings → About). A vendored
+zero-dependency PICO spatial-lint runs `node tools/spatial-lint/cli.mjs --strict --ignore
+tools/spatial-lint/test .` (61 files, 0 errors / 0 warnings on 2026-12-04; provenance in
+`tools/spatial-lint/PROVENANCE.md`) and `.github/workflows/ci.yml` runs unit tests, release assemble,
+the lint gate and deck consistency checks. Contact via [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues).

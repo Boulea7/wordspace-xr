@@ -305,6 +305,16 @@ interface WordSpaceCopy {
     val importDelimPipeShort: String
     /** 编码无法识别 / 手动编码重解析仍失败时的预览内错误条。 */
     val importErrorEncoding: String
+
+    // ---- 应用内开源许可 / 法律信息面板（LegalScreen）----
+    val legalTitle: String
+    val legalPanelEntry: String
+    val legalDocApache: String
+    val legalDocEcdict: String
+    val legalDocNoto: String
+    val legalDocPrivacy: String
+    val legalOpenRepo: String
+    val legalLoadFailed: String
 }
 
 object WordSpaceStrings {
@@ -601,6 +611,15 @@ object WordSpaceStrings {
         override val importDelimSemicolonShort = ";"
         override val importDelimPipeShort = "|"
         override val importErrorEncoding = "编码无法识别或所选编码解析异常，请手动选择 UTF-8 / GBK 后重试。"
+
+        override val legalTitle = "开源许可与法律信息"
+        override val legalPanelEntry = "开源许可 · 隐私 · 署名"
+        override val legalDocApache = "Apache License 2.0 · 应用代码"
+        override val legalDocEcdict = "ECDICT 词库数据 · MIT"
+        override val legalDocNoto = "Noto Sans SC 字体 · SIL OFL 1.1"
+        override val legalDocPrivacy = "隐私政策"
+        override val legalOpenRepo = "在 GitHub 查看源代码"
+        override val legalLoadFailed = "法律文本读取失败"
     }
 
     private val EN: WordSpaceCopy = object : WordSpaceCopy {
@@ -892,5 +911,14 @@ object WordSpaceStrings {
         override val importDelimSemicolonShort = ";"
         override val importDelimPipeShort = "|"
         override val importErrorEncoding = "Encoding not recognized or the selected encoding failed. Choose UTF-8 / GBK manually and retry."
+
+        override val legalTitle = "Licenses & legal"
+        override val legalPanelEntry = "Licenses, privacy & credits"
+        override val legalDocApache = "Apache License 2.0 · app code"
+        override val legalDocEcdict = "ECDICT deck data · MIT"
+        override val legalDocNoto = "Noto Sans SC font · SIL OFL 1.1"
+        override val legalDocPrivacy = "Privacy policy"
+        override val legalOpenRepo = "View source on GitHub"
+        override val legalLoadFailed = "Legal text unavailable"
     }
 }

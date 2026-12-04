@@ -15,6 +15,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.boulea7.wordspace.WordSpaceTextDensity
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.ui.DecksScreen
+import io.github.boulea7.wordspace.ui.LegalDocs
+import io.github.boulea7.wordspace.ui.LegalScreen
+import io.github.boulea7.wordspace.ui.LegalTextLoader
 import io.github.boulea7.wordspace.ui.StatsBoardContent
 import io.github.boulea7.wordspace.ui.StatsScreen
 import io.github.boulea7.wordspace.ui.StatusCapsuleContent
@@ -236,6 +239,46 @@ class StoreScreenScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realLegalIndexChinese() {
+        val controller = StoreScreenFixtures.todayController(AppLanguage.ZH)
+        captureStorePng(
+            fileName = "real-legal-index-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                LegalScreen(
+                    controller = controller,
+                    actions = testActions(),
+                    docId = LegalDocs.INDEX,
+                    loader = FileLegalTextLoader(legalAssetsDir()),
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realLegalApacheChinese() {
+        val controller = StoreScreenFixtures.todayController(AppLanguage.ZH)
+        captureStorePng(
+            fileName = "real-legal-apache-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                LegalScreen(
+                    controller = controller,
+                    actions = testActions(),
+                    docId = LegalDocs.APACHE,
+                    loader = FileLegalTextLoader(legalAssetsDir()),
+                )
+            }
+        }
+    }
+
     private fun captureStorePng(
         fileName: String,
         expectedWidthPx: Int,
@@ -362,6 +405,15 @@ class StoreScreenScreenshotTest {
         closeStatsBoard = { },
     )
 
+    /** JVM 截图用法律文本加载器：直接读仓库 assets/legal 副本（不经 Android AssetManager）。 */
+    private class FileLegalTextLoader(private val assetsDir: File) : LegalTextLoader {
+        override fun load(assetPath: String): String =
+            File(assetsDir, assetPath).takeIf { it.exists() }?.readText(Charsets.UTF_8).orEmpty()
+    }
+
+    private fun legalAssetsDir(): File =
+        LEGAL_ASSETS_CANDIDATES.first { File(it, "legal/apache-2.0.txt").exists() }
+
     private object NoopHaptics : WsHapticPort {
         override fun commitPinch() = Unit
         override fun confirmSelection() = Unit
@@ -400,6 +452,14 @@ class StoreScreenScreenshotTest {
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f
+
+        /** legal 资产目录多候选（Gradle 工作目录为 app/，兼容仓库根 / IDE / 绝对路径）。 */
+        private val LEGAL_ASSETS_CANDIDATES: List<File> = listOf(
+            File("src/main/assets"),
+            File("../app/src/main/assets"),
+            File(System.getProperty("user.dir"), "src/main/assets"),
+            File("/Users/ln/Developer/Personal/wordspace-xr/app/src/main/assets"),
+        )
 
         /** Warm cream room-like backdrop behind the 86% glass (light theme only). */
         private val WarmBackdropBrush: Brush = Brush.verticalGradient(

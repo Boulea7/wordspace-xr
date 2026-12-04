@@ -387,6 +387,7 @@ private fun MainContent(controller: StudyController, actions: WordSpaceActions) 
         sub is SubRoute.Import -> ImportWizardScreen(controller, actions)
         sub is SubRoute.DeckDetail -> DeckDetailScreen(controller, actions, sub.deckId)
         sub is SubRoute.CardDetail -> CardDetailScreen(controller, actions, sub.cardId)
+        sub is SubRoute.Legal -> LegalScreen(controller, actions, sub.doc)
         controller.onboardingVisible -> OnboardingScreen(controller, actions)
         controller.sessionActive -> StudyScreen(controller, actions)
         else -> AnimatedContent(
