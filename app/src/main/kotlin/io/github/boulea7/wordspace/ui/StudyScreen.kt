@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -58,7 +59,6 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
-import com.pico.spatial.ui.design.icons.filled.VolumeLoud
 import com.pico.spatial.ui.design.icons.outlined.Computer
 import com.pico.spatial.ui.design.icons.outlined.Info
 import com.pico.spatial.ui.design.icons.outlined.List
@@ -445,7 +445,7 @@ private fun CardFront(card: Card, controller: StudyController, actions: WordSpac
             )
         }
         WsIconButton(
-            icon = PicoIcons.Filled.VolumeLoud,
+            icon = WsIcons.Speaker,
             contentDescription = copy.speakWord,
             onClick = {
                 actions.haptic.confirmSelection()
@@ -501,13 +501,37 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
                 )
             }
         }
-        Text(
-            text = card.meaningZh,
-            fontSize = WordSpaceTokens.HeroMeaningSize,
-            fontWeight = FontWeight.SemiBold,
-            color = WordSpaceTokens.TextPrimary,
-            lineHeight = 36.sp,
-        )
+        // glass P2-15：全角分号连排的单行释义改为陶土圆点义项分行，利用卡背
+        // 纵向空间；整段释义过长或单义项过长时降一档字号，外层 CardBack 的
+        // verticalScroll 保证超长内容可滚动、不裁切（SPEC 13.2）。
+        val senses = remember(card.meaningZh) { splitMeaningSenses(card.meaningZh) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            senses.forEach { sense ->
+                val senseSize = if (card.meaningZh.length > 24 || sense.length > 12) {
+                    24.sp
+                } else {
+                    WordSpaceTokens.HeroMeaningSize
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(WordSpaceTokens.Clay),
+                    )
+                    Text(
+                        text = sense,
+                        fontSize = senseSize,
+                        fontWeight = FontWeight.SemiBold,
+                        color = WordSpaceTokens.TextPrimary,
+                        lineHeight = (senseSize.value * 1.5f).sp,
+                    )
+                }
+            }
+        }
         if (!card.exampleEn.isNullOrBlank()) {
             Text(
                 text = card.exampleEn,
@@ -530,7 +554,7 @@ private fun CardBack(card: Card, controller: StudyController, actions: WordSpace
                 horizontalArrangement = Arrangement.spacedBy(WordSpaceTokens.GapMin),
             ) {
                 WsIconButton(
-                    icon = PicoIcons.Filled.VolumeLoud,
+                    icon = WsIcons.Speaker,
                     contentDescription = copy.speakExample,
                     onClick = {
                         actions.haptic.confirmSelection()
@@ -1059,3 +1083,13 @@ private fun gradeKey(controller: StudyController, actions: WordSpaceActions, gra
     controller.grade(grade)
     return true
 }
+
+/**
+ * 把卡背中文释义拆成圆点义项（glass P2-15）：仅按全角/半角分号与换行拆分，
+ * 不拆顿号，以免把「州；状态」这类义项内部的顿号（如「州、状态」）切碎；
+ * 去除每项首尾空白并过滤空项。纯函数，由 MeaningSensesTest 守卫。
+ */
+internal fun splitMeaningSenses(meaning: String): List<String> =
+    meaning.split(Regex("[；;\r\n]"))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }

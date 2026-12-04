@@ -98,4 +98,43 @@ object WsIcons {
             lineTo(19.5f, 15.5f)
         }.build()
     }
+
+    /**
+     * 24dp 线性喇叭：喇叭腔体 + 两道声波，与 [Globe]/[Download]/[Close] 同族
+     * 1.9–2dp 圆角描边（glass P2-8：PICO 6.3.4 图标集经解包核实只有
+     * `filled/VolumeLoud`，没有 outlined 音量图标，实心喇叭在卡面视觉过重）。
+     * tint 由调用方 `Icon`/`WsIconButton` 覆盖。
+     */
+    val Speaker: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "WsSpeaker",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).path(
+            fill = null,
+            stroke = SolidColor(WordSpaceTokens.TextPrimary),
+            strokeLineWidth = 1.9f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            // 喇叭腔体（左侧矩形 + 右侧锥口）。
+            moveTo(4f, 9.5f)
+            lineTo(8.2f, 9.5f)
+            lineTo(13.2f, 5.6f)
+            lineTo(13.2f, 18.4f)
+            lineTo(8.2f, 14.5f)
+            lineTo(4f, 14.5f)
+            close()
+            // 第一道声波。注意：本仓 Compose 图形类来自 PICO ui-graphics-android
+            // 2.2.3 分叉，PathBuilder 的二次贝塞尔方法名是 quadTo（上游新版
+            // quadraticBezierTo 在该 classpath 不存在），坐标语义相同。
+            moveTo(16f, 9.2f)
+            quadTo(18.6f, 12f, 16f, 14.8f)
+            // 第二道声波。
+            moveTo(18.2f, 6.6f)
+            quadTo(22.2f, 12f, 18.2f, 17.4f)
+        }.build()
+    }
 }
