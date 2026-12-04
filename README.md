@@ -31,12 +31,12 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 144 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 17 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 157 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟） |
 
 ## 功能一览
 
 - **五个主窗口页面**（前导 TabBar 单一导航）：今日 / 词库 / 错词本 / 统计 / 设置。
-- **首启引导**：欢迎 → 选择内置词库 → 每日新词量（10/20/30/50，默认 20）→ 直接进入第一张卡；也可从引导直接导入自己的词表。
+- **首启引导**：固定顶栏（步骤点 + 语言切换）与固定底部 CTA 的三屏布局——选择内置词库（默认 CET-4 核心词；三张词库卡带中英简介，首屏说明 2100 张内置词卡与离线属性）→ 每日新词量（10/20/30/50，默认 20）→ 就绪页（评级节奏、键盘快捷键与离线信任说明）→ 直接进入第一张卡；首屏可走「先导入我的词表」，从引导进入的导入结果页主按钮为「使用这个词库并继续」，查看词库与继续两条分支都会把导入词库选为当前词库。
 - **学习会话与「空间卡台」双面卡**（760×470dp 白色玻璃卡，绕 Y 轴真实 3D 翻面：`cameraDistance=1200dp`，翻面中段有 0.982 倍呼吸脉冲；开启「减少动效」时改为淡入）：
   - 主卡后方叠放两张** upcoming 背景卡**（`SessionReadyQueue.peekNextIds` 非破坏性预览队列中接下来的两张卡，分别缩放 0.96/0.92、下移 10/20dp、透明度 0.90/0.70），形成卡台纵深；背景卡对无障碍隐藏；
   - 卡**正面**：词库名、单词（长词自动降字号）、IPA 音标、系统 TTS 发音按钮与翻面提示；底部「显示答案」CTA 改为与翻面后四评级 Row 同宽的全宽按钮（渲染断言左右边距各 112px、宽 2016px @2x）；
@@ -55,7 +55,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 - **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、**近 18 周 × 7 天共 126 格学习日历热力图**（周一开头、按 04:00 学习日切分归属、5 档陶土透明度色阶 + 「少/多」图例与月份标签，外层语义节点播报活跃天数与评级总数；主统计页限宽 660dp 居中，`wordspace_stats_board` 看板窗口同步挂载）、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状仍在赛后路线图。
 - **应用内法律面板**：设置 → 关于 →「开源许可 · 隐私 · 署名」进入只读 `LegalScreen` 子路由，随包分发四份法律文本资产（`app/src/main/assets/legal/`）：Apache License 2.0（应用代码）、ECDICT 词库 MIT、Noto Sans SC SIL OFL 1.1、中文隐私政策；索引页另提供「在 GitHub 查看源代码」入口。资产存在性/关键标记与 `LegalDocs` 注册表一一对应由 `LegalAssetsTest` 守卫，并附索引页与 Apache 文档页两张 Roborazzi 真实渲染截图；`tools/spatial-lint` strict 对全仓 0 findings。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/音标规范化/存储/导入规划/导出序列化/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 144 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 18 个 XML 汇总：failures/errors/skipped 均为 0，其中含 17 个 Roborazzi 截图测试与 `SoakSimulationTest` 的 46 分钟假时钟浸泡/日志上限回归；2026-12-04 实测口径）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/音标规范化/存储/导入规划/导出序列化/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 157 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 20 个 XML 汇总：failures/errors/skipped 均为 0，其中含 19 个 Roborazzi 截图测试与 `SoakSimulationTest` 的 46 分钟假时钟浸泡/日志上限回归；2026-12-04 实测口径）。
 
 ## 商店物料与功能图
 
@@ -145,7 +145,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 144 个 JVM 单元测试（含 17 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
+./gradlew testDebugUnitTest      # 157 个 JVM 单元测试（含 19 个 Roborazzi 截图测试、46 分钟确定性 soak 模拟；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -214,8 +214,8 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、144 个 JVM 测试全绿（含 17 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
-spatial-lint strict 2026-12-04 实跑 66 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
+Application `onStop` 强制落盘、TTS 应用级单例、157 个 JVM 测试全绿（含 19 个 Roborazzi 截图测试与 46 分钟确定性 soak 模拟）、JDK17/21 构建成功、
+spatial-lint strict 2026-12-04 实跑 69 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
 - 按 `docs/SPEC.md` 16.3 执行 30 分钟 soak（每轮 ≥40 卡含两次 AGAIN 入错词本、统计窗开关 2 次核对同步、
@@ -306,7 +306,7 @@ AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPac
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 144 JVM unit tests (incl. 17 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (18 XMLs) on 2026-12-04
+./gradlew testDebugUnitTest      # 157 JVM unit tests (incl. 19 Roborazzi screenshot tests and a deterministic 46-minute soak simulation), all green per the app/build/test-results XML aggregate (20 XMLs) on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
@@ -340,6 +340,6 @@ derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance 
 `third_party/README.md`); the Noto Sans SC store font is SIL OFL 1.1. All four legal texts are also
 shipped as in-app assets and shown by the read-only Legal panel (Settings → About). A vendored
 zero-dependency PICO spatial-lint runs `node tools/spatial-lint/cli.mjs --strict --ignore
-tools/spatial-lint/test .` (66 files, 0 errors / 0 warnings on 2026-12-04 after the IPA-normalizer and export additions; provenance in
+tools/spatial-lint/test .` (69 files, 0 errors / 0 warnings on 2026-12-04 after the rebuilt onboarding/legal reflow and glass hairline pass; provenance in
 `tools/spatial-lint/PROVENANCE.md`) and `.github/workflows/ci.yml` runs unit tests, release assemble,
 the lint gate and deck consistency checks. Contact via [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues).

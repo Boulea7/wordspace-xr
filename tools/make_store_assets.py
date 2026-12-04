@@ -38,7 +38,7 @@ or any Python with Pillow installed (the lamp-letters pilot venv also works):
 Outputs (all exact pixel sizes, JPEG within the submission byte limits):
 
   store/icon-1024.jpg            1024x1024 JPG <= 4 MiB  (brand lockup icon)
-  store/poster-2560x1440.jpg     2560x1440 JPG <= 5 MiB  (title left / real Today right)
+  store/poster-2560x1440.jpg     2560x1440 JPG <= 5 MiB  (title left / real study-card-front hero right)
   store/square-poster-1024.jpg  1024x1024 JPG <= 5 MiB  (Space Program square)
   store/detail-1.jpg .. 8.jpg    2560x1440 JPG <= 5 MiB  (real-screen feature frames;
                                  detail-7 spatial flip hero, detail-8 calendar —
@@ -808,7 +808,7 @@ def render_square(icon_img: Image.Image) -> Image.Image:
 
 
 # --------------------------------------------------------------------------- #
-# Wide poster: original left copy + real Today screen on the right
+# Wide poster: original left copy + real study-card-front hero on the right
 # --------------------------------------------------------------------------- #
 
 POSTER_BADGE = "PICO SPACE PROGRAM · 参赛作品"

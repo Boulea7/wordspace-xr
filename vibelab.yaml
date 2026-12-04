@@ -6,11 +6,11 @@
 # tools/vibelab_rules.json（证据基准 2026-12-04）。提交前自检（在本仓根运行，
 # 路径替换为你本机的 vibelab-starter 检出位置）：
 #   python3 -I <vibelab-starter>/tools/vibelab_check.py <wordspace-xr>
-# 当前自检结果（2026-12-04 完成闭环四帧、空间翻面英雄帧 detail-7 与 126 格日历
-# detail-8 后复跑 vibelab-starter/tools/vibelab_check.py，退出码 0）：
+# 当前自检结果（2026-12-04 四项引导/导入/法律/玻璃改动完成、19 帧真实截图统一
+# 重录与海报/detail 重合成后复跑 vibelab-starter/tools/vibelab_check.py，退出码 0）：
 # 汇总 PASS 27 · WARN 1 · FAIL 0，结论 PASS、无阻断项。
 # 唯一 WARN：根目录 local.properties 仅本机存在且已被 .gitignore 忽略，属预期
-# （云构建自行提供 ANDROID_HOME）。release APK 已于 2026-12-04 13:51 用当前
+# （云构建自行提供 ANDROID_HOME）。release APK 已于 2026-12-04 14:19 用当前
 # 源码执行 ./gradlew --offline :app:recordStoreScreens assembleRelease 重建
 # （app/build/outputs/apk/release/app-release-unsigned.apk，未签名，Vibe Lab 云端签名），
 # APK 时效、zipalign -P 16、原生库 16KB ELF 对齐与体积检查均 PASS。
@@ -50,7 +50,7 @@ app:
     - vibelab_server_vibe_app_tag_education
   category: application          # application | game（小写；网页表单选「应用」）
   icon: store/icon-1024.jpg       # 1024x1024 JPG <=4 MiB（tools/make_store_assets.py 生成）
-  landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填；右侧合成 real-today-zh.png）
+  landscape: store/poster-2560x1440.jpg   # 2560x1440 JPG <=5 MiB（必填；右侧合成 real-study-card-front-zh.png）
   # 下列 detail-1..7 由 tools/make_store_assets.py 把 store/screens/real-*.png 的真实
   # Compose JVM 渲染（StoreScreenScreenshotTest.kt 产出，无需头显/adb）合成进白瓷玻璃
   # 版式；映射见 store/README.md。detail-7 为 0.26/46.8° 缓角空间翻面英雄帧
