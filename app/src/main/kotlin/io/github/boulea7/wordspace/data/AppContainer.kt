@@ -12,6 +12,7 @@ import io.github.boulea7.wordspace.core.StudyEngine
 import io.github.boulea7.wordspace.core.SystemClock
 import io.github.boulea7.wordspace.core.UnsupportedSchemaException
 import io.github.boulea7.wordspace.core.WordSpaceData
+import io.github.boulea7.wordspace.export.ExportService
 import io.github.boulea7.wordspace.import.ImportService
 import io.github.boulea7.wordspace.speech.SpeechPlayer
 import java.io.File
@@ -41,6 +42,8 @@ class AppContainer(
     val speech: SpeechPlayer = SpeechPlayer(appContext)
     /** SAF 导入读取/解析专用服务（自带单线程 Executor + 主线程 Handler）。 */
     val importService: ImportService = ImportService(appContext)
+    /** SAF 导出写盘专用服务（CSV / 进度 JSON 写入用户选定 Uri）。 */
+    val exportService: ExportService = ExportService(appContext)
 
     private val dataDir: File = File(appContext.filesDir, DATA_DIR_NAME)
     val store: JsonStore = JsonStore(File(dataDir, FILE_NAME), clock)
@@ -172,6 +175,11 @@ class AppContainer(
         }
         try {
             importService.shutdown()
+        } catch (_: Throwable) {
+            // ignore
+        }
+        try {
+            exportService.shutdown()
         } catch (_: Throwable) {
             // ignore
         }

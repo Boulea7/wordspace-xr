@@ -69,4 +69,33 @@ object WsIcons {
             lineTo(6f, 18f)
         }.build()
     }
+
+    /** 24dp 线性下载/导出：向下箭头 + 底部托盘，用于设置页「导出学习数据」。 */
+    val Download: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "WsDownload",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).path(
+            fill = null,
+            stroke = SolidColor(WordSpaceTokens.TextPrimary),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            // 箭头竖杆与箭头头。
+            moveTo(12f, 4f)
+            lineTo(12f, 14f)
+            moveTo(7.5f, 10.5f)
+            lineTo(12f, 15f)
+            lineTo(16.5f, 10.5f)
+            // 底部托盘。
+            moveTo(4.5f, 15.5f)
+            lineTo(4.5f, 19f)
+            lineTo(19.5f, 19f)
+            lineTo(19.5f, 15.5f)
+        }.build()
+    }
 }

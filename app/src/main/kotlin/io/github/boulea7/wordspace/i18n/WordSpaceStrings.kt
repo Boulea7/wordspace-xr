@@ -272,6 +272,13 @@ interface WordSpaceCopy {
     val sectionData: String
     val offlineNote: String
     val settingsImport: String
+    /** 数据导出（SAF CREATE_DOCUMENT）：CSV 主按钮 / 进度 JSON 次按钮 / 说明 / 结果状态。 */
+    val exportCsv: String
+    val exportJson: String
+    val exportHint: String
+    val exportCsvDone: String
+    val exportJsonDone: String
+    val exportFailed: String
     val eraseAll: String
     val resetAllConfirmTitle: String
     val resetAllConfirmBody: String
@@ -586,6 +593,12 @@ object WordSpaceStrings {
         override val sectionData = "数据与隐私"
         override val offlineNote = "所有数据只保存在本设备；应用不联网、不登录、不收集数据。"
         override val settingsImport = "导入词表"
+        override val exportCsv = "导出学习数据（CSV）"
+        override val exportJson = "导出进度 JSON"
+        override val exportHint = "通过系统文件选择器保存到你指定的位置，无需存储权限。CSV 列：word, phonetic, pos, meaning, deck, interval, ease, due, reviews；JSON 含完整卡片、复习日志与设置。"
+        override val exportCsvDone = "学习数据 CSV 已导出"
+        override val exportJsonDone = "进度 JSON 已导出"
+        override val exportFailed = "导出失败，请重试"
         override val eraseAll = "清空全部数据"
         override val resetAllConfirmTitle = "清空全部数据？"
         override val resetAllConfirmBody = "将删除全部学习记录、设置和导入的词库；内置词库恢复为初始状态。此操作不可撤销。"
@@ -886,6 +899,12 @@ object WordSpaceStrings {
         override val sectionData = "Data & privacy"
         override val offlineNote = "All data stays on this device. The app is offline, has no login and collects no data."
         override val settingsImport = "Import a list"
+        override val exportCsv = "Export learning data (CSV)"
+        override val exportJson = "Export progress JSON"
+        override val exportHint = "Save to a location you choose with the system file picker; no storage permission is needed. CSV columns: word, phonetic, pos, meaning, deck, interval, ease, due, reviews. The JSON includes full cards, review logs and settings."
+        override val exportCsvDone = "Learning data CSV exported"
+        override val exportJsonDone = "Progress JSON exported"
+        override val exportFailed = "Export failed, please try again"
         override val eraseAll = "Erase all data"
         override val resetAllConfirmTitle = "Erase all data?"
         override val resetAllConfirmBody = "All progress, settings and imported decks will be deleted; bundled decks reset. This cannot be undone."

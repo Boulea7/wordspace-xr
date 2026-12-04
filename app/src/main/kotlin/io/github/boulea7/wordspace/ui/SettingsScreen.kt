@@ -1,29 +1,41 @@
 package io.github.boulea7.wordspace.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Text
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.core.Settings
 import io.github.boulea7.wordspace.core.WordSpaceData
+import io.github.boulea7.wordspace.export.ExportPick
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.state.SubRoute
 import io.github.boulea7.wordspace.ui.components.LimitStepper
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.SettingSwitchRow
 import io.github.boulea7.wordspace.ui.components.WsButton
+import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsTone
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import kotlin.math.abs
 
 @Composable
-fun SettingsScreen(controller: StudyController, actions: WordSpaceActions) {
+fun SettingsScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    /** 仅 JVM 截图测试用：把长设置页停在指定初始滚动位置；生产默认 0。 */
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val settings = controller.data.settings
+    val context = LocalContext.current
 
     TabScreenScaffold(
         title = copy.settingsTitle,
@@ -31,6 +43,7 @@ fun SettingsScreen(controller: StudyController, actions: WordSpaceActions) {
         statsOpen = controller.statsBoardOpen,
         onStatsToggle = { actions.toggleStats(controller) },
         onLanguageToggle = { actions.toggleLanguage(controller) },
+        initialScrollDp = initialScrollDp,
     ) {
         // ---- 语言 ----
         WsPanel {
@@ -147,6 +160,34 @@ fun SettingsScreen(controller: StudyController, actions: WordSpaceActions) {
                 tone = WsTone.SECONDARY,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // 数据导出：SAF ACTION_CREATE_DOCUMENT，无需新增权限；CSV 为任务契约
+            // 9 列，JSON 为可选的完整进度导出。点击只拉起系统创建文档选择器，
+            // 写盘结果由 StudyController 经 ExportService 回调到状态胶囊。
+            MetaText(text = copy.exportHint)
+            WsButton(
+                text = copy.exportCsv,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    actions.cue.playClickCue()
+                    launchExportDocument(context, exportJson = false, controller = controller)
+                },
+                tone = WsTone.PRIMARY,
+                leadingIcon = WsIcons.Download,
+                enabled = !controller.exportBusy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            WsButton(
+                text = copy.exportJson,
+                onClick = {
+                    actions.haptic.confirmSelection()
+                    actions.cue.playClickCue()
+                    launchExportDocument(context, exportJson = true, controller = controller)
+                },
+                tone = WsTone.SECONDARY,
+                leadingIcon = WsIcons.Download,
+                enabled = !controller.exportBusy,
+                modifier = Modifier.fillMaxWidth(),
+            )
             WsButton(
                 text = copy.replayOnboarding,
                 onClick = {
@@ -229,4 +270,33 @@ private fun ChoiceRow(
             )
         }
     }
+}
+
+/**
+ * 经 [LaunchActivity] 注册的 SAF `CreateDocument` 拉起导出选择器；
+ * 选中 Uri 后交给 [StudyController] 序列化并写盘，取消不做任何事。
+ * 与导入向导共用同一个 `Context.findLaunchActivity()` 解包逻辑。
+ */
+private fun launchExportDocument(
+    context: Context,
+    exportJson: Boolean,
+    controller: StudyController,
+) {
+    val activity = context.findLaunchActivity()
+    if (activity == null) {
+        controller.onExportPickerFailed()
+        return
+    }
+    val onResult: (ExportPick) -> Unit = { pick ->
+        when (pick) {
+            is ExportPick.Picked -> if (exportJson) {
+                controller.exportProgressJson(pick.uri)
+            } else {
+                controller.exportWordsCsv(pick.uri)
+            }
+            ExportPick.Cancelled -> Unit
+            is ExportPick.Failed -> controller.onExportPickerFailed()
+        }
+    }
+    if (exportJson) activity.launchExportJson(onResult) else activity.launchExportCsv(onResult)
 }

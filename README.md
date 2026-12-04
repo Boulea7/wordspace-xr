@@ -28,7 +28,7 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 | 发音依赖额外音频或手动导入 | 发音用 Android 系统离线 TTS（`TextToSpeech`），零音频资源、零导入；语速 0.8/1.0/1.2× 可调、可自动朗读 |
 | 导入流程体验差 | SAF 选文件 → 后台解析 → 前 10 行预览与检测信息 → 一键新建词库；支持 CSV/TSV/分号/竖线与 Anki Notes 纯文本、UTF-8/GBK 自动检测、表头中英别名映射、文件内去重 |
 | 空间交互与多窗口能力弱 | 原生 Spatial Compose + PICO 设计组件：白色液态玻璃双面卡、注视高亮/捏合确认设计、60dp+ 热区、触觉与轻音效；主窗口 + 固定 id `wordspace_stats_board` 的 520×720 实时看板第二窗口共享状态 |
-| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储均为纯 Kotlin 并配 124 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 11 个 Roborazzi 截图测试） |
+| 闭源、不可审计 | Apache-2.0 开源；学习数据为标准 JSON（`org.json` + 原子写 + `.bak`），核心调度/解析/存储/导出均为纯 Kotlin 并配 137 个 JVM 单测（按 `app/build/test-results` XML 汇总，2026-12-04 全绿，含 12 个 Roborazzi 截图测试） |
 
 ## 功能一览
 
@@ -46,11 +46,13 @@ WordSpace 的立项动机，是 PICO 中国区商店里的同类付费背词产�
 - **导入向导**：`Intent.ACTION_OPEN_DOCUMENT`（`text/csv`、`text/tab-separated-values`、`text/plain`、`*/*`），`ContentResolver` 读取；单文件 ≤ 5 MB、≤ 20,000 行；解析在单线程 Executor 进行、主线程回调；
   预览前 10 行、检测格式/编码/分隔符、总行数/可导入/无效/文件内重复/与已有词库重复计数；预览屏可手动切换编码（自动/UTF-8/GBK）与分隔符（自动/Tab/逗号/分号/竖线）并重新解析；零有效行/编码异常留在预览屏显示内联错误；词库名默认取文件名且可编辑；确认后新建 `imp-*` 词库并原子落盘（提交幂等，防连点重复建库）；取消即丢弃；权限/IO/超限均有清晰中英文提示。
   **v1.0 导入裁剪**：SPEC 11.4 的六列手动映射下拉、11.1/11.6 的「导入到已有词库」目标选择、11.6 的重复三策略（跳过/覆盖并保留 SRS/全部导入）尚未提供；当前重复处理为文件内去重（保留第一条）+ 与已有词库同键仅计数提示，确认后一律写入新建词库。这些能力列入赛后路线图。
+- **音标码点规范化**：解析层 `core.IpaNormalizer` 把音标中的西里尔/遗留形似字母一对一映射为正确 IPA 码点（`ә` U+04D9→`ə` U+0259、`є` U+0454→`ɛ` U+025B、`ӡ` U+04E1→`ʒ` U+0292、`о` U+043E→`ɔ` U+0254、`а` U+0430→`ɑ` U+0251、`і` U+0456→`i` U+0069，含大写变体）；随包 TSV 源文件保持不变，内置 TSV 与 CSV/TSV/Anki、SAF 导入走同一 `DeckParser.mapRow` 收口全部生效。`IpaNormalizerTest` 逐条映射并断言全量 2100 张内置卡解析后的 IPA 不含任何 U+0400–U+04FF 西里尔码点。
+- **数据导出（SAF，零新增权限）**：设置 → 数据与隐私新增「导出学习数据（CSV）」与「导出进度 JSON」两个入口，经 `ActivityResultContracts.CreateDocument`（`ACTION_CREATE_DOCUMENT`）拉起系统文件选择器，由用户选定保存位置：CSV 为任务契约 9 列 `word,phonetic,pos,meaning,deck,interval,ease,due,reviews`（RFC4180 转义逗号/引号/换行、CRLF、UTF-8；`deck` 取当前语言词库显示名；interval/ease/due/reviews 对应 `intervalDays/ef/dueEpochMs/reps`）；可选 JSON 含完整卡片 SRS 字段、复习日志、会话、设置与每日计数。序列化是纯 Kotlin `core.DataExport`（`DataExportTest` 6 例：表头契约、经生产 RFC 解析器往返、逗号/引号/换行转义、JSON 往返、建议文件名），写盘由 `export.ExportService` 单线程后台执行、主线程回调状态胶囊；SAF Uri 自带授权，Manifest 仍无任何权限。设置页导出入口有专属 Roborazzi 真实渲染帧 `store/screens/real-settings-export-zh.png`。
 - **第二窗口（多窗口）**：固定容器 id `wordspace_stats_board` 的 520×720 Planar 竖版「实时学习看板」`WindowContainer`，与主窗口共享同一 `StateFlow`/Compose 状态仓库（`StudyController.shared` / `AppContainer`），评级后今日数字、本轮进度、四评级分布、近 7 天柱即时刷新；可移动/缩放/窗内关闭，反复开关不泄漏。
 - **统计**：连续天数、累计学习卡片/累计评级、近 30 天保持率（样本 <20 显示不足）、评级分布（堆叠条 + 四档图例）、近 7 天柱状、**近 18 周 × 7 天共 126 格学习日历热力图**（周一开头、按 04:00 学习日切分归属、5 档陶土透明度色阶 + 「少/多」图例与月份标签，外层语义节点播报活跃天数与评级总数；主统计页限宽 660dp 居中，`wordspace_stats_board` 看板窗口同步挂载）、未来 7 天到期预测、词库进度；独立统计看板窗口另含今日三数、本轮评级分布、连续天数与近 7 天柱。SPEC 规划的近 30 天柱状仍在赛后路线图。
 - **应用内法律面板**：设置 → 关于 →「开源许可 · 隐私 · 署名」进入只读 `LegalScreen` 子路由，随包分发四份法律文本资产（`app/src/main/assets/legal/`）：Apache License 2.0（应用代码）、ECDICT 词库 MIT、Noto Sans SC SIL OFL 1.1、中文隐私政策；索引页另提供「在 GitHub 查看源代码」入口。资产存在性/关键标记与 `LegalDocs` 注册表一一对应由 `LegalAssetsTest` 守卫，并附索引页与 Apache 文档页两张 Roborazzi 真实渲染截图；`tools/spatial-lint` strict 对全仓 0 findings。
 - **双语与无障碍**：全部用户可见文案走 `WordSpaceCopy` 中英键表（`WordSpaceStrings.kt`），切换即时重组生效；减少透明度（所有玻璃面切实底 + 暖发丝边）、三档字号（1.0/1.15/1.3，经 `LocalDensity.fontScale`）、减少动效、TTS 语速与自动发音开关；所有可点元素 ≥60dp 热区并带 `contentDescription`。
-- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/存储/导入规划/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 124 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 15 个 XML 汇总：failures/errors/skipped 均为 0，其中含 11 个 Roborazzi 截图测试；2026-12-04 实测口径）。
+- **数据与稳定性**：`filesDir/wordspace/wordspace.json` 单文件，tmp+fsync+原子 rename、`.bak` 备份、损坏隔离与备份恢复、`schemaVersion` 迁移框架；Application `onStop` 强制落盘；TTS 为 applicationContext 级单例；控制器只持有 Application Context，不泄漏 Activity；核心调度/错词/队列/统计日历/解析/音标规范化/存储/导入规划/导出序列化/法律资产均为纯 Kotlin 或资产守卫并配 JVM 单测（**当前 137 个测试全部通过**，按 `app/build/test-results/testDebugUnitTest` 下 17 个 XML 汇总：failures/errors/skipped 均为 0，其中含 12 个 Roborazzi 截图测试；2026-12-04 实测口径）。
 
 ## 商店物料与功能图
 
@@ -131,7 +133,7 @@ uv run --no-project --with pillow python3 tools/make_app_icons.py
 
 ```sh
 ./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 124 个 JVM 单元测试（含 11 个 Roborazzi 截图测试；SM-2、错词状态机、队列 peek、统计日历、解析、存储、导入规划、双语键对齐、法律资产守卫）
+./gradlew testDebugUnitTest      # 137 个 JVM 单元测试（含 12 个 Roborazzi 截图测试；SM-2、错词状态机、队列 peek、统计日历、解析、音标规范化、CSV/JSON 导出、存储、导入规划、双语键对齐、法律资产守卫）
 ./gradlew assembleRelease        # 产物 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
@@ -150,7 +152,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
 ```
 
-最近一次实跑（2026-12-04，vendored 副本与上游 kit HEAD `6d19f3c` 双跑一致）：扫描 61 个文件，PASS 0 errors、0 warnings，退出码 0。
+最近一次实跑（2026-12-04，vendored 副本与上游 kit HEAD `6d19f3c` 双跑一致；新增音标规范化与导出代码后复跑）：扫描 66 个文件，PASS 0 errors、0 warnings，退出码 0。
 `.github/workflows/ci.yml` 在 GitHub Actions（JDK 21）中依次运行 `:app:testDebugUnitTest` + `:app:assembleRelease`、上述 spatial-lint strict 门禁，以及 `tools/build_decks.py` 的词库行数（1000/800/300）与表头一致性检查。
 
 ## Vibe Lab / Space Program 提交底稿
@@ -178,7 +180,7 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
   （仅 AndroidX 自动生成的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`），源码无网络请求/统计/登录。
 - 学习数据仅存应用私有目录 `filesDir/wordspace/wordspace.json`（`allowBackup=false`、原子写 + `.bak`），
   设置内「清空全部数据」可删除。
-- SAF 导入仅获得用户所选单个文件的临时读取授权；TTS 由系统引擎提供。
+- SAF 导入仅获得用户所选单个文件的临时读取授权；SAF 导出仅向用户通过「创建文档」选定的单个 Uri 写入；TTS 由系统引擎提供。
 - 联系方式走 [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues)，仓库公开材料不含真实姓名、手机号或邮箱。
 
 ## 数据来源与许可
@@ -196,13 +198,13 @@ WordSpace 完全离线，隐私政策见仓库根的 **[PRIVACY.md](PRIVACY.md)*
 - **应用内法律文本**：上述 Apache-2.0、ECDICT MIT、Noto OFL 1.1 全文与中文隐私政策复制于
   `app/src/main/assets/legal/`（来源、上游日期与 SHA-256 台账见该目录 `README.md`），由
   `LegalScreen` 只读展示、`LegalAssetsTest` 守卫，设置 → 关于 →「开源许可 · 隐私 · 署名」进入。
-- 导入功能只读取用户通过系统文件选择器显式授予的文件，不申请存储权限。
+- 导入功能只读取用户通过系统文件选择器显式授予的文件；导出功能只写入用户通过「创建文档」选择器显式指定的文件；均不申请存储权限。
 
 ## 真机验收状态（待完成项，如实记录）
 
 代码侧防护（进程级单例 `StudyController`/`AppContainer`、tmp+fsync+原子 rename+`.bak`、
-Application `onStop` 强制落盘、TTS 应用级单例、124 个 JVM 测试全绿、JDK17/21 构建成功、
-spatial-lint strict 2026-12-04 实跑 61 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
+Application `onStop` 强制落盘、TTS 应用级单例、137 个 JVM 测试全绿、JDK17/21 构建成功、
+spatial-lint strict 2026-12-04 实跑 66 文件 0 错 0 警（见上文静态门禁节）、checker 结论 PASS（0 FAIL））已就位，但以下事项必须在用户的 PICO Space Pro 上人工完成：
 
 - 注视 + 捏合、手柄射线/扳机、蓝牙键盘、系统 TTS 离线语音的真机验收；
 - 按 `docs/SPEC.md` 16.3 执行 30 分钟 soak（每轮 ≥40 卡含两次 AGAIN 入错词本、统计窗开关 2 次核对同步、
@@ -215,10 +217,10 @@ spatial-lint strict 2026-12-04 实跑 61 文件 0 错 0 警（见上文静态门
 当前 v1.0（PICO Space Program 参赛版）已交付完整学习闭环、导入、双窗口、双语与无障碍基线。
 后续候选（不在当前版本承诺内）：
 
-- APKG / Anki 牌组二进制与媒体导入、CSV/JSON 导出；
+- APKG / Anki 牌组二进制与媒体导入；
 - 更多内置词库（考研/托福/雅思等）；
 - 25 分钟长会话休息提示、更多无障碍与对比度降级；
-- 可选的端侧数据备份/导出与多设备迁移（仍不做云账号）；
+- 端侧数据备份与多设备迁移（本地 CSV/JSON 导出已在 v1.0 交付，仍不做云账号）；
 - 赛后基于错词本的低门槛复习小游戏皮肤（不替代 SM-2 调度）；
 - 近 30 天柱状统计、空间音频（SP-A11Y/音频 ECS 接线）与 Volumetric word wall 等更激进的空间化表达。
 
@@ -248,7 +250,19 @@ three-layer "card table": two non-destructively peeked upcoming queue cards rend
 The full-width Show-Answer CTA aligns exactly with the post-flip grade row (render assertion:
 x=112..2128 px, width 2016 px at 2x). Keyboard shortcuts: `Space/Enter` flip, `1–4` grade, `R` replay,
 `Esc` back. Import supports CSV/TSV/semicolon/pipe and Anki plain text with UTF-8/GBK detection,
-delimiter detection and a 10-row preview. Statistics include the day streak, total cards studied and
+delimiter detection and a 10-row preview. A pure core `IpaNormalizer` maps Cyrillic/legacy look-alike
+letters in phonetics to the canonical IPA code points (`ә` U+04D9→`ə` U+0259, `є` U+0454→`ɛ` U+025B,
+`ӡ` U+04E1→`ʒ`, `о` U+043E→`ɔ`, `а` U+0430→`ɑ`, `і` U+0456→`i`, plus uppercase variants) at the single
+parser row-mapping choke point, so the shipped TSV sources stay untouched and every CSV/TSV/Anki/SAF
+import is normalized too; a full-deck test asserts no U+0400–U+04FF Cyrillic code point remains in any
+parsed IPA across all 2100 cards. Settings → Data & privacy also offers SAF export with no new
+permission: **Export learning data (CSV)** writes the nine contract columns
+`word,phonetic,pos,meaning,deck,interval,ease,due,reviews` (RFC4180 escaping for commas/quotes/newlines,
+CRLF, UTF-8; deck uses the localized deck name) and an optional **Export progress JSON** with full
+card SRS fields, review logs, sessions, settings and daily counters. Serialization is pure Kotlin
+`core.DataExport` (six JVM tests cover the header contract, a round-trip through the production RFC
+parser, escaping and JSON round-trip); `export.ExportService` writes on a background thread. The export
+entry has its own Roborazzi frame `store/screens/real-settings-export-zh.png`. Statistics include the day streak, total cards studied and
 total reviews, 30-day retention (with a low-sample state), grade distribution with a stacked bar and
 legend, a last-7-day bar chart, an 18-week × 7-day (126-cell) study calendar heatmap (Monday-first,
 04:00 study-day rollover, five Clay alpha tiers with Less/More legend and month labels; mounted in
@@ -267,14 +281,15 @@ verification) and physical keyboard are all supported paths.
 `INTERNET` (verified with aapt2 on debug and release APKs); there is no network code, analytics or
 login. Progress lives in app-private `filesDir/wordspace/wordspace.json` with atomic writes and a `.bak`
 backup (`allowBackup=false`), and **Settings → Data & privacy → Erase all data** deletes it. SAF import
-reads only the single file the user picks. See [PRIVACY.md](PRIVACY.md).
+reads only the single file the user picks; SAF export writes only to the single Uri the user creates
+via the system document picker. See [PRIVACY.md](PRIVACY.md).
 
 **Build:** JDK 17 (Vibe Lab cloud) or JDK 21 (local, verified), Android SDK 35, Gradle 8.13 wrapper,
 AGP 8.13.2, Kotlin 2.1.20, PICO Spatial BOM 6.3.4, arm64-v8a only, `useLegacyPackaging=false`.
 
 ```sh
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest      # 124 JVM unit tests (incl. 11 Roborazzi screenshot tests), all green per the app/build/test-results XML aggregate (15 XMLs) on 2026-12-04
+./gradlew testDebugUnitTest      # 137 JVM unit tests (incl. 12 Roborazzi screenshot tests), all green per the app/build/test-results XML aggregate (17 XMLs) on 2026-12-04
 ./gradlew assembleRelease        # unsigned release APK; Vibe Lab signs in the cloud
 ```
 
@@ -301,6 +316,6 @@ derived from ECDICT (MIT; full text in `third_party/ECDICT/LICENSE`, provenance 
 `third_party/README.md`); the Noto Sans SC store font is SIL OFL 1.1. All four legal texts are also
 shipped as in-app assets and shown by the read-only Legal panel (Settings → About). A vendored
 zero-dependency PICO spatial-lint runs `node tools/spatial-lint/cli.mjs --strict --ignore
-tools/spatial-lint/test .` (61 files, 0 errors / 0 warnings on 2026-12-04; provenance in
+tools/spatial-lint/test .` (66 files, 0 errors / 0 warnings on 2026-12-04 after the IPA-normalizer and export additions; provenance in
 `tools/spatial-lint/PROVENANCE.md`) and `.github/workflows/ci.yml` runs unit tests, release assemble,
 the lint gate and deck consistency checks. Contact via [GitHub Issues](https://github.com/Boulea7/wordspace-xr/issues).

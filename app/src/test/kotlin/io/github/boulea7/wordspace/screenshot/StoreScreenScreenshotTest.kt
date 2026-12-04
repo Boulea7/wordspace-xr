@@ -20,6 +20,7 @@ import io.github.boulea7.wordspace.ui.LegalScreen
 import io.github.boulea7.wordspace.ui.LegalTextLoader
 import io.github.boulea7.wordspace.ui.StatsBoardContent
 import io.github.boulea7.wordspace.ui.StatsScreen
+import io.github.boulea7.wordspace.ui.SettingsScreen
 import io.github.boulea7.wordspace.ui.StatusCapsuleContent
 import io.github.boulea7.wordspace.ui.StudyScreen
 import io.github.boulea7.wordspace.ui.TodayScreen
@@ -242,6 +243,24 @@ class StoreScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realSettingsExportChinese() {
+        val controller = StoreScreenFixtures.todayController(AppLanguage.ZH)
+        captureStorePng(
+            fileName = "real-settings-export-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = true) {
+                // Seam 初值见 SETTINGS_EXPORT_SEAM_DP：把设置页滚到「数据与隐私」
+                // 面板，使「导出学习数据（CSV）」主按钮与「导出进度 JSON」次按钮
+                // 连同说明文字完整落在滚动视口内（底部状态胶囊不遮挡按钮）。
+                SettingsScreen(controller, testActions(), initialScrollDp = SETTINGS_EXPORT_SEAM_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
     fun realLegalIndexChinese() {
         val controller = StoreScreenFixtures.todayController(AppLanguage.ZH)
         captureStorePng(
@@ -450,6 +469,10 @@ class StoreScreenScreenshotTest {
         // 670dp positions the capped (660dp) panel with ~20dp margins inside the
         // 428dp scroll viewport (tuned from the rendered PNG geometry).
         private val CALENDAR_SEAM_DP = 670.dp
+        // Settings seam: scroll the long settings column to the 数据与隐私 panel
+        // so the new SAF export entry (CSV primary + JSON secondary + hint) is
+        // fully visible above the bottom status capsule (tuned from PNG).
+        private val SETTINGS_EXPORT_SEAM_DP = 1110.dp
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f

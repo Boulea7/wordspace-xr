@@ -13,6 +13,7 @@ import io.github.boulea7.wordspace.core.CardState
 import io.github.boulea7.wordspace.core.Clock
 import io.github.boulea7.wordspace.core.DailyCount
 import io.github.boulea7.wordspace.core.DailyCounters
+import io.github.boulea7.wordspace.core.DataExport
 import io.github.boulea7.wordspace.core.Deck
 import io.github.boulea7.wordspace.core.DeckParser
 import io.github.boulea7.wordspace.core.Grade
@@ -193,6 +194,11 @@ class StudyController(
         private set
     /** 预览屏内联错误（零有效行 / 手动重解析失败）；非 null 时在预览面板显示错误条。 */
     var importAdjustError by mutableStateOf<String?>(null)
+        private set
+
+    // ---- 数据导出（SAF CREATE_DOCUMENT → 核心纯序列化 → ExportService 写盘）----
+    /** 导出写盘在途标志：防止快速连点拉起多个创建文档选择器 / 重复写。 */
+    var exportBusy by mutableStateOf(false)
         private set
     /** 当前导入文件的 SAF Uri，供编码 / 分隔符调整后用新选项重新解析。 */
     private var importUri: Uri? = null
@@ -646,6 +652,47 @@ class StudyController(
             subStack.removeAt(subStack.lastIndex)
         }
         subStack.add(target)
+    }
+
+    // ------------------------------------------------------------------
+    // 数据导出（SAF ACTION_CREATE_DOCUMENT）
+    // ------------------------------------------------------------------
+
+    /**
+     * 把用户全部单词序列化为任务契约 9 列 CSV 并写入 SAF 创建的 [uri]。
+     * 词库列取当前语言的词库显示名；序列化是纯核心函数，写盘在 ExportService 后台线程。
+     */
+    fun exportWordsCsv(uri: Uri) {
+        if (exportBusy) return
+        val deckNames = data.decks.associate { it.id to it.displayName(language) }
+        val csv = DataExport.wordsCsv(data.cards, deckNames)
+        writeExport(uri, csv, copy.exportCsvDone)
+    }
+
+    /** 把完整进度（卡片 SRS / 日志 / 会话 / 设置）序列化为 JSON 并写入 [uri]。 */
+    fun exportProgressJson(uri: Uri) {
+        if (exportBusy) return
+        val json = DataExport.progressJson(data, nowMs())
+        writeExport(uri, json, copy.exportJsonDone)
+    }
+
+    /** SAF 创建文档选择器本身无法拉起（无处理应用等）。 */
+    fun onExportPickerFailed() {
+        showStatus(copy.exportFailed)
+    }
+
+    private fun writeExport(uri: Uri, content: String, successStatus: String) {
+        val service = container?.exportService
+        if (service == null) {
+            // 无容器的 JVM 控制器（截图/单测）不执行真实写盘。
+            showStatus(copy.exportFailed)
+            return
+        }
+        exportBusy = true
+        service.writeText(uri, content) { ok ->
+            exportBusy = false
+            showStatus(if (ok) successStatus else copy.exportFailed)
+        }
     }
 
     // ------------------------------------------------------------------

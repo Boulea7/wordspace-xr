@@ -527,7 +527,7 @@ private fun delimiterLabel(delimiter: Char, copy: WordSpaceCopy): String = when 
 }
 
 /** 从 Compose 的 LocalContext 解包到承载 Composition 的 [LaunchActivity]。 */
-private tailrec fun Context.findLaunchActivity(): LaunchActivity? = when (this) {
+internal tailrec fun Context.findLaunchActivity(): LaunchActivity? = when (this) {
     is LaunchActivity -> this
     is ContextWrapper -> baseContext.findLaunchActivity()
     else -> null
