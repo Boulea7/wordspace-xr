@@ -34,6 +34,7 @@ import io.github.boulea7.wordspace.ui.components.StudyCalendarHeatmap
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsFlatCard
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsGlassSurface
 import java.time.LocalDate
@@ -241,8 +242,7 @@ internal fun StatsBoardContent(
 private fun BoardNumber(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(WordSpaceTokens.GlassSurface)
+            .wsFlatCard(shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel), hairline = true)
             .padding(vertical = WordSpaceTokens.CardPadding, horizontal = WordSpaceTokens.Space8),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),

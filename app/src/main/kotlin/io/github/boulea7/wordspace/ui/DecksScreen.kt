@@ -54,6 +54,7 @@ import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsIconButton
 import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsFlatCard
 import io.github.boulea7.wordspace.ui.components.wsSwitchColors
 import io.github.boulea7.wordspace.ui.components.wsTextFieldColors
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
@@ -158,8 +159,8 @@ private fun DeckRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(WordSpaceTokens.GlassSurface)
+            // P2-9：列表内卡统一发丝边（保留 hover/clickable/semantics/padding 顺序）。
+            .wsFlatCard(shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel), hairline = true)
             .spatialHoverEffect()
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = deck.displayName(controller.language) }

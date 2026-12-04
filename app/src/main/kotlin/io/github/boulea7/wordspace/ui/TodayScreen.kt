@@ -39,6 +39,7 @@ import io.github.boulea7.wordspace.ui.components.WsIconButton
 import io.github.boulea7.wordspace.ui.components.WsIcons
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsFlatCard
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import io.github.boulea7.wordspace.tokens.wsHitTarget
 import androidx.compose.ui.draw.clip
@@ -304,8 +305,8 @@ private fun CountTile(value: Int, label: String, modifier: Modifier = Modifier, 
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(WordSpaceTokens.GlassSurface)
+            // P2-9：内卡统一 wsFlatCard + 1dp Hairline 发丝边（窗面才用渐变反光环）。
+            .wsFlatCard(shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel), hairline = true)
             .padding(WordSpaceTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -248,13 +248,21 @@ fun MetaText(
     )
 }
 
-/** 扁平柔白卡片面（列表行 / 指标块），避免在窗口玻璃上叠第二层玻璃。 */
+/**
+ * 扁平柔白卡片面（列表行 / 指标块），避免在窗口玻璃上叠第二层玻璃。
+ *
+ * [hairline] 为 true 时在 clip/填充之后补 1dp [WordSpaceTokens.Hairline] 暖灰发丝边
+ * （glass 评审 P2-9 / SPEC 13.4：内卡用不透明度差 + 发丝线区分层级；渐变反光环只
+ * 属于 [wsGlassSurface] 承载窗面）。
+ */
 fun Modifier.wsFlatCard(
     shape: RoundedCornerShape = RoundedCornerShape(WordSpaceTokens.RadiusPanel),
     opaque: Boolean = false,
+    hairline: Boolean = false,
 ): Modifier = this
     .clip(shape)
     .background(if (opaque) WordSpaceTokens.OpaquePanel else WordSpaceTokens.GlassSurface)
+    .then(if (hairline) Modifier.border(1.dp, WordSpaceTokens.Hairline, shape) else Modifier)
 
 @Composable
 fun Badge(text: String, tone: WsTone = WsTone.OK, modifier: Modifier = Modifier) {

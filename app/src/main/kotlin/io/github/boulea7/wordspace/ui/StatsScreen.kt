@@ -34,6 +34,7 @@ import io.github.boulea7.wordspace.ui.components.StudyCalendarHeatmap
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsFlatCard
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import java.time.DayOfWeek
 
@@ -189,8 +190,7 @@ private const val CALENDAR_MAIN_MAX_WIDTH_DP = 660
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hint: String? = null) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(WordSpaceTokens.GlassSurface)
+            .wsFlatCard(shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel), hairline = true)
             .padding(WordSpaceTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(WordSpaceTokens.Space4),
     ) {

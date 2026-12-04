@@ -29,6 +29,7 @@ import io.github.boulea7.wordspace.ui.components.EmptyState
 import io.github.boulea7.wordspace.ui.components.MetaText
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsTone
+import io.github.boulea7.wordspace.ui.components.wsFlatCard
 import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 
 @Composable
@@ -146,8 +147,8 @@ private fun MistakeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(WordSpaceTokens.RadiusPanel))
-            .background(WordSpaceTokens.GlassSurface)
+            // P2-9：错词行统一 wsFlatCard + Hairline 发丝边。
+            .wsFlatCard(shape = RoundedCornerShape(WordSpaceTokens.RadiusPanel), hairline = true)
             .spatialHoverEffect()
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = "$word $meaning" }

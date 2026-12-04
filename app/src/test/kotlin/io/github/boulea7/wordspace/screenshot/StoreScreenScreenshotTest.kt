@@ -1,15 +1,20 @@
 package io.github.boulea7.wordspace.screenshot
 
 import android.app.Application
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.boulea7.wordspace.WordSpaceTextDensity
@@ -108,6 +113,27 @@ import java.io.FileInputStream
  */
 @RunWith(RobolectricTestRunner::class)
 class StoreScreenScreenshotTest {
+
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun storeBackdropAssetExists() {
+        // glass P1-3：截图宿主的高色彩复杂度房间背景放在 test 源集资源
+        // （app/src/test/resources/store-backdrop/room.jpg），只供 JVM 渲染、不进 APK。
+        val stream = StoreScreenScreenshotTest::class.java
+            .getResourceAsStream("/store-backdrop/room.jpg")
+        assertTrue("test resource /store-backdrop/room.jpg must exist on the test classpath", stream != null)
+        stream!!.use { input ->
+            val bytes = input.readBytes()
+            assertTrue("room.jpg must be a real >100KB backdrop, got ${bytes.size}B", bytes.size > 100_000)
+            assertTrue(
+                "room.jpg must be a JPEG (FF D8 FF magic), got ${bytes.take(3).joinToString { "%02X".format(it) }}",
+                bytes.size >= 3 &&
+                    bytes[0] == 0xFF.toByte() &&
+                    bytes[1] == 0xD8.toByte() &&
+                    bytes[2] == 0xFF.toByte(),
+            )
+        }
+    }
 
     @Test
     @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
@@ -521,9 +547,39 @@ class StoreScreenScreenshotTest {
     }
 
     /**
+     * 截图宿主背景（glass 升级点 1 / P1-3）：高色彩复杂度的真实房间照片
+     * （test 资源 `/store-backdrop/room.jpg`，1920×1200）经 ContentScale.Crop
+     * 铺满面板，让 86% 暖奶白玻璃窗的光边/打光/暖影与半透叠色被看见。
+     * 资源缺失或解码异常时回退旧的 WarmBackdropBrush 暖色渐变，保证 CI /
+     * 解码异常不会让整组截图测试失败。背景作为最底层子节点，玻璃窗与胶囊叠在其上。
+     */
+    @Composable
+    private fun StoreRoomBackdrop() {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val bmp = remember {
+                runCatching {
+                    BitmapFactory.decodeStream(
+                        StoreScreenScreenshotTest::class.java.getResourceAsStream("/store-backdrop/room.jpg"),
+                    )
+                }.getOrNull()
+            }
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize().background(WarmBackdropBrush))
+            }
+        }
+    }
+
+    /**
      * Replicates the main `DefaultWindowContainer` content box from
      * [io.github.boulea7.wordspace.WordSpaceApp] / [io.github.boulea7.wordspace.ui.WordSpaceRoot]:
-     * full-panel warm backdrop (the Spatial material background stand-in), the
+     * full-panel room backdrop (the Spatial material background stand-in), the
      * 24dp outer padding, the white-liquid-glass window surface (GlassWindow
      * 86% warm cream + 1.5dp rim), and the 24dp inner padding around the page.
      * The native leading TabBar is a Spatial navigation host and is not part of
@@ -538,10 +594,9 @@ class StoreScreenScreenshotTest {
     ) {
         WordSpaceTextDensity(controller) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(WarmBackdropBrush),
+                modifier = Modifier.fillMaxSize(),
             ) {
+                StoreRoomBackdrop()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -573,10 +628,9 @@ class StoreScreenScreenshotTest {
     private fun StatsBoardHost(controller: io.github.boulea7.wordspace.state.StudyController) {
         WordSpaceTextDensity(controller) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(WarmBackdropBrush),
+                modifier = Modifier.fillMaxSize(),
             ) {
+                StoreRoomBackdrop()
                 // Scroll the chart column ~56dp so the 7 bars keep their rounded
                 // tops/bottoms, the weekday labels and the retention line are all
                 // inside the 720dp board's bounded chart viewport.
