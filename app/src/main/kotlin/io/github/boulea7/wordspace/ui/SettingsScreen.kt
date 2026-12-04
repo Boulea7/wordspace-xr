@@ -150,7 +150,11 @@ fun SettingsScreen(
             )
         }
 
-        // ---- 数据与隐私 ----
+        // ---- 数据与隐私（隐私说明 + 导入 + 导出）----
+        // 原单面板把导入、导出、重看引导、清空全部六个动作堆在一张卡里，高度超过
+        // 428dp 滚动视口，store 导出帧只能在面板中部硬切。按设置页既有「一类一卡」
+        // 节奏拆成两张卡：本卡收隐私说明 / 导入 / 导出，导出帧可完整收进本卡圆角内；
+        // 重看引导与清空数据归入下一张「数据管理」卡，破坏性操作与导出动作天然隔离。
         WsPanel {
             SectionHeading(copy.sectionData)
             MetaText(text = copy.offlineNote)
@@ -188,6 +192,11 @@ fun SettingsScreen(
                 enabled = !controller.exportBusy,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+
+        // ---- 数据管理（引导重播 / 清空全部；破坏性操作独立成组）----
+        WsPanel {
+            SectionHeading(copy.sectionDataManage)
             WsButton(
                 text = copy.replayOnboarding,
                 onClick = {

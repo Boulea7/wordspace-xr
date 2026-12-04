@@ -469,10 +469,12 @@ class StoreScreenScreenshotTest {
         // 670dp positions the capped (660dp) panel with ~20dp margins inside the
         // 428dp scroll viewport (tuned from the rendered PNG geometry).
         private val CALENDAR_SEAM_DP = 670.dp
-        // Settings seam: scroll the long settings column to the 数据与隐私 panel
-        // so the new SAF export entry (CSV primary + JSON secondary + hint) is
-        // fully visible above the bottom status capsule (tuned from PNG).
-        private val SETTINGS_EXPORT_SEAM_DP = 1110.dp
+        // Settings seam: scroll the long settings column so the「数据与隐私」
+        // panel（隐私说明 + 导入词表 + 导出提示 + CSV 主钮 + JSON 次钮）完整落在
+        // 428dp 滚动视口内：面板顶部圆角与上一面板底边都不被切，面板自身的
+        // 底部圆角（JSON 钮之后的 20dp 卡内边距）完整可见；下一张「数据管理」
+        // 卡（重看引导 / 清空）整体位于视口下沿之外。1105dp 由渲染 PNG 几何标定。
+        private val SETTINGS_EXPORT_SEAM_DP = 1105.dp
 
         /** 翻页透视帧的确定性进度（0.38 → 68.4°，正面、换面边界之前）。 */
         private const val FLIP_PERSPECTIVE_PROGRESS = 0.38f

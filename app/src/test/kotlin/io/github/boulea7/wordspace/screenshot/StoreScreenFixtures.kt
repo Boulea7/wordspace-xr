@@ -34,8 +34,21 @@ import java.time.ZoneId
 object StoreScreenFixtures {
 
     private val zone: ZoneId = ZoneId.systemDefault()
+
+    /**
+     * 固定采样「今天」与时钟：store 帧的示例状态必须跨次运行可复现。
+     * 旧实现直接用 [System.currentTimeMillis] + [LocalDate.now]，同一天上午
+     * 09:03 首录与下午 13:08 重录之间，脚本化的「今天 10:30」复习历史卡越过
+     * 1m/10m 学习步到期点，今日页「到期复习」从 49 漂到 54、主 CTA 剩余 57→62，
+     * 与 store/README.md 记录的帧内容不一致。固定到首版帧录制日 2026-12-04 09:00
+     * （本机 +08:00，处于 04:00 学习日分界之后、当天 10:30 脚本历史之前），
+     * [dayAt] 也基于同一固定日期；today/decks/settings 控制器另经 [MutableClock]
+     * 注入同一时刻——否则控制器队列计数仍读系统墙钟，下午重录依旧漂移。
+     * 所有帧的数字与布局由此确定性复现。
+     */
+    private val fixedToday: LocalDate = LocalDate.of(2026, 12, 4)
+    private val nowMs: Long = fixedToday.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
     private val calendar = StudyCalendar(zone)
-    private val nowMs: Long = System.currentTimeMillis()
     private val todayKey: String = calendar.currentDayKey(nowMs)
 
     /** Fixed panel sizes read from the code / manifest (dp at xhdpi, density 2). */
@@ -86,7 +99,7 @@ object StoreScreenFixtures {
         }
 
         fun dayAt(offsetDays: Long, hour: Int = 10, minute: Int = 30): Long =
-            LocalDate.now(zone).minusDays(offsetDays)
+            fixedToday.minusDays(offsetDays)
                 .atTime(hour, minute)
                 .atZone(zone)
                 .toInstant()
@@ -177,7 +190,7 @@ object StoreScreenFixtures {
             ),
             updatedAtEpochMs = nowMs,
         )
-        return StudyController().also { controller ->
+        return StudyController(injectedClock = MutableClock(nowMs)).also { controller ->
             controller.seedDataForTest(data)
             controller.showStatus(controller.copy.statusReady)
         }
@@ -246,7 +259,7 @@ object StoreScreenFixtures {
         }
 
         fun dayAt(offsetDays: Long, hour: Int = 10, minute: Int = 15): Long =
-            LocalDate.now(zone).minusDays(offsetDays)
+            fixedToday.minusDays(offsetDays)
                 .atTime(hour, minute)
                 .atZone(zone)
                 .toInstant()
@@ -364,7 +377,7 @@ object StoreScreenFixtures {
         }
 
         fun dayAt(offsetDays: Long, hour: Int, minute: Int = 0): Long =
-            LocalDate.now(zone).minusDays(offsetDays)
+            fixedToday.minusDays(offsetDays)
                 .atTime(hour, minute)
                 .atZone(zone)
                 .toInstant()

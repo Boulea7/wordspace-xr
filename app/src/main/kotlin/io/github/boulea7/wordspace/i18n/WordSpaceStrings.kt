@@ -284,6 +284,8 @@ interface WordSpaceCopy {
     val resetAllConfirmBody: String
     val resetAllConfirmButton: String
     val replayOnboarding: String
+    /** 设置页「数据管理」分组标题（重看首次引导 / 清空全部数据）。 */
+    val sectionDataManage: String
     val about: String
     val version: (String) -> String
     val license: String
@@ -604,6 +606,7 @@ object WordSpaceStrings {
         override val resetAllConfirmBody = "将删除全部学习记录、设置和导入的词库；内置词库恢复为初始状态。此操作不可撤销。"
         override val resetAllConfirmButton = "全部清空"
         override val replayOnboarding = "重新查看首次引导"
+        override val sectionDataManage = "数据管理"
         override val about = "关于"
         override val version: (String) -> String = { v -> "版本 $v" }
         override val license = "开源许可：Apache License 2.0"
@@ -910,6 +913,7 @@ object WordSpaceStrings {
         override val resetAllConfirmBody = "All progress, settings and imported decks will be deleted; bundled decks reset. This cannot be undone."
         override val resetAllConfirmButton = "Erase everything"
         override val replayOnboarding = "Replay first-run guide"
+        override val sectionDataManage = "Data management"
         override val about = "About"
         override val version: (String) -> String = { v -> "Version $v" }
         override val license = "Open source: Apache License 2.0"

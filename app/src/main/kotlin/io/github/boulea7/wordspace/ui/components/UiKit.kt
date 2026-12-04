@@ -1,6 +1,7 @@
 package io.github.boulea7.wordspace.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -112,12 +113,23 @@ fun WsButton(
         WsTone.ACCENT -> WordSpaceTokens.ClayInk
         WsTone.GHOST -> WordSpaceTokens.TextPrimary
     }
+    val controlShape = RoundedCornerShape(WordSpaceTokens.RadiusControl)
+    // 次级按钮容器与 WsPanel 同为 GlassSurface（72% 暖奶白）：叠在同材质面板内时
+    // 单色填充完全融于面板，只剩居中文字，读起来像游离标签（store 设置帧实测）。
+    // 按 glass/v1 次级控件配方补 1dp 暖灰发丝边（RimHairline = HairlineStrong .22，
+    // 与 WsPanel 边框同族、比面板 Hairline .14 更强），容器边界在任何叠层上都可见；
+    // 不引入黑色/深灰实色描边（令牌注释与 CE-001 约束）。GHOST 保持纯透明。
+    val rimModifier = if (tone == WsTone.SECONDARY) {
+        Modifier.border(width = 1.dp, color = WordSpaceTokens.RimHairline, shape = controlShape)
+    } else {
+        Modifier
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.wsHitTarget(),
+        modifier = modifier.wsHitTarget().then(rimModifier),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
-        shape = RoundedCornerShape(WordSpaceTokens.RadiusControl),
+        shape = controlShape,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
