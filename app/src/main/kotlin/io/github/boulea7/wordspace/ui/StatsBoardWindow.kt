@@ -30,6 +30,7 @@ import io.github.boulea7.wordspace.data.AppContainer
 import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.MiniBarChart
 import io.github.boulea7.wordspace.ui.components.MetaText
+import io.github.boulea7.wordspace.ui.components.StudyCalendarHeatmap
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
@@ -205,6 +206,25 @@ internal fun StatsBoardContent(
             val retention = snapshot.retention30.percent
             MetaText(
                 text = if (retention != null) "${copy.statsRetention} $retention%" else copy.statsRetentionLowSample,
+            )
+
+            // 近 18 周学习日历（与统计页同一组件/同一快照网格）；看板内宽度自适应，
+            // 520dp 板内每格约 20–22dp。标题用 BodySize 与看板其余段标题一致。
+            Text(
+                text = copy.statsCalendarTitle,
+                fontSize = WordSpaceTokens.BodySize,
+                fontWeight = FontWeight.SemiBold,
+                color = WordSpaceTokens.TextPrimary,
+            )
+            val calendarGrid = snapshot.calendarGrid
+            val activeDays = calendarGrid.flatten().count { it.dayKey != null && it.count > 0 }
+            val totalGrades = calendarGrid.flatten().sumOf { it.count }
+            StudyCalendarHeatmap(
+                weeks = calendarGrid,
+                contentDescription = copy.a11yCalendarGrid(activeDays, totalGrades),
+                language = controller.language,
+                legendLess = copy.statsCalendarLegendLess,
+                legendMore = copy.statsCalendarLegendMore,
             )
         }
 

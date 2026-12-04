@@ -1,10 +1,18 @@
 package io.github.boulea7.wordspace.core
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** 某学习日的评级数（柱状图/日历聚合）。 */
 data class DayCount(val dayKey: String, val count: Int)
+
+/**
+ * 学习日历热力图的一格。
+ * @param dayKey 学习日 `yyyy-MM-dd`；null 表示今天之后的补位格（渲染为透明空位，不计档）。
+ * @param count 该学习日的评级条数（无日志补 0）。
+ */
+data class HeatCell(val dayKey: String?, val count: Int)
 
 /** 未来某天的预计到期卡片数（预测）。 */
 data class ForecastDay(val dayKey: String, val date: LocalDate, val dueCount: Int)
@@ -32,6 +40,8 @@ data class StatsSnapshot(
     val gradeDistribution: Map<Grade, Int>,
     val last7Days: List<DayCount>,
     val last30Days: List<DayCount>,
+    /** 近 18 周学习日历网格：外层 18 个周列、每列 7 行（周一→周日），严格 126 格。 */
+    val calendarGrid: List<List<HeatCell>>,
     val forecastNext7Days: List<ForecastDay>,
     val deckProgress: List<DeckProgress>,
     val nextDueEpochMs: Long?,
@@ -114,9 +124,52 @@ object Stats {
         }
     }
 
-    /** 未来 7 个学习日（含今天）的预计到期卡片数。 */
-    fun forecastNext7Days(cards: List<Card>, nowMs: Long, calendar: StudyCalendar): List<ForecastDay> {
+    /**
+     * 近 [weeks] 周学习日历网格（热力图数据源）。
+     *
+     * 以 [calendar] 的当前学习日为今天，取本周一 `today.with(MONDAY)`；首列周一为
+     * 本周一再往前 `weeks - 1` 周。返回 [weeks] 个周列，每列 7 行（周一→周日），
+     * 严格 `weeks × 7` 格（默认 18×7=126）。日期晚于今天的格为
+     * [HeatCell.dayKey]=null 的补位格；其余格按 [StudyCalendar.dayKey] 聚合
+     * ReviewLog 计数，无日志补 0。
+     */
+    fun calendarGrid(
+        logs: List<ReviewLog>,
+        nowMs: Long,
+        calendar: StudyCalendar,
+        weeks: Int = CALENDAR_WEEKS,
+    ): List<List<HeatCell>> {
         val today = calendar.currentStudyDay(nowMs)
+        val thisMonday = today.with(DayOfWeek.MONDAY)
+        val firstMonday = thisMonday.minusWeeks((weeks - 1).toLong())
+        val countsByKey = logs.groupingBy { calendar.dayKey(it.gradedAtEpochMs) }.eachCount()
+        return (0 until weeks).map { week ->
+            val monday = firstMonday.plusWeeks(week.toLong())
+            (0 until DAYS_PER_WEEK).map { row ->
+                val day = monday.plusDays(row.toLong())
+                if (day.isAfter(today)) {
+                    HeatCell(dayKey = null, count = 0)
+                } else {
+                    val key = day.toString()
+                    HeatCell(dayKey = key, count = countsByKey[key] ?: 0)
+                }
+            }
+        }
+    }
+
+    /**
+     * 热力图色阶桶：0 条→0（轨道色）；1–2→1；3–5→2；6–10→3；≥11→4（最深陶土档）。
+     */
+    fun heatBucket(count: Int): Int = when {
+        count <= 0 -> 0
+        count <= HEAT_BUCKET_1_MAX -> 1
+        count <= HEAT_BUCKET_2_MAX -> 2
+        count <= HEAT_BUCKET_3_MAX -> 3
+        else -> 4
+    }
+
+    /** 未来 7 个学习日（含今天）的预计到期卡片数。 */
+    fun forecastNext7Days(cards: List<Card>, nowMs: Long, calendar: StudyCalendar): List<ForecastDay> {        val today = calendar.currentStudyDay(nowMs)
         val buckets = LongArray(FORECAST_DAYS)
         for (card in cards) {
             if (card.state == CardState.NEW || card.dueEpochMs <= 0L) continue
@@ -199,6 +252,7 @@ object Stats {
             gradeDistribution = gradeDistribution(logs),
             last7Days = lastDayCounts(logs, nowMs, calendar, 7),
             last30Days = lastDayCounts(logs, nowMs, calendar, 30),
+            calendarGrid = calendarGrid(logs, nowMs, calendar),
             forecastNext7Days = forecastNext7Days(data.cards, nowMs, calendar),
             deckProgress = deckProgress(data.decks, data.cards, nowMs),
             nextDueEpochMs = nextDueEpochMs(data.cards),
@@ -208,4 +262,11 @@ object Stats {
     private const val RETENTION_WINDOW_DAYS = 30
     private const val MIN_RETENTION_SAMPLE = 20
     private const val FORECAST_DAYS = 7
+
+    /** 学习日历默认周列数（18 周 × 7 天 = 126 格）。 */
+    const val CALENDAR_WEEKS = 18
+    private const val DAYS_PER_WEEK = 7
+    private const val HEAT_BUCKET_1_MAX = 2
+    private const val HEAT_BUCKET_2_MAX = 5
+    private const val HEAT_BUCKET_3_MAX = 10
 }

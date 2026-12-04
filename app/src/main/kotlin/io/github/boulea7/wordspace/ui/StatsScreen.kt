@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
@@ -28,6 +30,7 @@ import io.github.boulea7.wordspace.state.StudyController
 import io.github.boulea7.wordspace.ui.components.EmptyState
 import io.github.boulea7.wordspace.ui.components.MiniBarChart
 import io.github.boulea7.wordspace.ui.components.MetaText
+import io.github.boulea7.wordspace.ui.components.StudyCalendarHeatmap
 import io.github.boulea7.wordspace.ui.components.WsButton
 import io.github.boulea7.wordspace.ui.components.WsProgressBar
 import io.github.boulea7.wordspace.ui.components.WsTone
@@ -35,7 +38,16 @@ import io.github.boulea7.wordspace.tokens.WordSpaceTokens
 import java.time.DayOfWeek
 
 @Composable
-fun StatsScreen(controller: StudyController, actions: WordSpaceActions) {
+fun StatsScreen(
+    controller: StudyController,
+    actions: WordSpaceActions,
+    /**
+     * 滚动列初始偏移（dp）。生产调用一律默认 0（从统计页顶部开始的真实首帧）；
+     * JVM 截图测试用它把「近 18 周学习日历」面板停在 1360px 主窗帧内。
+     * 透传给 [TabScreenScaffold] 已有的 initialScrollDp seam。
+     */
+    initialScrollDp: Dp = 0.dp,
+) {
     val copy = controller.copy
     val snapshot = remember(controller.data) { controller.statsSnapshot() }
     val hasData = snapshot.totalReviews > 0 || snapshot.totalStudied > 0
@@ -46,6 +58,7 @@ fun StatsScreen(controller: StudyController, actions: WordSpaceActions) {
         statsOpen = controller.statsBoardOpen,
         onStatsToggle = { actions.toggleStats(controller) },
         onLanguageToggle = { actions.toggleLanguage(controller) },
+        initialScrollDp = initialScrollDp,
     ) {
         WsButton(
             text = if (controller.statsBoardOpen) copy.statsCloseBoard else copy.statsOpenBoard,
@@ -111,6 +124,29 @@ fun StatsScreen(controller: StudyController, actions: WordSpaceActions) {
         }
 
         WsPanel {
+            Text(text = copy.statsCalendarTitle, fontSize = WordSpaceTokens.TitleSize, fontWeight = FontWeight.SemiBold, color = WordSpaceTokens.TextPrimary)
+            val calendarGrid = snapshot.calendarGrid
+            val activeDays = calendarGrid.flatten().count { it.dayKey != null && it.count > 0 }
+            val totalGrades = calendarGrid.flatten().sumOf { it.count }
+            // 主窗面板全宽下 18 列正方形格会到 ~50dp、整块高于滚动视口；日历是
+            // 126 格的密度图，限宽 660dp（格约 33dp）并居中，保证标题 + 7 行 +
+            // 图例在截图 seam 帧内完整可见，同时不改变组件 weight+aspectRatio 几何。
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                StudyCalendarHeatmap(
+                    weeks = calendarGrid,
+                    contentDescription = copy.a11yCalendarGrid(activeDays, totalGrades),
+                    modifier = Modifier.widthIn(max = CALENDAR_MAIN_MAX_WIDTH_DP.dp),
+                    language = controller.language,
+                    legendLess = copy.statsCalendarLegendLess,
+                    legendMore = copy.statsCalendarLegendMore,
+                )
+            }
+        }
+
+        WsPanel {
             Text(text = copy.statsForecast7, fontSize = WordSpaceTokens.TitleSize, fontWeight = FontWeight.SemiBold, color = WordSpaceTokens.TextPrimary)
             MiniBarChart(
                 values = snapshot.forecastNext7Days.map { it.dueCount },
@@ -145,6 +181,9 @@ fun StatsScreen(controller: StudyController, actions: WordSpaceActions) {
 }
 
 private fun dowIndex(dow: DayOfWeek): Int = dow.value - 1
+
+/** 统计页日历热力图的最大宽度（dp）：18 列正方形格约 33dp，整块可落入滚动视口。 */
+private const val CALENDAR_MAIN_MAX_WIDTH_DP = 660
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hint: String? = null) {

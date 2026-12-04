@@ -240,6 +240,11 @@ interface WordSpaceCopy {
     val statsOpenBoard: String
     val statsCloseBoard: String
     val weekdayShort: List<String>
+    /** 近 18 周 126 格学习日历热力图标题 / 图例两端文案 / 整图无障碍汇总。 */
+    val statsCalendarTitle: String
+    val statsCalendarLegendLess: String
+    val statsCalendarLegendMore: String
+    val a11yCalendarGrid: (activeDays: Int, totalGrades: Int) -> String
 
     // ---- 设置 ----
     val settingsTitle: String
@@ -539,6 +544,12 @@ object WordSpaceStrings {
         override val statsOpenBoard = "在独立窗口打开看板"
         override val statsCloseBoard = "关闭看板窗口"
         override val weekdayShort = listOf("一", "二", "三", "四", "五", "六", "日")
+        override val statsCalendarTitle = "近 18 周学习日历"
+        override val statsCalendarLegendLess = "少"
+        override val statsCalendarLegendMore = "多"
+        override val a11yCalendarGrid: (Int, Int) -> String = { activeDays, totalGrades ->
+            "近 18 周 126 天中 $activeDays 天有学习记录，共 $totalGrades 次评级"
+        }
 
         override val settingsTitle = "设置"
         override val sectionLanguage = "语言"
@@ -824,6 +835,12 @@ object WordSpaceStrings {
         override val statsOpenBoard = "Open board in a separate window"
         override val statsCloseBoard = "Close board window"
         override val weekdayShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        override val statsCalendarTitle = "Last 18 weeks"
+        override val statsCalendarLegendLess = "Less"
+        override val statsCalendarLegendMore = "More"
+        override val a11yCalendarGrid: (Int, Int) -> String = { activeDays, totalGrades ->
+            "Study calendar: $activeDays of 126 days active, $totalGrades grades in total"
+        }
 
         override val settingsTitle = "Settings"
         override val sectionLanguage = "Language"

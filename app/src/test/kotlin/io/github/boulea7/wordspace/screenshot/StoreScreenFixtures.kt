@@ -336,6 +336,85 @@ object StoreScreenFixtures {
         return controller
     }
 
+    /**
+     * Stats 页「近 18 周学习日历」截图控制器：用 daily-300 卡池经生产
+     * [StudyEngine.grade] 造 126 天确定性历史。每日计数取 `(offset*7+3)%13`
+     * 周期模式（周期内天然含 0 天与 11/12 次档），最近 7 天覆盖为连续递增
+     * 2→12（今天 12 次 → 热力图最深档 4），保证 0..4 五档全部出现。
+     * Settings 与 [todayController] 同源（reduceMotion=true、三 deck 启用）；
+     * 不改动既有三个 fixture。
+     */
+    fun calendarController(locale: AppLanguage = AppLanguage.ZH): StudyController {
+        val seeds = bundledSeeds()
+        val cards = LinkedHashMap<String, Card>()
+        seeds.forEach { seed -> seed.cards.forEach { cards[it.id] = it } }
+        val logs = mutableListOf<io.github.boulea7.wordspace.core.ReviewLog>()
+        val engine = StudyEngine()
+        var sessionSeq = 0
+
+        fun grade(card: Card, grade: Grade, atMs: Long) {
+            val outcome = engine.grade(
+                card = card,
+                grade = grade,
+                sessionId = "fixture-calendar-history-${sessionSeq++}",
+                mode = SessionMode.TODAY,
+                nowMs = atMs,
+            )
+            logs += outcome.log
+            cards[card.id] = outcome.card
+        }
+
+        fun dayAt(offsetDays: Long, hour: Int, minute: Int = 0): Long =
+            LocalDate.now(zone).minusDays(offsetDays)
+                .atTime(hour, minute)
+                .atZone(zone)
+                .toInstant()
+                .toEpochMilli()
+
+        val daily = seeds.first { it.deck.id == "daily-300" }.cards
+
+        // 最近 7 天（offset 6 = 7 天前 … 0 = 今天）计数连续递增，今天 12 次。
+        val recentCounts = mapOf(
+            6L to 2, 5L to 3, 4L to 5, 3L to 7, 2L to 9, 1L to 11, 0L to 12,
+        )
+
+        // 全局轮转 daily-300 卡池；始终评级 cards 映射里的最新卡对象（携带 SM-2 演进）。
+        var poolCursor = 0
+        for (offset in 0..125) {
+            val offsetL = offset.toLong()
+            val count = recentCounts[offsetL] ?: ((offset * 7 + 3) % 13)
+            repeat(count) { index ->
+                val seedCard = daily[poolCursor % daily.size]
+                poolCursor += 1
+                val current = cards[seedCard.id] ?: seedCard
+                // 时刻落在 09:00–16:25，均在 04:00 学习日分界之后，日期键与 offset 对齐。
+                grade(current, Grade.GOOD, dayAt(offsetL, 9 + (index % 8), (index % 6) * 5))
+            }
+        }
+
+        val data = WordSpaceData(
+            settings = Settings(
+                language = locale.code,
+                dailyNew = 20,
+                dailyReview = 200,
+                autoSpeak = false,
+                onboardingCompleted = true,
+                activeDeckIds = seeds.map { it.deck.id },
+                activeDeckId = "cet4-core",
+                reduceMotion = true,
+            ),
+            dailyCounters = mapOf(todayKey to DailyCount(new = 20, review = 200)),
+            decks = seeds.map { it.deck },
+            cards = cards.values.toList(),
+            reviewLogs = logs,
+            updatedAtEpochMs = nowMs,
+        )
+        return StudyController().also { controller ->
+            controller.seedDataForTest(data)
+            controller.showStatus(controller.copy.statusReady)
+        }
+    }
+
     private class MutableClock(var now: Long) : Clock {
         override fun nowMillis(): Long = now
     }

@@ -2,7 +2,9 @@ package io.github.boulea7.wordspace.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -139,6 +141,106 @@ class StatsTest {
         assertEquals("2026-12-04", days.last().dayKey)
         assertEquals(2, days.last().count)
         assertEquals(1, days[days.size - 3].count) // 12-02 = today-2
+    }
+
+    @Test
+    fun calendarGridIs18ColumnsOf7WithMondayAlignmentAndFuturePlaceholders() {
+        val grid = Stats.calendarGrid(emptyList(), now, calendar)
+
+        // 严格 18 个周列 × 7 行 = 126 格。
+        assertEquals(Stats.CALENDAR_WEEKS, 18)
+        assertEquals(18, grid.size)
+        assertEquals(126, grid.flatten().size)
+        grid.forEach { column -> assertEquals(7, column.size) }
+
+        // 固定今天 2026-12-04（周五）：本周一 = 2026-11-30；首列周一 = 再往前 17 周 = 2026-08-03。
+        val today = calendar.currentStudyDay(now)
+        assertEquals(java.time.LocalDate.of(2026, 12, 4), today)
+        val thisMonday = today.with(DayOfWeek.MONDAY)
+        assertEquals(java.time.LocalDate.of(2026, 11, 30), thisMonday)
+        val firstMonday = thisMonday.minusWeeks(17)
+        assertEquals(java.time.LocalDate.of(2026, 8, 3), firstMonday)
+        assertEquals("2026-08-03", grid.first().first().dayKey)
+
+        var futureCells = 0
+        grid.forEachIndexed { weekIndex, column ->
+            val monday = firstMonday.plusWeeks(weekIndex.toLong())
+            column.forEachIndexed { rowIndex, cell ->
+                val expectedDay = monday.plusDays(rowIndex.toLong())
+                if (expectedDay.isAfter(today)) {
+                    // 今天之后的补位格：dayKey=null 且计数 0。
+                    assertNull("future cell at w$weekIndex r$rowIndex", cell.dayKey)
+                    assertEquals(0, cell.count)
+                    futureCells += 1
+                } else {
+                    assertEquals(expectedDay.toString(), cell.dayKey)
+                    assertTrue(cell.count >= 0)
+                }
+            }
+        }
+        // 今天是周五：仅最后一列的周六/周日两个补位格。
+        assertEquals(2, futureCells)
+    }
+
+    @Test
+    fun calendarGridAggregatesLogsByStudyDayAndFillsZero() {
+        // 今天 12 条（最深档）、昨天 7 条、前天 3 条、大前天 2 条、周一（4 天前）1 条；
+        // 另在 124/200 天前放日志，落在 18 周窗口之外，不得计入。
+        val logs = buildList {
+            repeat(12) { add(log(ms(0), cardId = "today-$it")) }
+            repeat(7) { add(log(ms(1), cardId = "y1-$it")) }
+            repeat(3) { add(log(ms(2), cardId = "y2-$it")) }
+            repeat(2) { add(log(ms(3), cardId = "y3-$it")) }
+            repeat(1) { add(log(ms(4), cardId = "mon")) }
+            add(log(ms(124), cardId = "outside-124"))
+            add(log(ms(200), cardId = "outside-200"))
+        }
+
+        val grid = Stats.calendarGrid(logs, now, calendar)
+        val byKey = grid.flatten().mapNotNull { cell -> cell.dayKey?.let { it to cell.count } }.toMap()
+
+        assertEquals(12, byKey["2026-12-04"])
+        assertEquals(7, byKey["2026-12-03"])
+        assertEquals(3, byKey["2026-12-02"])
+        assertEquals(2, byKey["2026-12-01"])
+        assertEquals(1, byKey["2026-11-30"])
+        // 无日志的历史日补 0（如 2026-12-0? 之外的普通日）。
+        assertEquals(0, byKey["2026-11-29"])
+        // 窗口外日期不出现在网格键中。
+        assertTrue("2026-08-02" !in byKey) // today-124
+        assertTrue("2026-05-18" !in byKey) // today-200
+
+        // 今天格位于最后一列第 4 行（周五），且桶档为 4。
+        val todayCell = grid.last()[4]
+        assertEquals("2026-12-04", todayCell.dayKey)
+        assertEquals(12, todayCell.count)
+        assertEquals(4, Stats.heatBucket(todayCell.count))
+    }
+
+    @Test
+    fun heatBucketUsesFiveTiers() {
+        assertEquals(0, Stats.heatBucket(0))
+        assertEquals(1, Stats.heatBucket(1))
+        assertEquals(1, Stats.heatBucket(2))
+        assertEquals(2, Stats.heatBucket(3))
+        assertEquals(2, Stats.heatBucket(5))
+        assertEquals(3, Stats.heatBucket(6))
+        assertEquals(3, Stats.heatBucket(10))
+        assertEquals(4, Stats.heatBucket(11))
+        assertEquals(4, Stats.heatBucket(99))
+    }
+
+    @Test
+    fun snapshotPopulatesCalendarGrid() {
+        val logs = listOf(log(ms(0)), log(ms(0)), log(ms(2)))
+        val snapshot = Stats.snapshot(
+            WordSpaceData(reviewLogs = logs),
+            now,
+            calendar,
+        )
+        assertEquals(18, snapshot.calendarGrid.size)
+        assertEquals(126, snapshot.calendarGrid.flatten().size)
+        assertEquals(2, snapshot.calendarGrid.last()[4].count)
     }
 
     @Test

@@ -16,6 +16,7 @@ import io.github.boulea7.wordspace.WordSpaceTextDensity
 import io.github.boulea7.wordspace.core.AppLanguage
 import io.github.boulea7.wordspace.ui.DecksScreen
 import io.github.boulea7.wordspace.ui.StatsBoardContent
+import io.github.boulea7.wordspace.ui.StatsScreen
 import io.github.boulea7.wordspace.ui.StatusCapsuleContent
 import io.github.boulea7.wordspace.ui.StudyScreen
 import io.github.boulea7.wordspace.ui.TodayScreen
@@ -196,6 +197,23 @@ class StoreScreenScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = StoreScreenFixtures.MAIN_QUALIFIERS, application = Application::class)
+    fun realStatsCalendarChinese() {
+        val controller = StoreScreenFixtures.calendarController(AppLanguage.ZH)
+        captureStorePng(
+            fileName = "real-stats-calendar-zh.png",
+            expectedWidthPx = MAIN_WIDTH_PX,
+            expectedHeightPx = MAIN_HEIGHT_PX,
+        ) {
+            MainWindowHost(controller, showCapsule = false) {
+                // Seam 初值 560dp，渲染后按 PNG 微调：让日历面板标题 + 126 格 + 图例
+                // 完整落在 2240×1360 主窗帧的滚动视口内。
+                StatsScreen(controller, testActions(), initialScrollDp = CALENDAR_SEAM_DP)
+            }
+        }
+    }
+
     private fun captureStorePng(
         fileName: String,
         expectedWidthPx: Int,
@@ -352,6 +370,11 @@ class StoreScreenScreenshotTest {
         // Decks bottom seam that brings all three bundled rows into the 428dp
         // scroll viewport (content overflow is ~75dp).
         private val DECKS_ALL_ROWS_SEAM_DP = 75.dp
+        // Stats calendar seam: scroll the Stats column so the 18-week heatmap
+        // panel (title + 126 cells + legend) is fully inside the main frame.
+        // 670dp positions the capped (660dp) panel with ~20dp margins inside the
+        // 428dp scroll viewport (tuned from the rendered PNG geometry).
+        private val CALENDAR_SEAM_DP = 670.dp
 
         /** Warm cream room-like backdrop behind the 86% glass (light theme only). */
         private val WarmBackdropBrush: Brush = Brush.verticalGradient(
